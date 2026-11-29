@@ -266,9 +266,9 @@ function fitEyewear(av, look) {
       else { c.geometry.computeBoundingBox(); const sx = Math.sign(c.geometry.boundingBox.max.x + c.geometry.boundingBox.min.x + 2 * c.position.x) || 1; c.position.x += sx * dh.x; c.position.y += dh.y; c.position.z += dh.z; } }
     
 
-    const fu = 0.03 + (L.furLen || 0) * 0.8, side = (y, z) => 1.06 * (L.cw || 1) * Math.sqrt(Math.max(0.05, 1 - (y / 0.92) ** 2 - (z / 0.94) ** 2)) + fu;    
+    const fu = 0.012 + (L.furLen || 0) * 0.3, side = (y, z) => 1.06 * (L.cw || 1) * Math.sqrt(Math.max(0.05, 1 - (y / 0.92) ** 2 - (z / 0.94) ** 2)) + fu;    
     if (!has(/Monocle/i)) for (const c of head.children) if (c.isMesh && frames.has(c.material) && c.geometry.type === "TubeGeometry" && c.geometry.parameters && c.geometry.parameters.path) { const P0 = c.geometry.parameters.path.getPointAt(0), sd = Math.sign(P0.x) || 1, y = P0.y + dy, hx = hinge1.x, hz = g.position.z + hinge1.z, r = c.geometry.parameters.radius || 0.016;
-        const pts = [new THREE.Vector3(hx, y, hz), new THREE.Vector3(Math.max(hx + 0.02, side(y, hz - 0.22)), y, hz - 0.22), new THREE.Vector3(side(y, 0.15), y, 0.15), new THREE.Vector3(side(y, -0.2) - 0.01, y - 0.01, -0.2), new THREE.Vector3(side(y, -0.42) - fu - 0.02, y - 0.09, -0.42)].map((q) => new THREE.Vector3(sd * q.x - c.position.x, q.y - c.position.y, q.z - c.position.z));
+        const pts = [new THREE.Vector3(hx, y, hz), new THREE.Vector3(Math.max(hx + 0.015, side(y, hz - 0.2)), y, hz - 0.2), new THREE.Vector3(side(y, 0.42) - fu * 0.5, y, 0.42), new THREE.Vector3(side(y, 0.2) - fu - 0.05, y - 0.01, 0.2), new THREE.Vector3(side(y, 0) - fu - 0.14, y - 0.04, 0)]    .map((q) => new THREE.Vector3(sd * q.x - c.position.x, q.y - c.position.y, q.z - c.position.z));
         c.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, "centripetal"), 28, r, 8, false); }
     av.__wear = { ex: +ex.toFixed(3), yaw: +yaw.toFixed(3), k: +kw.toFixed(3), back: +back.toFixed(3), hw0: +hw0.toFixed(3) };
     return; }
