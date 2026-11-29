@@ -36,7 +36,7 @@ export async function makeWalk({ THREE, scene, cam, renderer }) {
   const { makeCat } = await import("./home/next/cats/cast.js");
   const gen = await import("./p3d/gen/src/cat.js"), r0 = window.__testGuest || Math.floor(Math.random() * 1e9); let seed = "guest" + r0;    
   for (let i = 0; i < 400; i++) { const g = gen.rollSeed("guest" + (r0 + i)); if (g.HAT === "None" && g.LASER === "None" && !g.SPK) { seed = "guest" + (r0 + i); break; } }    
-  const me = await makeCat({ seed, shells: 6 }); me.holder.scale.setScalar(0.58); me.holder.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(me.holder);
+  const me = await makeCat({ seed, shells: 6 }); me.holder.scale.setScalar(0.58); me.holder.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(me.holder); if (window.__testGuest) (window.__testCats ||= {}).me = me;    
   const T4 = (4 + 0.5) / 16 * Math.PI * 2, SA = 70.2, START = { x: SA * Math.cos(T4), z: (SA - 18) * Math.sin(T4) };    
   START.face = Math.atan2(-START.x, -START.z); if (heightAt(START.x, START.z) === null) Object.assign(START, W.start);    
   const player = makePlayer({ at: { x: START.x / K, z: START.z / K, face: START.face }, scale: 0.133, ground: (x, z) => floor(x * K, z * K) / K, may, jumpOnce: true });    

@@ -11,6 +11,8 @@ const FILM = new URLSearchParams("walk=1&mode=skystart&canopy=0&dress=postameric
 const q = new URLSearchParams("walk=1&mode=skystart&canopy=0&dress=postamericana&act=band,joust,beam&still=1"), MODE = q.get("mode") || "tournament", VIEW = q.get("view") || "air", CANOPY = +(q.get("canopy") ?? (MODE === "skystart" ? 0 : 0.22));
 
 const TOK = q.get("walk") === "1" ? await import("./p3d/labs/shared/tokens.js") : null;
+
+if (q.get("walk") !== "1" && !q.has("catlook")) { try { history.replaceState(null, "", "?" + q.toString() + "&catlook=0"); } catch (e) {} }
 if (TOK) { const st = document.createElement("style"); st.id = "tokens-fonts"; st.textContent = TOK.fontFaceCSS(); document.head.appendChild(st); try { await document.fonts.load('100px "League Gothic"'); } catch (e) {} }
 const SIGNFONT = TOK ? TOK.TYPE.display : "Helvetica, Arial, sans-serif";
 function SIGN(lines, { w = 512, h = 512, band = null, letter = null } = {}) {     const k = document.createElement("canvas"); k.width = w; k.height = h; const x = k.getContext("2d"), C = TOK.COLOR, rule = Math.max(3, Math.round(w / 90)), bh = Math.round(h * (letter ? 0.14 : 0.09));
@@ -1283,7 +1285,7 @@ BAY.wall = (a, t = BAY.t, y = 0) => { const p = ell(a, a - (A - B), t); return n
 const VENUE = q.get("walk") === "1" ? [...scene.children] : null;    
 const DRESS = q.get("dress") ? (await import("./dress.js")).dressArena(q.get("dress"), { THREE, scene, FAB, A, B, ell, MODE, STATIONS, TOP }) : { tick() {} };
  
-let SHOW = null; const ACT = q.get("act") ? await (await import("./acts.js")).stageActs(q.get("act"), { THREE, scene, MODE, FA, FB, car, seatCat, setJets, TEAMS, glow, mat, cam, follow: q.get("follow"), EUCZ, clock0: +(q.get("clock0") || 0), shells: q.get("walk") === "1" ? 6 : 10, bandTier: q.get("bandtier") || (q.get("walk") === "1" ? "low" : "high"), half: q.get("walk") === "1", viewH: () => renderer.domElement.height, schedule: (n, t) => (SHOW ? SHOW.schedule(n, t) : t), songFile: q.get("walk") === "1" || q.get("bandsong") === "remix" ? "./data/band-song-remix.json" : null }) : { tick() {} };
+let SHOW = null; const ACT = q.get("act") ? await (await import("./acts.js")).stageActs(q.get("act"), { THREE, scene, MODE, FA, FB, car, seatCat, setJets, TEAMS, glow, mat, cam, follow: q.get("follow"), EUCZ, clock0: +(q.get("clock0") || 0), shells: q.get("walk") === "1" ? 6 : 10, bandTier: q.get("bandtier") || (q.get("walk") === "1" ? "low" : "high"), half: q.get("walk") === "1", look: q.get("walk") === "1" && q.get("catlook") !== "0", viewH: () => renderer.domElement.height, schedule: (n, t) => (SHOW ? SHOW.schedule(n, t) : t), songFile: q.get("walk") === "1" || q.get("bandsong") === "remix" ? "./data/band-song-remix.json" : null }) : { tick() {} };
 
 if (VENUE) { scene.updateMatrixWorld(true); const hasCam = (o) => { let f = false; o.traverse((x) => { if (x.isCamera) f = true; }); return f; };
   const moving = new Set((RACE_CARS || []).map((c) => c.c));    

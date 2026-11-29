@@ -6,6 +6,10 @@ const LODS = []; let lodFrame = 0;
 const lodOf = (root, n) => { const shells = [], mats = new Set(); root.traverse((o) => { const u = o.material && o.material.userData && o.material.userData.u; if (o.isInstancedMesh && u && u.uShells) { shells.push(o); mats.add(u.uShells); } }); LODS.push({ root, shells, mats, n, on: -1 }); };
 function lodUpdate(cam, THREE) { if (lodFrame++ % 15) return; const p = new THREE.Vector3();
   for (const L of LODS) { L.root.getWorldPosition(p); const d = p.distanceTo(cam.position), n = Math.round(L.n * Math.max(0, Math.min(1, (32 - d) / 8)));     if (n === L.on) continue; L.on = n; for (const s of L.shells) { s.count = n; s.visible = n > 0; } for (const u of L.mats) u.value = Math.max(1, n); } }
+
+
+let LOOKER = null; const lookOf = () => (LOOKER ||= Promise.all([import("./p3d/labs/shared/catlook.js").catch(() => null), import("./p3d/labs/shared/frontcat.js").catch(() => null)])
+  .then(([L, F]) => (L && L.LOOKS && L.LOOKS.worldsFur ? { wear: (av) => { L.catLook(av, L.LOOKS.worldsFur); L.softIdle(av); }, tone: (av) => L.whiskerTone && L.whiskerTone(av, L.LOOKS.worldsFur), nape: F && F.napeFix } : null)));
 export async function stageActs(name, ctx) { let HALF = 0;    
   if (name.includes(",")) { const names = name.split(","), parts = []; for (const n of names) parts.push(await stageActs(n, ctx));    
     return { tick: (t) => { parts.forEach((p, i) => { const lt = ctx.schedule ? ctx.schedule(names[i], t) : t; if (lt !== null && lt !== undefined) p.tick(lt); }); if (ctx.half && ctx.cam) lodUpdate(ctx.cam, ctx.THREE); }, focus: parts[0].focus, probe: parts[0].probe, parts: Object.fromEntries(names.map((n, i) => [n, parts[i]])) }; }
@@ -70,7 +74,7 @@ export async function stageActs(name, ctx) { let HALF = 0;
     function sfc32(a, b, c, d) { return function () { a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0; var t = (a + b) | 0; a = b ^ b >>> 9; b = c + (c << 3) | 0; c = c << 21 | c >>> 11; d = d + 1 | 0; t = t + d | 0; c = c + t | 0; return (t >>> 0) / 4294967296; }; }
     const hh = xmur3(seed), R = sfc32(hh(), hh(), hh(), hh()), G = roll(R);
     Object.assign(G, { BW: 0.9, BUILD: "Slim", OUTFIT: "Knight", SLEEVE: "#c9d1dc", JACKET: "#c9d1dc", TEE: "#c9d1dc", PANTS: "#bcc5d1", SHORTSLEEVE: false, HAT: "None", INSTR: "None", HOLD: "None", MYTH: false, EYEWEAR: "None", TEMP: "Curious" });    
-    const av = new Avatar(G, { shells: ctx.shells || 10, rand: R, armK: 1.3 }); av.b.head.scale.setScalar(1.2); if (ctx.half) lodOf(av.root, ctx.shells || 10);
+    const av = new Avatar(G, { shells: ctx.shells || 10, rand: R, armK: 1.3 }); const LK = ctx.look ? await lookOf() : null; if (LK) { LK.wear(av); LK.tone(av); } av.b.head.scale.setScalar(1.2); if (ctx.half) lodOf(av.root, ctx.shells || 10);
     const kn = makeKnight(av), pony = makePony(av.L, { coat, mane });
     kn.cape.cols.push((Q) => pony.dist(Q)); pony.seat.add(av.root); av.root.position.set(0, -0.69, 0.04);
     if (cape) kn.cape.mesh.material.color.set(cape);
@@ -168,6 +172,7 @@ export async function stageActs(name, ctx) { let HALF = 0;
     for (const x of [X0 - 2, X1 + 2]) { box(tilt, 0.3, 6, 0.3, GD, x, 3, ZB); const l = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), glow("#ffd36e", 2.4)); l.position.set(x, 6.3, ZB); tilt.add(l); }
     const K = [await makeKnightRider("tux7"), await makeKnightRider("rival-knight", { cape: "#b3263f", coat: "#3a2c28", mane: "#b3263f" })];
     for (const k of K) scene.add(k.root);
+    if (window.__testGuest) (window.__testCats ||= {}).knights = K;    
     const SPL = [], look = new THREE.Vector2(); let broke = false;
     acts.probe = () => ({ tilt: bx(tilt), knights: K.map((k) => ({ pony: W0(k.pony.root).toArray().map((x) => +x.toFixed(2)), local: k.pony.root.position.toArray().map((x) => +x.toFixed(2)), rootScale: k.root.scale.x, box: bx(k.root), parent: k.root.parent && k.root.parent.type })) });
     acts.focus = () => ({ p: W0(K[0].pony.root).lerp(W0(K[1].pony.root), 0.5).setY(1.5), yaw: 0 });
@@ -250,6 +255,8 @@ export async function stageActs(name, ctx) { let HALF = 0;
     const song = await (await fetch(new URL(ctx.songFile || "./data/band-song.json", import.meta.url))).json(), { makeBand3D } = await import("./p3d/src/band3d.js");
     const Y = 2.5, at = (x, z) => P(x, Y, z), SP = { beats: P(0, Y + 0.45, -4.2),     keys: at(-4.2, -3.2), upright: at(4.2, -3.2), congas: at(-6.6, -0.6), violin: at(6.6, -0.6), sax: at(-3.2, 1.6), nylon: at(3.2, 1.6), me: at(0, 3.6) };
     const band = makeBand3D({ scene, song, spots: SP, height: 2.15, facing: () => 0, tier: ctx.bandTier || "high", bake: false, detail: 1 });
+    { const LK = ctx.look ? await lookOf() : null; if (LK) for (const m of band.members) { LK.wear(m.av); if (m.role === "singer" && LK.nape) LK.nape(m.av); LK.tone(m.av); } }    
+    if (window.__testGuest) (window.__testCats ||= {}).band = band.members;    
     const BLACK = mat("#16131a", { roughness: 0.3, metalness: 0.15 }), CHROME = mat("#e3e8ee", { roughness: 0.12, metalness: 0.95 }), GOLDS = mat("#d8a632", { roughness: 0.25, metalness: 0.85 });
     const sparkle = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.fillStyle = "#808080"; x.fillRect(0, 0, 128, 128);
       for (let i = 0; i < 260; i++) { x.fillStyle = `rgb(${100 + (i * 53) % 155},${100 + (i * 97) % 155},255)`; x.beginPath(); x.arc((i * 37) % 128, (i * 61) % 128, 2.4, 0, TAU); x.fill(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t; })();

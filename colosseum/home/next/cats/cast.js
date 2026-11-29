@@ -35,6 +35,12 @@ export function roomGlow(paper) { const c = typeof paper === "string" ? new THRE
 const GLOW_CALM = typeof location !== "undefined" && new URLSearchParams("").get("glow") === "calm";    
 export function furLight(color, k = 0.15, wrap = 0.3) { if (!GROOM_OFF && !GLOW_CALM && groomMod && groomMod.groomLight) groomMod.groomLight(color, k, wrap); }
 
+
+
+const LOOK_OFF = typeof location !== "undefined" && new URLSearchParams("").get("catlook") === "0", LOOKNAME = "worldsFur";
+let looker = null; const lookOf = () => (looker ||= Promise.all([import("../../../p3d/labs/shared/catlook.js").catch(() => null), import("../../../p3d/labs/shared/frontcat.js").catch(() => null)])
+  .then(([L, F]) => (L && L.LOOKS && L.LOOKS[LOOKNAME] ? { catLook: L.catLook, softIdle: L.softIdle, whiskerTone: L.whiskerTone, look: L.LOOKS[LOOKNAME], nape: F && F.napeFix } : null)));
+
 export async function makeCat({ role = "seed", seed = "", find = "", wear = "cream", shells = 14, media = "./media/", play = null, coat = {}, rand = undefined, drape = null } = {}) {            
   let av, inst = null; const ROLE = role;
   if (ROLE === "seed") {    
@@ -44,6 +50,8 @@ export async function makeCat({ role = "seed", seed = "", find = "", wear = "cre
   } else if (ROLE === "maestro") {    
     const { makeMaestro } = await import("../../../p3d/labs/shared/maestro3d.js"), c = makeMaestro({ wear: wear === "noruff" ? "cream" : wear, hold: wear === "cream", shells: Math.round(shells * 3), beard: wear !== "noruff", rand }); av = c.cat; inst = c.inst;
   } else av = new Avatar({ ...COAT, ...WEAR[ROLE] }, { shells, armK: ROLE === "music" ? 1.45 : 1, rand, drape });
+  const LK = LOOK_OFF ? null : await lookOf();
+  if (LK) { LK.catLook(av, LK.look); LK.softIdle(av); if (ROLE !== "seed" && ROLE !== "maestro" && LK.nape) LK.nape(av); }    
   const holder = new THREE.Group(); holder.add(av.root); const props = new THREE.Group(); holder.add(props);
 
    
@@ -102,5 +110,6 @@ export async function makeCat({ role = "seed", seed = "", find = "", wear = "cre
   }
   holder.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   if (coat && !GROOM_OFF) { const groom = await groomOf(); if (groom) groom(av, coat); }    
+  if (LK && LK.whiskerTone) LK.whiskerTone(av, LK.look);    
   return cat;
 }
