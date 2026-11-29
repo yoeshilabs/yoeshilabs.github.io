@@ -682,7 +682,7 @@ It is the Sword Knight from Prancer Portraits, grown into 3D.
 Tap anywhere and the pony rears up. Double-tap to prance, and again to stop. Press and hold for a rest: the pony grazes and Pepper shoulders the sword. Drag to look all the way round the meadow, with its butterflies, bunnies, swallows and a castle on the hill. Scroll or pinch to zoom.
 
 ## Prancer Park
-keys: prancer park, the park, chapter 8, chapter eight, chapter 08, newest chapter, pawvilion, the pawvilion, pavilion, 200tez, #200tez, 200 tez, outdoor venue, bandstand, game map, world map, map of the world, is there a map, newest piece, newest mint
+keys: prancer park, the park, chapter 8, chapter eight, chapter 08, newest chapter, pawvilion, the pawvilion, pavilion, 200tez, #200tez, 200 tez, outdoor venue, bandstand, game map, world map, map of the world, is there a map
 ask: Prancers On Objkt | The Purrancers | The holders list
 link: Prancer Park on objkt | https://objkt.com/tokens/KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH/6
 Prancer Park is Chapter 08 of the Purranchise: a one of one, minted on 17 November 2026 in Prancers On Objkt and made for #200tez. The Purrancers are playing **The Pawvilion**, the new outdoor venue in a growing world of musical cats, and behind them is the rest of that world so far.
@@ -1203,17 +1203,17 @@ keys: what is new, whats new, what's new, news, the news, latest, the latest, re
 ask: The Lounge | Prancer 3D | Where can I go?
 only: site
 Here is the latest, newest first:
+- **27 November 2026**: "Prancerland" is minted on Teia, Yoeshi's entry in Teia Teatime (#teiateatime26, an Alice in Wonderland call): an interactive piece, his spin on the Cheshire Cat, a Prancer on a branch at dusk who slips out of sight for a sip of tea and returns with a warm glow, watching you as you move (tap the cat, tap the cup); shown on the Teia Teatime gallery; holders of an edition may ask him for a GLB version for their own metaverse builds (his promise in the description; he checks holdings and sends it himself).
 - **24 November 2026**: "Prancers Do America" is minted on Teia, Yoeshi's entry in Teia's #PostAmericana call (the Circus Maximus theme): a Prancer Pads living room with the race on the television, then through the screen into a Colosseum of flying cars, Prancelot the Knight at the joust, electric unicycles and The Purrancers rocking through it all on center stage; the song is Ups and Downs, one of his originals; its description names yoeshi.art/colosseum.
 - **19 November 2026**: The Purrancers' third concert film, "CATTITUDE", is minted in Prancers On Objkt (25 editions, 25 tez): the first collaborative concert experience, Yoeshi's song with LoveFromGaia's projection across the Sphere's dome and a jungle growing up behind the stage; an access pass to the 3D show in the Sphere and to premium yoeshi.art features.
-- **17 November 2026**: Prancer Park is minted in Prancers On Objkt (Chapter 08), a 1/1 made for #200tez: The Purrancers playing The Pawvilion, the new outdoor venue, with the rest of the world so far behind them; the composition became the first design for the world's game map, and the token is an access pass to future token-gated experiences by Yoeshi Labs and The Purrancers.
 
-My scroll was last brought up to date on 24 November 2026.
+My scroll was last brought up to date on 27 November 2026.
 +++
 Before that:
+- **17 November 2026**: Prancer Park is minted in Prancers On Objkt (Chapter 08), a 1/1 made for #200tez: The Purrancers playing The Pawvilion, the new outdoor venue, with the rest of the world so far behind them; the composition became the first design for the world's game map, and the token is an access pass to future token-gated experiences by Yoeshi Labs and The Purrancers.
 - **12 November 2026**: yoeshi.art becomes the front door: Yoeshi's artist site, A Musical World Of Cats, with the Lounge in its basement, a room to walk into, open to all.
 - **10 November 2026**: Prancer 3D launches on Aleatory (Chapter 07): the evolution of Prancer Portraits, playable 3D cats each in a world of its own, and an access pass to The Purrancers' virtual concerts.
 - **9 November 2026**: The Purrancers' second music video, "The Purrancers - Decentralize", is minted in Prancers On Objkt (25 editions): the concert rebuilt in 3D and rendered in Blender, and a second ticket into the 3D show in the Sphere at TezTowers.
-- **4 November 2026**: Prancelot is minted in Prancers On Objkt (100 editions): Pepper Yarnmore, a small Sword Knight on a pony in matching barding, the first Prancer 3D piece.
 
 ## Prices and editions
 keys: prices, price, cost, how much, how much do they cost, editions, how many, supply, edition size, sold out, minted, remaining
