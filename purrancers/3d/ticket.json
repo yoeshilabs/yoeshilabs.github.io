@@ -21,11 +21,16 @@
    "tokenId": "6"
   },
   {
+   "name": "Virtual Colosseum",
+   "contract": "KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton",
+   "tokenId": "887361"
+  },
+  {
    "name": "Prancer 3D, any mint",
    "contract": "KT1AWMEruwAERUDcW2ppS8oXnEdjn6w4xqyn",
    "tokenId": ""
   }
  ],
- "need": "a Purrancers concert film (Internet Friend, Decentralize or CATTITUDE), Prancer Park or any Prancer 3D",
+ "need": "a Purrancers concert film (Internet Friend, Decentralize or CATTITUDE), Prancer Park, Virtual Colosseum or any Prancer 3D",
  "get": "https://objkt.com/collections/KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH"
 }
