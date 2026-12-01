@@ -10,7 +10,11 @@ let RACE_AT = null, PLAY_LOOP = null, STATIONS = null, RACE_CARS = null;
 const FILM = new URLSearchParams("walk=1&mode=skystart&canopy=0&dress=postamericana&act=band,joust,beam&still=1").get("film") === "1";
 const q = new URLSearchParams("walk=1&mode=skystart&canopy=0&dress=postamericana&act=band,joust,beam&still=1"), MODE = q.get("mode") || "tournament", VIEW = q.get("view") || "air", CANOPY = +(q.get("canopy") ?? (MODE === "skystart" ? 0 : 0.22));
 
-const TOK = q.get("walk") === "1" ? await import("./p3d/labs/shared/tokens.js") : null;
+const ASWALK = q.get("walk") === "1" || q.get("venue") === "walk";
+const TOK = ASWALK ? await import("./p3d/labs/shared/tokens.js") : null;
+
+const XPORT = q.get("walk") === "1" ? {} : { detail: +(q.get("catdetail") || 0) || 0, even: q.get("even") === "1", jloop: +(q.get("jloop") || 0) || 0 };
+if (XPORT.detail) (await import("./p3d/src/detail.js")).setDetail(XPORT.detail);
 
 if (q.get("walk") !== "1" && !q.has("catlook")) { try { history.replaceState(null, "", "?" + q.toString() + "&catlook=0"); } catch (e) {} }
 if (TOK) { const st = document.createElement("style"); st.id = "tokens-fonts"; st.textContent = TOK.fontFaceCSS(); document.head.appendChild(st); try { await document.fonts.load('100px "League Gothic"'); } catch (e) {} }
@@ -238,7 +242,7 @@ const STALL = ["#ff5fa8", "#ffd36e", "#6fd3ff", "#9b7bff"], SHOPS = [];
 
 const SLOTS = []; { const OLD = []; for (let i = 0; i < 42; i++) { const th = (i / 42) * Math.PI * 2 + 0.04; if ([0, Math.PI / 2, Math.PI, Math.PI * 1.5].some((g) => Math.abs(Math.atan2(Math.sin(th - g), Math.cos(th - g))) < 0.12)) continue;
     OLD.push({ th, kind: i % 7 === 3 ? "stair" : i % 7 === 6 ? "wc" : "stall", ci: i % 4 }); }
-  if (q.get("walk") !== "1" && q.get("shops") !== "wall") SLOTS.push(...OLD);    
+  if (!ASWALK && q.get("shops") !== "wall") SLOTS.push(...OLD);    
   else { const NS = 4096, TAU2 = Math.PI * 2, S = [0]; for (let i = 1; i <= NS; i++) { const p0 = ell(CA1, CB1, (i - 1) / NS * TAU2), p1 = ell(CA1, CB1, i / NS * TAU2); S.push(S[i - 1] + p0.distanceTo(p1)); }
     const PER = S[NS], sOf = (t) => { const u = ((t % TAU2) + TAU2) % TAU2 / TAU2 * NS, i = Math.min(NS - 1, Math.floor(u)); return S[i] + (S[i + 1] - S[i]) * (u - i); },
       tOf = (sv) => { const v = ((sv % PER) + PER) % PER; let lo = 0, hi = NS; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= v) lo = m; else hi = m; } return (lo + (v - S[lo]) / (S[lo + 1] - S[lo])) / NS * TAU2; };
@@ -287,7 +291,7 @@ const AL = (i) => (i + 0.5) / 16 * Math.PI * 2, AU = (i) => i / 16 * Math.PI * 2
   for (let i = 0; i < 16; i++) { aisle(...LOW, AL(i), FAB ? VOM.rows : []); aisle(...UPP, AU(i)); if (Math.abs(Math.atan2(Math.sin(AL(i) - Math.PI * 1.5), Math.cos(AL(i) - Math.PI * 1.5))) > BGAP + 0.06) aisle(...BAL, AL(i)); } }
  
 let SEATS = 0, CROWD_AT = [];
-{ const pan = new THREE.BoxGeometry(1.25, 0.28, 1.05), back = new THREE.BoxGeometry(1.25, 1.05, 0.2), list = [], HOLES = q.get("walk") === "1" || q.get("shops") === "wall";
+{ const pan = new THREE.BoxGeometry(1.25, 0.28, 1.05), back = new THREE.BoxGeometry(1.25, 1.05, 0.2), list = [], HOLES = ASWALK || q.get("shops") === "wall";
   for (const row of ROWS) { const n = 2400, pts = []; let L = 0, prev = ell(row.a, row.b, 0); for (let i = 1; i <= n; i++) { const t = i / n * Math.PI * 2, p = ell(row.a, row.b, t); L += p.distanceTo(prev); prev = p; pts.push([L, t]); }
     const al = row.upper ? AU : AL, gap = (t) => { if (row.balc && Math.abs(Math.atan2(Math.sin(t - Math.PI * 1.5), Math.cos(t - Math.PI * 1.5))) < BGAP + 0.02) return true; for (let i = 0; i < 16; i++) { const d = Math.atan2(Math.sin(t - al(i)), Math.cos(t - al(i))); if (Math.abs(d) * Math.hypot(row.a, row.b) / Math.SQRT2 < 2.1) return true; } return false; };
     let k = 0; for (let d = 0.8; d < L - 0.8; d += 1.6) { while (pts[k][0] < d) k++; const t = pts[k][1]; if (gap(t)) continue; const sp = HOLES ? ell(row.a, row.b, t) : null; list.push({ t, row, hole: !!sp && CORE.some((c) => Math.hypot(sp.x - c.x, sp.y - c.z) < 4.0) }); } }    
@@ -435,7 +439,7 @@ function textTex(lines, { w = 512, h = 160, bg = "#fbf8f4", fg = "#1c1622", acce
 const SIGNC = ["#ff4f7a", "#6fd3ff", "#ffd36e", "#3fcf86"], LETTERS = "ABCDEFGHIJKLMNOP";
  
 for (let i = 0; i < 16; i++) { const t = AL(i), p = ell(CA0 + 0.6, CB0 + 0.6, t), g = new THREE.Group(); g.position.set(p.x, CY, p.y); g.lookAt(0, CY, 0); scene.add(g);
-  const SY = q.get("walk") === "1" ? 1.75 : 3.6, PL = SY === 3.6 ? 3.2 : SY - 0.6;    
+  const SY = ASWALK ? 1.75 : 3.6, PL = SY === 3.6 ? 3.2 : SY - 0.6;    
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, PL, 8), STONE2); post.position.y = PL / 2; g.add(post);
   const tx = TOK ? SIGN([LETTERS[i], "SECTION"], { w: 256, h: 256, band: SIGNC[i % 4], letter: SIGNC[i % 4] }) : textTex([LETTERS[i], "SECTION"], { w: 256, h: 256, bg: SIGNC[i % 4], fg: "#1c1622", size: 150 }), m = new THREE.MeshStandardMaterial({ map: tx, emissive: "#ffffff", emissiveMap: tx, emissiveIntensity: 0.55, side: THREE.DoubleSide, roughness: 0.5 });
   if (FAB) { m.side = THREE.FrontSide; for (const ry of [0, Math.PI]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), m); sg.position.y = SY; sg.rotation.y = ry; g.add(sg); } }    
@@ -1112,7 +1116,7 @@ if (MODE === "skystart") {
     const GO = 3.5, ACC = 12, RED = glow("#ff3355", 2.6), OFF = mat("#3a2a30"), GREEN = glow("#3fcf86", 2.8);
     const who = cars.map((c, i) => { let best = 0, bd = 1e9; const g = ON(0.97, c.t, 2.6); for (let j = 0; j < 400; j++) { const dd = P[j].distanceTo(g); if (dd < bd) { bd = dd; best = j; } }
       const f0 = find(S[best]), n = new THREE.Vector3().crossVectors(f0.d, up).normalize(), off = ON(c.r, c.t, 2.6).sub(g).dot(n);
-      return { c: c.c, s0: S[best], off, lane: i % 2 ? 1.8 : -1.8, vmax: 42 + ((i * 7) % 5 - 2) * 0.9, delay: i * 0.32 }; });    
+      return { c: c.c, s0: S[best], off, lane: i % 2 ? 1.8 : -1.8, vmax: XPORT.even ? 42 : 42 + ((i * 7) % 5 - 2) * 0.9, delay: i * 0.32 }; });    
     const dist = (w, t) => { const tt = t - GO - w.delay; if (tt <= 0) return 0; const t1 = w.vmax / ACC; return tt < t1 ? 0.5 * ACC * tt * tt : 0.5 * ACC * t1 * t1 + w.vmax * (tt - t1); };
     let seatN = 0; const WALKP = q.get("walk") === "1";
     let coverWas = false; const FRU = new THREE.Frustum(), PV = new THREE.Matrix4(), SPH = new THREE.Sphere();
@@ -1285,7 +1289,7 @@ BAY.wall = (a, t = BAY.t, y = 0) => { const p = ell(a, a - (A - B), t); return n
 const VENUE = q.get("walk") === "1" ? [...scene.children] : null;    
 const DRESS = q.get("dress") ? (await import("./dress.js")).dressArena(q.get("dress"), { THREE, scene, FAB, A, B, ell, MODE, STATIONS, TOP }) : { tick() {} };
  
-let SHOW = null; const ACT = q.get("act") ? await (await import("./acts.js")).stageActs(q.get("act"), { THREE, scene, MODE, FA, FB, car, seatCat, setJets, TEAMS, glow, mat, cam, follow: q.get("follow"), EUCZ, clock0: +(q.get("clock0") || 0), shells: q.get("walk") === "1" ? 6 : 10, bandTier: q.get("bandtier") || (q.get("walk") === "1" ? "low" : "high"), half: q.get("walk") === "1", look: q.get("walk") === "1" && q.get("catlook") !== "0", viewH: () => renderer.domElement.height, schedule: (n, t) => (SHOW ? SHOW.schedule(n, t) : t), songFile: q.get("walk") === "1" || q.get("bandsong") === "remix" ? "./data/band-song-remix.json" : null }) : { tick() {} };
+let SHOW = null; const ACT = q.get("act") ? await (await import("./acts.js")).stageActs(q.get("act"), { THREE, scene, MODE, FA, FB, car, seatCat, setJets, TEAMS, glow, mat, cam, follow: q.get("follow"), EUCZ, clock0: +(q.get("clock0") || 0), shells: q.get("walk") === "1" ? 6 : 10, bandTier: q.get("bandtier") || (q.get("walk") === "1" ? "low" : "high"), half: q.get("walk") === "1", look: q.get("walk") === "1" ? q.get("catlook") !== "0" : q.get("catlook") === "1"  , viewH: () => renderer.domElement.height, schedule: (n, t) => (SHOW ? SHOW.schedule(n, t) : XPORT.jloop && n === "joust" ? t % XPORT.jloop : t), catDetail: XPORT.detail, songFile: q.get("walk") === "1" || q.get("bandsong") === "remix" ? "./data/band-song-remix.json" : null }) : { tick() {} };
 
 if (VENUE) { scene.updateMatrixWorld(true); const hasCam = (o) => { let f = false; o.traverse((x) => { if (x.isCamera) f = true; }); return f; };
   const moving = new Set((RACE_CARS || []).map((c) => c.c));    
@@ -1331,7 +1335,20 @@ const moveAt = (t) => { if (D0) { const x = Math.min(1, Math.max(0, t / MDUR)), 
 moveAt(0);
 renderer.render(scene, cam); drawPoche();
 if (PLAY_LOOP && !q.has("still")) PLAY_LOOP();
-window.arena = { ready: true, mode: MODE, scene, cam, renderer, seats: SEATS, act: ACT, at: (t, o = {}) => { RESEED(t); if (typeof RACE_AT === "function") RACE_AT(t); else if (CROWD_TICK && q.get("crowdtick") !== "0") CROWD_TICK(t, CHEER); moveAt(t); DRESS.tick(t); ACT.tick(t);
+
+let LOWPASS = null;
+if (q.get("lowpass") === "1" && q.get("walk") !== "1" && STATIONS) { const { makeCat } = await import("./home/next/cats/cast.js"), T0 = +(q.get("lowt") || 50), SPEED = 40, LP = [], up3 = new THREE.Vector3(0, 1, 0);
+   
+  let k0 = 0; STATIONS.forEach((J, k) => { if (J.ramp.getPointAt(1).z < STATIONS[k0].ramp.getPointAt(1).z) k0 = k; }); const J = STATIONS[k0], L = STATIONS[(k0 + 2) % 4], pts = [], lift = (v) => v.clone().add(new THREE.Vector3(0, 2.4, 0));
+  for (let u = 0; u < 1; u += 0.1) pts.push(lift(J.ramp.getPointAt(u))); const a0 = lift(J.ramp.getPointAt(1)), b0 = lift(L.land.getPointAt(0)), low = new THREE.Vector3(0, 12.5, 1.5);
+  pts.push(a0, a0.clone().lerp(low, 0.45).add(new THREE.Vector3(0, 6, 0)), low, b0.clone().lerp(low, 0.45).add(new THREE.Vector3(0, 6, 0)), b0); for (let u = 0.1; u <= 1.0001; u += 0.1) pts.push(lift(L.land.getPointAt(Math.min(1, u))));
+  const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal"), LEN = curve.getLength(); let s0 = 0.5, bd = 1e9; for (let s = 0; s <= 1; s += 0.002) { const d = curve.getPointAt(s).distanceTo(low); if (d < bd) { bd = d; s0 = s; } }
+  for (let i = 0; i < 3; i++) { const team = TEAMS[(i + 1) % 4], c = car(team[0], team[1], { num: 21 + i }); c.visible = false; scene.add(c);
+    const cat = await makeCat({ seed: "lowpass" + i, shells: 10 }); cat.holder.scale.setScalar(0.58); cat.holder.rotation.y = Math.PI / 2; for (let k = 0; k < 30; k++) cat.step && cat.step(1 / 60, new THREE.Vector2(0, 0)); cat.holder.position.set(0, 0.55, 0); c.add(cat.holder); seatCat(cat, c, 0, 1); LP.push({ c, cat }); }
+  LOWPASS = (t) => LP.forEach((p, i) => { const s = s0 + (t - T0 - i * 0.6) * SPEED / LEN; if (s <= 0.001 || s >= 0.999) { p.c.visible = false; return; } p.c.visible = true;
+    const at = curve.getPointAt(s), d = curve.getTangentAt(s), side = new THREE.Vector3().crossVectors(d, up3).normalize(), air = Math.max(0, Math.min(1, Math.min(s - 0.12, 0.88 - s) * 6));    
+    at.addScaledVector(side, [0, 3.4, -3.2][i] * air); at.y += [0, 1.7, 2.9][i] * air; flightPose(p.c, at, d); p.c.rotation.x = [0, -0.14, 0.14][i] * air; setJets(p.c, { lift: 0.5 + 0.5 * Math.max(0, d.y * 2), boost: 1 }); seatCat(p.cat, p.c, 0, t); }); }
+window.arena = { ready: true, mode: MODE, scene, cam, renderer, seats: SEATS, act: ACT, at: (t, o = {}) => { RESEED(t); if (typeof RACE_AT === "function") RACE_AT(t); else if (CROWD_TICK && q.get("crowdtick") !== "0") CROWD_TICK(t, CHEER); moveAt(t); DRESS.tick(t); ACT.tick(t); if (LOWPASS) LOWPASS(t);
     const J = o.jitter, cams = J ? [cam, ROOMHOOK && ROOMHOOK.on ? ROOMHOOK.cam : null].filter(Boolean) : []; cams.forEach((c) => { c.setViewOffset(W, H, J[0], J[1], W, H); });    
     if (!o.dry) { renderer.render(scene, cam); drawPoche(); } else { scene.updateMatrixWorld(true); if (ROOMHOOK && ROOMHOOK.on) ROOMHOOK.scene.updateMatrixWorld(true);
       for (const c of [cam, ROOMHOOK && ROOMHOOK.on ? ROOMHOOK.cam : null]) if (c) { c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); } }        

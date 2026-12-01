@@ -254,7 +254,8 @@ export async function stageActs(name, ctx) { let HALF = 0;
 
     const song = await (await fetch(new URL(ctx.songFile || "./data/band-song.json", import.meta.url))).json(), { makeBand3D } = await import("./p3d/src/band3d.js");
     const Y = 2.5, at = (x, z) => P(x, Y, z), SP = { beats: P(0, Y + 0.45, -4.2),     keys: at(-4.2, -3.2), upright: at(4.2, -3.2), congas: at(-6.6, -0.6), violin: at(6.6, -0.6), sax: at(-3.2, 1.6), nylon: at(3.2, 1.6), me: at(0, 3.6) };
-    const band = makeBand3D({ scene, song, spots: SP, height: 2.15, facing: () => 0, tier: ctx.bandTier || "high", bake: false, detail: 1 });
+    const band = makeBand3D({ scene, song, spots: SP, height: 2.15, facing: () => 0, tier: ctx.bandTier || "high", bake: false, detail: ctx.catDetail || 1 });
+    if (ctx.catDetail) (await import("./p3d/src/detail.js")).setDetail(ctx.catDetail);    
     { const LK = ctx.look ? await lookOf() : null; if (LK) for (const m of band.members) { LK.wear(m.av); if (m.role === "singer" && LK.nape) LK.nape(m.av); LK.tone(m.av); } }    
     if (window.__testGuest) (window.__testCats ||= {}).band = band.members;    
     const BLACK = mat("#16131a", { roughness: 0.3, metalness: 0.15 }), CHROME = mat("#e3e8ee", { roughness: 0.12, metalness: 0.95 }), GOLDS = mat("#d8a632", { roughness: 0.25, metalness: 0.85 });
