@@ -616,7 +616,7 @@ The first was **Prance Trance**, a fractal visualizer in 100 editions, gifted to
 The collection is KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH. Sound on for every piece in it.
 
 ## Prancers Do America
-keys: prancers do america, do america, postamericana, #postamericana, post americana, circus maximus, the colosseum, colosseum, teia, on teia, teia mint, newest film, newest mint, newest piece, flying cars, the joust, joust, balance beam, unicycles, ups and downs, rock remix, walk the colosseum
+keys: prancers do america, do america, postamericana, #postamericana, post americana, circus maximus, the colosseum, colosseum, teia, on teia, teia mint, newest film, flying cars, the joust, joust, balance beam, unicycles, ups and downs, rock remix, walk the colosseum
 ask: The Purrancers | Prancer Park | Prancers On Objkt
 link: Prancers Do America on Teia | https://teia.art/objkt/887095
 link: Walk the Colosseum | https://yoeshi.art/colosseum/
@@ -625,6 +625,15 @@ Prancers Do America is Yoeshi's entry in Teia's #PostAmericana call, on the Circ
 The song is Ups and Downs, one of his originals. The line that carries the piece for him: "We never rushed towards the finish line, maxed out on XP, enjoying the climb."
 +++
 The Colosseum is a place you can visit: walk it at yoeshi.art/colosseum, down the stair to the ring corridor, out through the gates to the plaza, and up by the glass lifts to the concourse and its food stalls. In his words: "I built the Colosseum entirely in code with Claude, without a single image file. Even the sponsor banners are drawn by the program." The film is not screen-recorded: every shot is scripted and rendered one frame at a time in a web browser, 2,184 frames.
+
+## Virtual Colosseum
+keys: virtual colosseum, the virtual colosseum, colosseum glb, the colosseum glb, colosseum 1/1, the colosseum 1/1, glb 1/1, 3d colosseum, the 3d colosseum, colosseum 3d file, prancer partyverse, partyverse, the partyverse, the game, premium features, newest mint, newest piece
+ask: Prancers Do America | Prancer Park | Prancers On Objkt
+link: Virtual Colosseum on Teia | https://teia.art/objkt/887361
+link: Walk the Colosseum | https://yoeshi.art/colosseum/
+Virtual Colosseum is a one of one on Teia, minted on 1 December 2026: the Colosseum itself as a 3D file. In Yoeshi's words, from the mint: "Prancers Do America was filmed inside this custom virtual Colosseum: the band at center field, the flying cars on the raceway, the jousting, fighting and the crowd, all moving on a 27 second loop. It will be a main place of interest in the upcoming Prancer Partyverse game. This 1/1 is the actual GLB file in its original form. Its holder receives lifetime access to the game's premium features, which will evolve along with the game."
++++
+Holding it makes you a holder on yoeshi.art, with the holders' perks. The Colosseum is also a place anyone can visit: walk it at yoeshi.art/colosseum.
 
 ## Prance Or Treat
 keys: prance or treat, prance or treat!, halloween, trick or treat, trick or treating, midnight mass, 617 gallery, haunted, haunted pads, spooky, costume, costumes
@@ -1175,6 +1184,7 @@ To join the holders list, collect any one of these:
 - a **Chapter 01 Prancer**
 - anything in **It's All HeArt**
 - **Prancer Park**, the #200tez 1/1
+- **Virtual Colosseum**, the GLB 1/1
 
 Holding one of each of the eleven songs in **Music Is HeART** counts too.
 +++
@@ -1203,17 +1213,17 @@ keys: what is new, whats new, what's new, news, the news, latest, the latest, re
 ask: The Lounge | Prancer 3D | Where can I go?
 only: site
 Here is the latest, newest first:
+- **1 December 2026**: "Virtual Colosseum" is minted on Teia, a 1/1: the custom virtual Colosseum that Prancers Do America was filmed inside, as the actual GLB file in its original form (the band at center field, the flying cars on the raceway, the jousting, fighting and the crowd, all moving on a 27 second loop); tagged postamericana; its description says it will be a main place of interest in the upcoming Prancer Partyverse game and that its holder receives lifetime access to the game's premium features, which will evolve along with the game.
 - **27 November 2026**: "Prancerland" is minted on Teia, Yoeshi's entry in Teia Teatime (#teiateatime26, an Alice in Wonderland call): an interactive piece, his spin on the Cheshire Cat, a Prancer on a branch at dusk who slips out of sight for a sip of tea and returns with a warm glow, watching you as you move (tap the cat, tap the cup); shown on the Teia Teatime gallery; holders of an edition may ask him for a GLB version for their own metaverse builds (his promise in the description; he checks holdings and sends it himself).
 - **24 November 2026**: "Prancers Do America" is minted on Teia, Yoeshi's entry in Teia's #PostAmericana call (the Circus Maximus theme): a Prancer Pads living room with the race on the television, then through the screen into a Colosseum of flying cars, Prancelot the Knight at the joust, electric unicycles and The Purrancers rocking through it all on center stage; the song is Ups and Downs, one of his originals; its description names yoeshi.art/colosseum.
-- **19 November 2026**: The Purrancers' third concert film, "CATTITUDE", is minted in Prancers On Objkt (25 editions, 25 tez): the first collaborative concert experience, Yoeshi's song with LoveFromGaia's projection across the Sphere's dome and a jungle growing up behind the stage; an access pass to the 3D show in the Sphere and to premium yoeshi.art features.
 
-My scroll was last brought up to date on 27 November 2026.
+My scroll was last brought up to date on 1 December 2026.
 +++
 Before that:
+- **19 November 2026**: The Purrancers' third concert film, "CATTITUDE", is minted in Prancers On Objkt (25 editions, 25 tez): the first collaborative concert experience, Yoeshi's song "Cattitude" with LoveFromGaia's projection across the Sphere's dome and a jungle growing up behind the stage; an access pass to the 3D show in the Sphere and to premium yoeshi.art features.
 - **17 November 2026**: Prancer Park is minted in Prancers On Objkt (Chapter 08), a 1/1 made for #200tez: The Purrancers playing The Pawvilion, the new outdoor venue, with the rest of the world so far behind them; the composition became the first design for the world's game map, and the token is an access pass to future token-gated experiences by Yoeshi Labs and The Purrancers.
 - **12 November 2026**: yoeshi.art becomes the front door: Yoeshi's artist site, A Musical World Of Cats, with the Lounge in its basement, a room to walk into, open to all.
 - **10 November 2026**: Prancer 3D launches on Aleatory (Chapter 07): the evolution of Prancer Portraits, playable 3D cats each in a world of its own, and an access pass to The Purrancers' virtual concerts.
-- **9 November 2026**: The Purrancers' second music video, "The Purrancers - Decentralize", is minted in Prancers On Objkt (25 editions): the concert rebuilt in 3D and rendered in Blender, and a second ticket into the 3D show in the Sphere at TezTowers.
 
 ## Prices and editions
 keys: prices, price, cost, how much, how much do they cost, editions, how many, supply, edition size, sold out, minted, remaining
@@ -1228,6 +1238,7 @@ At launch:
 - **The Purrancers Debut**: 250 editions, price set on objkt.
 - **Prancer 3D**: 1,056 editions, 15 tez.
 - **Prancer Park**: 1, it is a 1/1, price set on objkt.
+- **Virtual Colosseum**: 1, it is a 1/1, price set on Teia.
 - **Prancers On Objkt**: editions and prices set piece by piece on objkt.
 - **heART Tarot**: 1,999 editions, 3 tez.
 I live offline, so I cannot see how many are minted right now. The website shows live counters for every chapter.
@@ -1330,6 +1341,7 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - The Purrancers Debut | chapter: 06 | editions: 250 | price: set on objkt | launched: on 3 November 2026 | platform: objkt (Prancers On Objkt #3) | generator: none, it is a concert film in Prancers On Objkt: KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH token 3 | play: the concert film of The Purrancers playing Internet Friend live in the Sphere, sound on; holding it is the ticket to their walkable live show in the Sphere at TezTowers (teztowers.com) | aliases: the purrancers debut, purrancers debut, the debut, internet friend concert film, the concert film, the ticket, chapter 6, chapter six, chapter 06
 - Prancer 3D | chapter: 07 | editions: 1,056 | price: 15 tez | launched: on 10 November 2026 | platform: Aleatory | generator: KT1AWMEruwAERUDcW2ppS8oXnEdjn6w4xqyn | play: tap your cat for its move, hold to pet it, prance around with W A S D or the arrows, jump with Space, emote with 1 to 6; each edition is also an access pass to The Purrancers' virtual concerts, where you walk in as your Prancer | aliases: prancer 3d, prancer3d, prancers 3d, 3d prancer, 3d prancers, 3d cat, chapter 7, chapter seven, chapter 07
 - Prancer Park | chapter: 08 | editions: 1, it is a 1/1 | price: set on objkt | launched: on 17 November 2026 | platform: objkt (Prancers On Objkt #6) | generator: none, it is a 1/1 in Prancers On Objkt: KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH token 6 | play: a ten second loop of The Purrancers playing The Pawvilion, the new outdoor venue, with the rest of the world so far behind them; the composition became the first design for the world's game map, and holding it is an access pass to future token-gated experiences by Yoeshi Labs and The Purrancers | aliases: prancer park, the park, the pawvilion, pawvilion, 200tez, the 200tez piece, chapter 8, chapter eight, chapter 08
+- Virtual Colosseum | chapter: none, it is a 1/1 on Teia | editions: 1, it is a 1/1 | price: set on Teia | launched: on 1 December 2026 | platform: Teia (OBJKT #887361) | generator: none, it is a 1/1 on Teia: KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton token 887361 | play: a 3D file (a GLB) you can turn and look around. Prancers Do America was filmed inside this custom virtual Colosseum: the band at center field, the flying cars on the raceway, the jousting, fighting and the crowd, all moving on a 27 second loop. It will be a main place of interest in the upcoming Prancer Partyverse game. This 1/1 is the actual GLB file in its original form. Its holder receives lifetime access to the game's premium features, which will evolve along with the game. | aliases: virtual colosseum, the virtual colosseum, colosseum glb, the colosseum glb, the colosseum 1/1, colosseum 1/1, prancer partyverse, partyverse, the partyverse, the game, premium features
 - Prancers On Objkt | chapter: none, it is the objkt branch of the Purranchise | editions: set piece by piece (Prance Trance: 100) | price: set piece by piece on objkt | launched: on 21 October 2026 | platform: objkt | generator: none, it is an objkt collection: KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH | play: the moving Prancer works live here, sound on; the first is Prance Trance, the fractal visualizer | aliases: prancers on objkt, objkt collection, objkt branch, prance trance, the objkt prancers
 - heART Tarot | chapter: none, it sits beside the chapters | editions: 1,999 | price: 3 tez | launched: on 3 October 2026 | platform: Aleatory | generator: KT1Jqm8pRaxs61nyK8TMdURpNNNa2hsd9wnH | play: tap to turn the cards, one at a time | aliases: heart tarot, its all heart, tarot
 - Maestro | chapter: none, I am one of a kind | editions: none, I have not been minted | price: none, I have not been minted | launched: on 14 October 2026 | platform: yoeshi.art | generator: none, I have not been minted | play: move your pointer, tap me, or press Ask Maestro | aliases: maestro, buddha kitty, the buddha kitty
