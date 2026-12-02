@@ -702,8 +702,7 @@ It is a ten second loop, built in code. Yoeshi minted it as an access pass to fu
 
 ## Prancer 3D
 keys: prancer 3d, prancer3d, 3d prancer, 3d prancers, chapter 7, chapter seven, chapter 07, 3d cat, 3d cats, mint a 3d cat, prancer 3d controls, play with my 3d cat, prancer 3d legendary, prancer 3d mythic, legendaries, night guardian, astronaut, adventurer, sphinx, star monk, gladiator, cib agent, prancer 3d settings, prancer 3d names
-ask: The live show | How do I mint? | Mythics
-link: Mint on Aleatory | https://aleatory.art/generator/KT1AWMEruwAERUDcW2ppS8oXnEdjn6w4xqyn
+ask: The live show | Mythics | Make it 3D
 link: See Chapter 07 | https://yoeshi.art/prancers-site/#p3d
 Prancer 3D is Chapter 07 of the Purranchise: the Prancers grown into living 3D cats, on Aleatory. Every cat is rolled from its own seed, with a name of its own, a coat and fur, eyes, ears and build, an outfit and headwear, sometimes an instrument or a treasure to hold, and a home from the Purranchise: the Portrait Studio, Pad Corner, Paper Route, the Sphere, Deep Space and more.
 
@@ -1175,7 +1174,7 @@ Holders get a little more: their own art in the frames, my curations of it, and 
 keys: holders list, the holders list, holder list, join the holders list, what can i collect to join the holders list, what can i collect to join, what can i collect, what do i collect, holders perk, holders perks, holder perks, perks, what counts, become a holder, how do i become a holder, who is a holder, am i a holder
 ask: The Lounge | Prancer 3D | Wallet sync
 only: site
-link: Prancer 3D on Aleatory | https://aleatory.art/generator/KT1AWMEruwAERUDcW2ppS8oXnEdjn6w4xqyn
+link: Prancer 3D, Chapter 07 | https://yoeshi.art/prancers-site/#p3d
 link: It's All HeArt on objkt | https://objkt.com/collections/KT19MGDuDruBtauTbudfKtJE8roN9R99VEwE
 link: Music Is HeART on objkt | https://objkt.com/collections/KT1KcChbdsHwxabWi43dgKze8EsZfAZrov3H
 To join the holders list, collect any one of these:
@@ -1213,17 +1212,17 @@ keys: what is new, whats new, what's new, news, the news, latest, the latest, re
 ask: The Lounge | Prancer 3D | Where can I go?
 only: site
 Here is the latest, newest first:
+- **2 December 2026**: Prancer 3D's minting is paused by Yoeshi with five cats minted (tokens 0 to 4, all on 11 November 2026); the five stay Prancer 3D cats and access passes.
 - **1 December 2026**: "Virtual Colosseum" is minted on Teia, a 1/1: the custom virtual Colosseum that Prancers Do America was filmed inside, as the actual GLB file in its original form (the band at center field, the flying cars on the raceway, the jousting, fighting and the crowd, all moving on a 27 second loop); tagged postamericana; its description says it will be a main place of interest in the upcoming Prancer Partyverse game and that its holder receives lifetime access to the game's premium features, which will evolve along with the game.
 - **27 November 2026**: "Prancerland" is minted on Teia, Yoeshi's entry in Teia Teatime (#teiateatime26, an Alice in Wonderland call): an interactive piece, his spin on the Cheshire Cat, a Prancer on a branch at dusk who slips out of sight for a sip of tea and returns with a warm glow, watching you as you move (tap the cat, tap the cup); shown on the Teia Teatime gallery; holders of an edition may ask him for a GLB version for their own metaverse builds (his promise in the description; he checks holdings and sends it himself).
-- **24 November 2026**: "Prancers Do America" is minted on Teia, Yoeshi's entry in Teia's #PostAmericana call (the Circus Maximus theme): a Prancer Pads living room with the race on the television, then through the screen into a Colosseum of flying cars, Prancelot the Knight at the joust, electric unicycles and The Purrancers rocking through it all on center stage; the song is Ups and Downs, one of his originals; its description names yoeshi.art/colosseum.
 
-My scroll was last brought up to date on 1 December 2026.
+My scroll was last brought up to date on 2 December 2026.
 +++
 Before that:
+- **24 November 2026**: "Prancers Do America" is minted on Teia, Yoeshi's entry in Teia's #PostAmericana call (the Circus Maximus theme): a Prancer Pads living room with the race on the television, then through the screen into a Colosseum of flying cars, Prancelot the Knight at the joust, electric unicycles and The Purrancers rocking through it all on center stage; the song is Ups and Downs, one of his originals; its description names yoeshi.art/colosseum.
 - **19 November 2026**: The Purrancers' third concert film, "CATTITUDE", is minted in Prancers On Objkt (25 editions, 25 tez): the first collaborative concert experience, Yoeshi's song "Cattitude" with LoveFromGaia's projection across the Sphere's dome and a jungle growing up behind the stage; an access pass to the 3D show in the Sphere and to premium yoeshi.art features.
 - **17 November 2026**: Prancer Park is minted in Prancers On Objkt (Chapter 08), a 1/1 made for #200tez: The Purrancers playing The Pawvilion, the new outdoor venue, with the rest of the world so far behind them; the composition became the first design for the world's game map, and the token is an access pass to future token-gated experiences by Yoeshi Labs and The Purrancers.
 - **12 November 2026**: yoeshi.art becomes the front door: Yoeshi's artist site, A Musical World Of Cats, with the Lounge in its basement, a room to walk into, open to all.
-- **10 November 2026**: Prancer 3D launches on Aleatory (Chapter 07): the evolution of Prancer Portraits, playable 3D cats each in a world of its own, and an access pass to The Purrancers' virtual concerts.
 
 ## Prices and editions
 keys: prices, price, cost, how much, how much do they cost, editions, how many, supply, edition size, sold out, minted, remaining
@@ -1236,7 +1235,7 @@ At launch:
 - **Wild Ride**: 1,024 editions, 6 tez.
 - **Prancer Post**: 256 editions, 4 tez.
 - **The Purrancers Debut**: 250 editions, price set on objkt.
-- **Prancer 3D**: 1,056 editions, 15 tez.
+- **Prancer 3D**: 5 minted of 1,056; minting paused since 2 December 2026, price 15 tez while it was open.
 - **Prancer Park**: 1, it is a 1/1, price set on objkt.
 - **Virtual Colosseum**: 1, it is a 1/1, price set on Teia.
 - **Prancers On Objkt**: editions and prices set piece by piece on objkt.
@@ -1339,7 +1338,7 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - Wild Ride | chapter: 04 | editions: 1,024 | price: 6 tez | launched: in October 2026, the day after Prancer Portraits | platform: Aleatory | generator: KT1UofDX7Vr1Xy38qHxJo5GSMuxpVcEk8xKY | play: tap for sound, then watch the cat and its otter ride on the beat | aliases: wild ride, wildride, ride, otter, otters, chapter 4, chapter four, chapter 04
 - Prancer Post | chapter: 05 | editions: 256 | price: 4 tez | launched: on 23 October 2026 | platform: Aleatory | generator: KT1EhDsH7jUVALTYVYiEv4aLT5KdTx38r3En | play: a game: ride Heartstrong's paper route, change lanes with up and down, throw papers with space, ring the bell with B; on phones tap to throw and swipe to change lanes | aliases: prancer post, post, paper route, paperboy, paper delivery, heartstrong paper route, chapter 5, chapter five, chapter 05
 - The Purrancers Debut | chapter: 06 | editions: 250 | price: set on objkt | launched: on 3 November 2026 | platform: objkt (Prancers On Objkt #3) | generator: none, it is a concert film in Prancers On Objkt: KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH token 3 | play: the concert film of The Purrancers playing Internet Friend live in the Sphere, sound on; holding it is the ticket to their walkable live show in the Sphere at TezTowers (teztowers.com) | aliases: the purrancers debut, purrancers debut, the debut, internet friend concert film, the concert film, the ticket, chapter 6, chapter six, chapter 06
-- Prancer 3D | chapter: 07 | editions: 1,056 | price: 15 tez | launched: on 10 November 2026 | platform: Aleatory | generator: KT1AWMEruwAERUDcW2ppS8oXnEdjn6w4xqyn | play: tap your cat for its move, hold to pet it, prance around with W A S D or the arrows, jump with Space, emote with 1 to 6; each edition is also an access pass to The Purrancers' virtual concerts, where you walk in as your Prancer | aliases: prancer 3d, prancer3d, prancers 3d, 3d prancer, 3d prancers, 3d cat, chapter 7, chapter seven, chapter 07
+- Prancer 3D | chapter: 07 | editions: 5 minted of 1,056; minting paused since 2 December 2026 | price: 15 tez while it was open | launched: on 10 November 2026 | platform: Aleatory | generator: KT1AWMEruwAERUDcW2ppS8oXnEdjn6w4xqyn | play: tap your cat for its move, hold to pet it, prance around with W A S D or the arrows, jump with Space, emote with 1 to 6; each edition is also an access pass to The Purrancers' virtual concerts, where you walk in as your Prancer | aliases: prancer 3d, prancer3d, prancers 3d, 3d prancer, 3d prancers, 3d cat, chapter 7, chapter seven, chapter 07
 - Prancer Park | chapter: 08 | editions: 1, it is a 1/1 | price: set on objkt | launched: on 17 November 2026 | platform: objkt (Prancers On Objkt #6) | generator: none, it is a 1/1 in Prancers On Objkt: KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH token 6 | play: a ten second loop of The Purrancers playing The Pawvilion, the new outdoor venue, with the rest of the world so far behind them; the composition became the first design for the world's game map, and holding it is an access pass to future token-gated experiences by Yoeshi Labs and The Purrancers | aliases: prancer park, the park, the pawvilion, pawvilion, 200tez, the 200tez piece, chapter 8, chapter eight, chapter 08
 - Virtual Colosseum | chapter: none, it is a 1/1 on Teia | editions: 1, it is a 1/1 | price: set on Teia | launched: on 1 December 2026 | platform: Teia (OBJKT #887361) | generator: none, it is a 1/1 on Teia: KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton token 887361 | play: a 3D file (a GLB) you can turn and look around. Prancers Do America was filmed inside this custom virtual Colosseum: the band at center field, the flying cars on the raceway, the jousting, fighting and the crowd, all moving on a 27 second loop. It will be a main place of interest in the upcoming Prancer Partyverse game. This 1/1 is the actual GLB file in its original form. Its holder receives lifetime access to the game's premium features, which will evolve along with the game. | aliases: virtual colosseum, the virtual colosseum, colosseum glb, the colosseum glb, the colosseum 1/1, colosseum 1/1, prancer partyverse, partyverse, the partyverse, the game, premium features
 - Prancers On Objkt | chapter: none, it is the objkt branch of the Purranchise | editions: set piece by piece (Prance Trance: 100) | price: set piece by piece on objkt | launched: on 21 October 2026 | platform: objkt | generator: none, it is an objkt collection: KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH | play: the moving Prancer works live here, sound on; the first is Prance Trance, the fractal visualizer | aliases: prancers on objkt, objkt collection, objkt branch, prance trance, the objkt prancers
