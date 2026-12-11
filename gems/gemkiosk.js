@@ -30,6 +30,10 @@ const TZ = /^(tz[1-4]|KT1)[1-9A-HJ-NP-Za-km-z]{33}$/, cid = (u) => { const m = t
 const OBJKT = "https://assets.objkt.media/file/assets-003/", small = (u) => { const m = typeof u === "string" && u.match(/^ipfs:\/\/([A-Za-z0-9]{40,80})$/); return m ? OBJKT + m[1] + "/thumb400" : ""; };
 /* newer mints keep objkt's copies under their contract and token id rather than a CID (2026-12-10, the Sandytoes gem) */
 const img = (v) => cid(v) || (typeof v === "string" && /^https:\/\/assets\.objkt\.media\/file\/[\w-]+\/([A-Za-z0-9]{40,80}|KT1[1-9A-HJ-NP-Za-km-z]{33}\/\d{1,12})\/(thumb400|display)$/.test(v) ? v : "");
+/* a set's mint may carry its IPFS addresses (ipfs: the thumbnail, ipfsBig: the display file); when objkt's copy is refused (its image server
+   sometimes turns browsers away, 2026-12-11), the same file is asked of public IPFS gateways in turn, each of which allows a canvas to use it */
+const GW = ["https://ipfs.io/ipfs/", "https://dweb.link/ipfs/", "https://gateway.pinata.cloud/ipfs/"], gw = (c) => (typeof c === "string" && /^[A-Za-z0-9]{40,80}$/.test(c) ? GW.map((g) => g + c) : []);
+const chain = (im, list) => { const us = list.filter(Boolean); let n = 0; if (!us.length) return; im.onerror = () => { if (++n < us.length) im.src = us[n]; }; im.src = us[0]; };
 const short = (a) => (TZ.test(a || "") ? a.slice(0, 5) + "…" + a.slice(-4) : "");
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); };
 
@@ -59,7 +63,7 @@ export function makeKiosk({ THREE, works, logo, conf }) {
       /* a set's mints, as the gem file wrote them; Teia's lists still apply (its object list only to Teia's own contract) */
       const fixed = EV.flatMap((e, k) => (e.fixed || []).filter((t) => t && /^\d+$/.test(String(t.id)) && TZ.test(String(t.fa || "")) && !m.wallet.has(t.artist) && !(t.fa === HEN && (m.objkt.has(String(t.id)) || m.nsfw.has(String(t.id)))))
         .map((t) => ({ id: String(t.id), fa: t.fa, name: str(t.name, 200), about: str(t.about, 2000), editions: +t.editions || 0, at: str(t.at, 40), mime: str(t.mime, 60), thumb: img(t.thumb), still: img(t.still) || img(t.thumb), big: img(t.big), video: /^video\//.test(t.mime) ? cid(t.video) : undefined,
-          artist: TZ.test(t.artist || "") ? t.artist : "", by: str(t.by, 80) || short(t.artist), url: url(t.url), profile: url(t.profile), site: str(t.site, 40), flash: t.fa === HEN && m.flash.has(String(t.id)), ev: [k] })));
+          artist: TZ.test(t.artist || "") ? t.artist : "", by: str(t.by, 80) || short(t.artist), url: url(t.url), profile: url(t.profile), site: str(t.site, 40), flash: t.fa === HEN && m.flash.has(String(t.id)), alt: gw(t.ipfs), altBig: gw(t.ipfsBig), ev: [k] })));
       D.tokens = [...T.filter((t) => t && /^\d+$/.test(String(t.token_id)) && !m.wallet.has(t.artist_address) && !m.objkt.has(String(t.token_id)) && !m.nsfw.has(String(t.token_id)) && !(t.teia_meta && t.teia_meta.content_rating === "mature"))
         .map((t) => { const tags = (t.tags || []).map((x) => String(x.tag || "").toLowerCase()), hz = t.teia_meta && t.teia_meta.accessibility && t.teia_meta.accessibility.hazards;
           return { id: String(t.token_id), name: typeof t.name === "string" ? t.name : "", about: typeof t.description === "string" ? t.description.slice(0, 2000) : "", editions: +t.editions || 0, at: t.minted_at, mime: String(t.mime_type || ""),
@@ -75,7 +79,7 @@ export function makeKiosk({ THREE, works, logo, conf }) {
   let accent = "#ffffff", sel = -1, last = -1, screenDirty = true, page = 0, pageT = 0;
   const pics = new Map(), pic = (list) => { const us = (Array.isArray(list) ? list : [list]).filter(Boolean); if (!us.length) return null; const key = us.join(" ");
     if (!pics.has(key)) { const im = new Image(); let n = 0; im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { screenDirty = true; }; im.onerror = () => { if (++n < us.length) im.src = us[n]; else { im.failed = true; screenDirty = true; } }; im.src = us[0]; pics.set(key, im); }
-    return pics.get(key); }, shot = (t) => (t.flash ? [t.still] : [t.screen, t.thumb]);
+    return pics.get(key); }, shot = (t) => (t.flash ? [t.still, ...(t.alt || [])] : [t.screen, t.thumb, ...(t.alt || [])]);
   const fit = (s, max, font) => { g.font = font; if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; };
   const curEv = () => EV.findIndex((e) => e.i === sel && sel >= 0);
   /* wide, to fill the arch behind the dais: a header, then ten mints in two rows of five, then the bar that asks for a tap */
@@ -151,12 +155,12 @@ export function makeKiosk({ THREE, works, logo, conf }) {
       const pl = S.tab < 0 && C.about ? { title: HEAD, by: "", about: str(C.about, 600), link: url(C.link), text: str(C.linkText, 80) } : info(EV[S.tab]); if (pl) {   /* the Everything tab may carry the gem's own plaque (kiosk.about, link, linkText) */ const box = el("div", "ev", null, body); el("b", null, pl.title, box); if (pl.by) box.append("  ·  " + pl.by); if (pl.about) el("p", null, pl.about, box);   /* the event, from its plaque */
         if (pl.link) { const a = el("a", null, pl.text || "Read more", box); a.href = pl.link; a.target = "_blank"; a.rel = "noopener noreferrer"; } }
       const toks = of(S.tab); if (D.at && !toks.length) el("div", "note", "No mints under this tag yet.", body);
-      for (const t of toks) { const c = el("div", "card", null, body), box = el("div", "im", null, c), im = el("img", null, null, box); im.loading = "lazy"; im.decoding = "async"; im.alt = t.name; im.src = t.flash ? t.still || t.thumb : t.thumb;
+      for (const t of toks) { const c = el("div", "card", null, body), box = el("div", "im", null, c), im = el("img", null, null, box); im.loading = "lazy"; im.decoding = "async"; im.alt = t.name; chain(im, [t.flash ? t.still || t.thumb : t.thumb, ...(t.alt || [])]);
         el("div", "t", t.name || "Untitled", c); el("div", "b", t.by, c); el("div", "note", [`${t.editions} edition${t.editions === 1 ? "" : "s"}`, when(t.at), t.flash ? "flashing: still shown" : ""].filter(Boolean).join(" · "), c);
         c.tabIndex = 0; c.addEventListener("click", () => { S.one = t; render(); }); c.addEventListener("keydown", (e) => { if (e.key === "Enter") { S.one = t; render(); } }); } };
     const one = (t) => { const m = el("div", "m", null, body), side = el("div", null, null, body);
       if (/^video\//.test(t.mime) && !t.flash && t.video) { const v = el("video", null, null, m); v.muted = true; v.loop = true; v.playsInline = true; v.controls = true; v.poster = t.thumb; v.src = t.video; v.play().catch(() => {}); }
-      else { const im = el("img", null, null, m); im.src = t.flash ? t.still || t.thumb : t.big || t.thumb; im.alt = t.name; if (/^video\//.test(t.mime) && !t.flash && t.video === undefined) video(t).then(() => { if (ui && ui.S.one === t && t.video) render(); }); }
+      else { const im = el("img", null, null, m); chain(im, t.flash ? [t.still || t.thumb, ...(t.alt || [])] : [t.big, t.thumb, ...(t.altBig || []), ...(t.alt || [])]); im.alt = t.name; if (/^video\//.test(t.mime) && !t.flash && t.video === undefined) video(t).then(() => { if (ui && ui.S.one === t && t.video) render(); }); }
       const back = el("button", null, "← Back", side); back.addEventListener("click", () => { S.one = null; render(); });
       el("h2", null, t.name || "Untitled", side); const by = el("div", null, "by ", side); if (t.artist) { const a = el("a", null, t.by, by); a.href = t.profile || "https://teia.art/tz/" + t.artist; a.target = "_blank"; a.rel = "noopener noreferrer"; } else by.append(t.by);
       el("div", "note", [t.fa && t.fa !== HEN ? `Token #${t.id}` : `OBJKT #${t.id}`, `${t.editions} edition${t.editions === 1 ? "" : "s"}`, "minted " + when(t.at), t.mime].filter(Boolean).join(" · "), side);
