@@ -28,7 +28,8 @@ const TZ = /^(tz[1-4]|KT1)[1-9A-HJ-NP-Za-km-z]{33}$/, cid = (u) => { const m = t
    cache not for every file (Yoeshi, 2026-11-27, in Brave: "the ui in the lounges center monitor has mostly broken preview thumbnails"), so the
    screen asks objkt's small copy first and Teia's cache after it */
 const OBJKT = "https://assets.objkt.media/file/assets-003/", small = (u) => { const m = typeof u === "string" && u.match(/^ipfs:\/\/([A-Za-z0-9]{40,80})$/); return m ? OBJKT + m[1] + "/thumb400" : ""; };
-const img = (v) => cid(v) || (typeof v === "string" && /^https:\/\/assets\.objkt\.media\/file\/[\w-]+\/[A-Za-z0-9]{40,80}\/(thumb400|display)$/.test(v) ? v : "");
+/* newer mints keep objkt's copies under their contract and token id rather than a CID (2026-12-10, the Sandytoes gem) */
+const img = (v) => cid(v) || (typeof v === "string" && /^https:\/\/assets\.objkt\.media\/file\/[\w-]+\/([A-Za-z0-9]{40,80}|KT1[1-9A-HJ-NP-Za-km-z]{33}\/\d{1,12})\/(thumb400|display)$/.test(v) ? v : "");
 const short = (a) => (TZ.test(a || "") ? a.slice(0, 5) + "…" + a.slice(-4) : "");
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); };
 
@@ -144,10 +145,10 @@ export function makeKiosk({ THREE, works, logo, conf }) {
     const S = { tab: -1, one: null };
     const render = () => { root.style.setProperty("--ac", accent); root.style.setProperty("--on", lum(accent) > 140 ? "#0a0a0a" : "#ffffff");
       tabs.innerHTML = ""; [[-1, ALL, ALLTAGS.length ? ALLTAGS.length + (ALLTAGS.length === 1 ? " tag" : " tags") : "everything"], ...EV.map((e, k) => [k, e.work, subOf(e)])].forEach(([k, name, sub]) => { const b = el("button", "tab" + (S.tab === k ? " on" : ""), name, tabs); el("small", null, `${sub} · ${of(k).length}`, b); b.addEventListener("click", () => { S.tab = k; S.one = null; render(); }); });
-      stl.textContent = D.at ? (EV[S.tab] && EV[S.tab].fixed ? EV[S.tab].source || "" : `Live from Teia's indexer · updated ${new Date(D.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · collect on teia.art`) : D.err ? "Teia's indexer did not answer. Trying again shortly." : "Loading…";
+      stl.textContent = D.at ? (EV[S.tab] && EV[S.tab].fixed ? EV[S.tab].source || "" : EV.length && EV.every((e) => e.fixed) ? SRC : `Live from Teia's indexer · updated ${new Date(D.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · collect on teia.art`) : D.err ? "Teia's indexer did not answer. Trying again shortly." : "Loading…";
       body.innerHTML = ""; body.className = S.one ? "one" : "grid";
       if (S.one) return one(S.one);
-      const pl = info(EV[S.tab]); if (pl) { const box = el("div", "ev", null, body); el("b", null, pl.title, box); if (pl.by) box.append("  ·  " + pl.by); if (pl.about) el("p", null, pl.about, box);   /* the event, from its plaque */
+      const pl = S.tab < 0 && C.about ? { title: HEAD, by: "", about: str(C.about, 600), link: url(C.link), text: str(C.linkText, 80) } : info(EV[S.tab]); if (pl) {   /* the Everything tab may carry the gem's own plaque (kiosk.about, link, linkText) */ const box = el("div", "ev", null, body); el("b", null, pl.title, box); if (pl.by) box.append("  ·  " + pl.by); if (pl.about) el("p", null, pl.about, box);   /* the event, from its plaque */
         if (pl.link) { const a = el("a", null, pl.text || "Read more", box); a.href = pl.link; a.target = "_blank"; a.rel = "noopener noreferrer"; } }
       const toks = of(S.tab); if (D.at && !toks.length) el("div", "note", "No mints under this tag yet.", body);
       for (const t of toks) { const c = el("div", "card", null, body), box = el("div", "im", null, c), im = el("img", null, null, box); im.loading = "lazy"; im.decoding = "async"; im.alt = t.name; im.src = t.flash ? t.still || t.thumb : t.thumb;
