@@ -8,10 +8,11 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;const FRAG=(oct,layers)=>`
 precision highp float;
-uniform float uTime, uMode, uH, uLen, uDepth;
+uniform float uTime, uMode, uH, uLen, uDepth, uTheme, uSeed;
 uniform vec3 uMe, uCentre;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vT;
-const vec3 GOLD = vec3(1.0, 0.827, 0.431), PINK = vec3(1.0, 0.373, 0.659), VIOLET = vec3(0.706, 0.42, 1.0), NIGHT = vec3(0.07, 0.04, 0.11), INK = vec3(1.0, 0.97, 0.94);
+const vec3 INK = vec3(1.0, 0.97, 0.94);
+vec3 GOLD, PINK, VIOLET, NIGHT;   // the theme's colors, set first thing in main (the house's, or leaning Tezos blue)
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -69,7 +70,65 @@ vec3 room(vec2 o, vec3 v, float t) {
   }
   return c;
 }
+float ridge(vec2 p) { return 1.0 - abs(n2(p) * 2.0 - 1.0); }
+// water with fish: a tank behind the glass, seen along the ray from the visitor's eye, so the schools slide past one another as you walk.
+// blue: the water leaning Tezos blue, the fish lit at their edges
+vec3 water(vec2 o, vec3 v, float t, float blue) {
+  vec3 deep = blue > 0.5 ? vec3(0.004, 0.018, 0.11) : vec3(0.004, 0.04, 0.055);
+  vec3 mid = blue > 0.5 ? vec3(0.03, 0.22, 0.92) : vec3(0.04, 0.33, 0.38);
+  vec3 top = blue > 0.5 ? vec3(0.55, 0.8, 1.0) : vec3(0.6, 0.92, 0.86);
+  float vz = max(v.z, 0.08), yy = (o.y + uH * 0.5) / uH;
+  vec2 far = o + v.xy / vz * uDepth * 2.0;
+  vec3 c = mix(deep, mid * 0.6, smoothstep(-0.3, 1.25, yy + far.y * 0.04));
+  c *= 0.75 + 0.25 * smoothstep(-0.1, 0.5, yy);
+  // shafts of light slanting down from the surface
+  float shaft = fbm(vec2(far.x * 0.3 + far.y * 0.16 + uSeed * 3.0, t * 0.035));
+  c += top * pow(smoothstep(0.45, 0.9, shaft), 2.0) * smoothstep(-0.1, 1.0, yy) * 0.4;
+  // schools of fish at depths, far to near: each lane swims one way; the far ones smaller and lost in the water
+  for (int k = ${layers}; k >= 1; k--) {
+    float d = float(k) * uDepth / ${layers}.0, kk = float(k);
+    vec2 q = o + v.xy / vz * d;
+    float size = 0.62 * (1.0 + kk * 0.25);
+    vec2 sp = q / size + vec2(uSeed * 7.3, kk * 3.1);
+    float lane = floor(sp.y), dir = h21(vec2(lane, kk)) < 0.5 ? -1.0 : 1.0, spd = 0.35 + 0.45 * h21(vec2(lane, 9.0 + kk));
+    vec2 f = vec2(sp.x - dir * t * spd, sp.y), cell = floor(f), w = fract(f) - 0.5;
+    float r = h21(cell + kk * 13.0);
+    if (r < 0.5) continue;                                              // about one place in two holds a fish
+    vec2 at = vec2(h21(cell + 1.7) - 0.5, h21(cell + 4.3) - 0.5) * vec2(0.12, 0.36);
+    at.y += 0.04 * sin(t * 1.1 + r * 30.0);
+    vec2 b = (w - at) * vec2(dir, 1.0) / (0.62 + 0.3 * h21(cell + 8.8));  // the fish's own frame, +x ahead; whole inside its place
+    float wig = sin(t * 8.0 * (0.8 + r) + r * 20.0);
+    b.y += wig * 0.012 * smoothstep(0.05, -0.2, b.x);                 // the swimming flex, strongest toward the tail
+    // a body tapering to the tail (thicker toward the head), and a forked tail fin
+    float bw = 0.068 * (1.0 - 0.35 * smoothstep(0.05, -0.2, b.x)) * (1.0 - 0.2 * smoothstep(0.08, 0.2, b.x));
+    float body = length(vec2(b.x / 0.2, b.y / bw)) - 1.0;
+    float u = -b.x - 0.17, fy = abs(b.y + wig * 0.025 * u / 0.12);
+    float tail = max(max(-u, u - 0.12), fy - (0.015 + u * 0.7));
+    tail = max(tail, -(fy - u * 0.32 + 0.01));                                         // the fork
+    float sd = min(body * bw, tail), e = clamp(fwidth(sd) * 1.2, 1e-4, 0.006), m = smoothstep(e, -e, sd);
+    if (m <= 0.0) continue;
+    float fade = exp(-d * (blue > 0.5 ? 0.32 : 0.42));
+    // shading: dark below, lit along the back, a fine bright line down the flank; one in twenty bright (gold, or pale in the blue)
+    float back = smoothstep(-0.05, 0.05, b.y / bw * 0.07);
+    vec3 fish = mix(deep * 0.35, mid * 0.5 + top * 0.12, back) + top * 0.18 * smoothstep(0.012, 0.0, abs(b.y + 0.004)) * step(-0.15, b.x);
+    if (r > 0.95) fish = (blue > 0.5 ? vec3(0.7, 0.9, 1.0) : vec3(1.0, 0.6, 0.25)) * mix(0.55, 1.0, back);
+    if (blue > 0.5) fish += vec3(0.2, 0.5, 1.0) * smoothstep(e * 2.5, 0.0, abs(sd)) * 0.6 * fade;   // a cool rim of light
+    fish += INK * smoothstep(0.012, 0.0, length(b - vec2(0.13, 0.015))) * 0.5;                   // the eye's glint
+    c = mix(c, fish, m * mix(0.15, 1.0, fade));
+  }
+  // light dancing over the near water, and a few bubbles rising
+  vec2 nq = o + v.xy / vz * 0.35;
+  float cau = pow(ridge(nq * 1.5 + vec2(t * 0.14, t * 0.05)) * ridge(nq * 2.2 + vec2(-t * 0.11, 4.0)), 6.0);
+  c += top * cau * 0.55 * smoothstep(-0.2, 1.0, yy);
+  vec2 bq = vec2(o.x * 3.0 + uSeed * 5.0, o.y * 3.0 - t * 0.9);
+  vec2 bc = floor(bq), bf = fract(bq) - 0.5;
+  float br = h21(bc), bub = step(0.93, br) * smoothstep(0.09, 0.06, length(bf - vec2(sin(t * 2.0 + br * 9.0) * 0.12, 0.0)));
+  c += top * bub * 0.5;
+  return c;
+}
 void main() {
+  if (uTheme > 0.5 && uTheme < 1.5 || uTheme > 2.5) { NIGHT = vec3(0.004, 0.014, 0.07); VIOLET = vec3(0.05, 0.2, 0.75); PINK = vec3(0.06, 0.38, 1.0); GOLD = vec3(0.6, 0.86, 1.0); }
+  else { NIGHT = vec3(0.07, 0.04, 0.11); VIOLET = vec3(0.706, 0.42, 1.0); PINK = vec3(1.0, 0.373, 0.659); GOLD = vec3(1.0, 0.827, 0.431); }
   vec2 p = vec2(vUv.x * uLen, vUv.y * uH);
   vec3 N = normalize(vN), T = normalize(vT), V = normalize(vW - uMe);
   vec3 vt = vec3(dot(V, T), V.y, -dot(V, N));
@@ -79,7 +138,7 @@ void main() {
   float rip = sin(length(near) * 7.0 - t * 3.0) * exp(-length(near) * 0.9) * smoothstep(4.5, 1.0, length(vW - uMe));
   p += normalize(near + 1e-4) * rip * 0.05;
   vec2 o = p - vec2(uLen, uH) * 0.5;
-  vec3 c = uMode < 0.5 ? silk(p, t) : uMode < 1.5 ? drift(o, vt, t) : uMode < 2.5 ? contour(p, t) : room(o, vt, t);
+  vec3 c = uTheme > 1.5 ? water(o, vt, t, uTheme > 2.5 ? 1.0 : 0.0) : uMode < 0.5 ? silk(p, t) : uMode < 1.5 ? drift(o, vt, t) : uMode < 2.5 ? contour(p, t) : room(o, vt, t);
   // the wave that runs round the whole building through every screen
   float wave = pow(0.5 + 0.5 * sin(atan(vW.x - uCentre.x, vW.z - uCentre.z) * 3.0 - t * 0.7), 24.0);
   c += (GOLD * 0.7 + INK * 0.3) * wave * 0.35;
@@ -89,4 +148,4 @@ void main() {
   float edge = smoothstep(0.0, 0.025, vUv.y * uH) * smoothstep(0.0, 0.025, (1.0 - vUv.y) * uH);
   c = pow(max(c, 0.0), vec3(2.2));   // written in sRGB; the room's output pass takes linear to sRGB
   gl_FragColor = vec4(c * 0.95 * mesh * edge, 1.0);
-}`;function band(THREE,pts,y0,y1,closed,flip=false){const n=pts.length,m=closed?n+1:n,L=[0],s=flip?-1:1;for(let i=1;i<m;i++){const a=pts[i-1],b=pts[i%n];L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}const len=L[m-1],pos=[],uv=[],nor=[],tan=[],idx=[];for(let i=0;i<m;i++){const c=pts[i%n],a=closed||i>0?pts[(i-1+n)%n]:c,b=closed||i<n-1?pts[(i+1)%n]:c;let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;for(const[y,v]of[[y0,0],[y1,1]]){pos.push(c[0],y,c[1]);uv.push(L[i]/len,v);nor.push(-tz*s,0,tx*s);tan.push(tx,0,tz)}if(i<m-1){const k=i*2;if(flip)idx.push(k,k+1,k+2,k+1,k+3,k+2);else idx.push(k,k+2,k+1,k+1,k+2,k+3)}}const g=new THREE.BufferGeometry;g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));g.setAttribute("aT",new THREE.Float32BufferAttribute(tan,3));g.setIndex(idx);g.userData.len=len;return g}const WALLS=[{wall:"outer",from:66.5,to:80.5,art:"room",depth:4,name:"window"},{wall:"outer",from:107.5,to:130,art:"contour"},{wall:"outer",from:134,to:162,art:"drift",depth:2.5},{wall:"inner",from:79,to:96.5,art:"silk"},{wall:"inner",from:100,to:115,art:"drift",depth:2}];export function makeHallScreens(THREE,{scene,G,cam,works=0,phone=false,poles=false}){const[CX,,CZ]=G.centre,Y0=G.floorY,Y1=G.ceilingY,BL=G.hall.blades,RM=(G.hall.rIn+G.rOut)/2;const frames=galleryFrames(works,G).frames;const hung=new Set(frames.filter(f=>f.wall==="hallway, blade").map(f=>f.angle));const P=(r,a)=>[CX+r*Math.sin(a),CZ+r*Math.cos(a)];const group=new THREE.Group;group.name="the hallway's screens";scene.add(group);const frag=FRAG(phone?3:5,phone?4:6),mats=[];const screen=(g,H,art,depth,name)=>{const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:frag,fog:false,toneMapped:false,uniforms:{uTime:{value:0},uMode:{value:MODE[art]},uH:{value:H},uLen:{value:g.userData.len},uDepth:{value:depth||2},uMe:{value:new THREE.Vector3},uCentre:{value:new THREE.Vector3(CX,0,CZ)}}});mats.push(m);const mesh=new THREE.Mesh(g,m);mesh.name=name;group.add(mesh)};BL.at.forEach((d,i)=>{if(hung.has(d))return;const a=d*R2,[cx,cz]=P(RM,a),tx=Math.cos(a),tz=-Math.sin(a),nx=Math.sin(a),nz=Math.cos(a);const half=BL.len/2,w=BL.thick/2+.02,pts=[],put=(s,o)=>pts.push([cx+tx*s+nx*o,cz+tz*s+nz*o]);for(let k=0;k<=24;k++)put(-half+BL.len*k/24,w);for(let k=1;k<12;k++){const q=Math.PI/2-Math.PI*k/12;put(half+w*Math.cos(q),w*Math.sin(q))}for(let k=0;k<=24;k++)put(half-BL.len*k/24,-w);for(let k=1;k<12;k++){const q=-Math.PI/2-Math.PI*k/12;put(-half+w*Math.cos(q),w*Math.sin(q))}const H=BL.h-.12;screen(band(THREE,pts,Y0+.1,Y0+.1+H,true),H,i%2?"drift":"silk",2,"blade screen")});const reveal=new THREE.MeshBasicMaterial({color:"#0c0810",fog:false});for(const sd of[1,-1])for(const W of WALLS){const outer=W.wall==="outer",r=outer?G.rOut-.035:G.hall.rIn+.035,spare=G.frames.w/2/r/R2+.5;const lo=Math.min(sd*W.from,sd*W.to),hi=Math.max(sd*W.from,sd*W.to),wallName=outer?"outer":"hallway, inner";const wrap=x=>(x+540)%360-180;if(frames.some(f=>f.wall===wallName&&wrap(f.angle)>lo-spare&&wrap(f.angle)<hi+spare))continue;const seg=Math.max(16,Math.round((hi-lo)*2)),pts=[];for(let k=0;k<=seg;k++){const a=(lo+(hi-lo)*k/seg)*R2;pts.push(P(r,a))}const H=2.55,g=band(THREE,pts,Y0+.35,Y0+.35+H,false,outer);screen(g,H,W.art,W.depth,W.name==="window"?"window screen":"wall screen");const rv=new THREE.Mesh(band(THREE,(()=>{const a0=(lo-.25)*R2,a1=(hi+.25)*R2,q=[];for(let k=0;k<=seg;k++)q.push(P(outer?r+.008:r-.008,a0+(a1-a0)*k/seg));return q})(),Y0+.3,Y0+.4+H,false,outer),reveal);rv.name="screen reveal";group.add(rv)}if(poles&&G.lobby&&G.lobby.grand)grandPlan(G).columns.filter(([,,,a])=>Math.abs(a)<G.lobby.grand.half-1).forEach(([px,pz,r],i)=>{const pts=[],R=r-.012;for(let k=0;k<40;k++){const q=-2*Math.PI*k/40+Math.atan2(pz-CZ,px-CX);pts.push([px+R*Math.cos(q),pz+R*Math.sin(q)])}const y0=Y0+.32,y1=Y1-.64;screen(band(THREE,pts,y0,y1),y1-y0,i%2?"drift":"silk",2,"column screen")});const t0=performance.now();let live=mats.length>0;const tick=()=>{if(!live)return;const p=cam.position,on=p.y<Y1+.6&&Math.hypot(p.x-CX,p.z-CZ)<G.rOut+2.5;group.visible=on;if(on){const t=(performance.now()-t0)/1e3;for(const m of mats){m.uniforms.uTime.value=t;m.uniforms.uMe.value.copy(p)}}requestAnimationFrame(tick)};tick();return{group,shown:mats.length,stop(){live=false;scene.remove(group)}}}export const makeBladeScreens=makeHallScreens;
+}`;function band(THREE,pts,y0,y1,closed,flip=false){const n=pts.length,m=closed?n+1:n,L=[0],s=flip?-1:1;for(let i=1;i<m;i++){const a=pts[i-1],b=pts[i%n];L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}const len=L[m-1],pos=[],uv=[],nor=[],tan=[],idx=[];for(let i=0;i<m;i++){const c=pts[i%n],a=closed||i>0?pts[(i-1+n)%n]:c,b=closed||i<n-1?pts[(i+1)%n]:c;let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;for(const[y,v]of[[y0,0],[y1,1]]){pos.push(c[0],y,c[1]);uv.push(L[i]/len,v);nor.push(-tz*s,0,tx*s);tan.push(tx,0,tz)}if(i<m-1){const k=i*2;if(flip)idx.push(k,k+1,k+2,k+1,k+3,k+2);else idx.push(k,k+2,k+1,k+1,k+2,k+3)}}const g=new THREE.BufferGeometry;g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));g.setAttribute("aT",new THREE.Float32BufferAttribute(tan,3));g.setIndex(idx);g.userData.len=len;return g}const WALLS=[{wall:"outer",from:66.5,to:80.5,art:"room",depth:4,name:"window"},{wall:"outer",from:107.5,to:130,art:"contour"},{wall:"outer",from:134,to:162,art:"drift",depth:2.5},{wall:"inner",from:79,to:96.5,art:"silk"},{wall:"inner",from:100,to:115,art:"drift",depth:2}];const THEMES={house:0,tezos:1,water:2,bluewater:3};export function makeHallScreens(THREE,{scene,G,cam,works=0,phone=false,poles=false,theme="bluewater"}){const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),asked=LOCAL&&new URLSearchParams(location.search).get("theme");const THEME=Object.hasOwn(THEMES,asked)?THEMES[asked]:Object.hasOwn(THEMES,theme)?THEMES[theme]:0;const[CX,,CZ]=G.centre,Y0=G.floorY,Y1=G.ceilingY,BL=G.hall.blades,RM=(G.hall.rIn+G.rOut)/2;const frames=galleryFrames(works,G).frames;const hung=new Set(frames.filter(f=>f.wall==="hallway, blade").map(f=>f.angle));const P=(r,a)=>[CX+r*Math.sin(a),CZ+r*Math.cos(a)];const group=new THREE.Group;group.name="the hallway's screens";scene.add(group);const frag=FRAG(phone?3:5,phone?4:6),mats=[];const screen=(g,H,art,depth,name)=>{const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:frag,fog:false,toneMapped:false,uniforms:{uTime:{value:0},uMode:{value:MODE[art]},uH:{value:H},uLen:{value:g.userData.len},uDepth:{value:depth||2},uTheme:{value:THEME},uSeed:{value:mats.length*1.37},uMe:{value:new THREE.Vector3},uCentre:{value:new THREE.Vector3(CX,0,CZ)}}});mats.push(m);const mesh=new THREE.Mesh(g,m);mesh.name=name;group.add(mesh)};BL.at.forEach((d,i)=>{if(hung.has(d))return;const a=d*R2,[cx,cz]=P(RM,a),tx=Math.cos(a),tz=-Math.sin(a),nx=Math.sin(a),nz=Math.cos(a);const half=BL.len/2,w=BL.thick/2+.02,pts=[],put=(s,o)=>pts.push([cx+tx*s+nx*o,cz+tz*s+nz*o]);for(let k=0;k<=24;k++)put(-half+BL.len*k/24,w);for(let k=1;k<12;k++){const q=Math.PI/2-Math.PI*k/12;put(half+w*Math.cos(q),w*Math.sin(q))}for(let k=0;k<=24;k++)put(half-BL.len*k/24,-w);for(let k=1;k<12;k++){const q=-Math.PI/2-Math.PI*k/12;put(-half+w*Math.cos(q),w*Math.sin(q))}const H=BL.h-.12;screen(band(THREE,pts,Y0+.1,Y0+.1+H,true),H,i%2?"drift":"silk",2,"blade screen")});const reveal=new THREE.MeshBasicMaterial({color:"#0c0810",fog:false});for(const sd of[1,-1])for(const W of WALLS){const outer=W.wall==="outer",r=outer?G.rOut-.035:G.hall.rIn+.035,spare=G.frames.w/2/r/R2+.5;const lo=Math.min(sd*W.from,sd*W.to),hi=Math.max(sd*W.from,sd*W.to),wallName=outer?"outer":"hallway, inner";const wrap=x=>(x+540)%360-180;if(frames.some(f=>f.wall===wallName&&wrap(f.angle)>lo-spare&&wrap(f.angle)<hi+spare))continue;const seg=Math.max(16,Math.round((hi-lo)*2)),pts=[];for(let k=0;k<=seg;k++){const a=(lo+(hi-lo)*k/seg)*R2;pts.push(P(r,a))}const H=2.55,g=band(THREE,pts,Y0+.35,Y0+.35+H,false,outer);screen(g,H,W.art,W.depth,W.name==="window"?"window screen":"wall screen");const rv=new THREE.Mesh(band(THREE,(()=>{const a0=(lo-.25)*R2,a1=(hi+.25)*R2,q=[];for(let k=0;k<=seg;k++)q.push(P(outer?r+.008:r-.008,a0+(a1-a0)*k/seg));return q})(),Y0+.3,Y0+.4+H,false,outer),reveal);rv.name="screen reveal";group.add(rv)}if(poles&&G.lobby&&G.lobby.grand)grandPlan(G).columns.filter(([,,,a])=>Math.abs(a)<G.lobby.grand.half-1).forEach(([px,pz,r],i)=>{const pts=[],R=r-.012;for(let k=0;k<40;k++){const q=-2*Math.PI*k/40+Math.atan2(pz-CZ,px-CX);pts.push([px+R*Math.cos(q),pz+R*Math.sin(q)])}const y0=Y0+.32,y1=Y1-.64;screen(band(THREE,pts,y0,y1),y1-y0,i%2?"drift":"silk",2,"column screen")});const t0=performance.now();let live=mats.length>0;const tick=()=>{if(!live)return;const p=cam.position,on=p.y<Y1+.6&&Math.hypot(p.x-CX,p.z-CZ)<G.rOut+2.5;group.visible=on;if(on){const t=(performance.now()-t0)/1e3;for(const m of mats){m.uniforms.uTime.value=t;m.uniforms.uMe.value.copy(p)}}requestAnimationFrame(tick)};tick();return{group,shown:mats.length,stop(){live=false;scene.remove(group)}}}export const makeBladeScreens=makeHallScreens;
