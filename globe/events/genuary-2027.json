@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "title": "Genuary 2027",
+ "when": {
+  "from": "2027-01-01",
+  "to": "2027-01-31"
+ },
+ "wall": {
+  "look": "night",
+  "bars": 0
+ },
+ "segments": [],
+ "winners": [
+  {
+   "week": "Week 1"
+  },
+  {
+   "week": "Week 2"
+  },
+  {
+   "week": "Week 3"
+  },
+  {
+   "week": "Week 4"
+  },
+  {
+   "week": "January"
+  }
+ ],
+ "booths": [
+  {},
+  {},
+  {},
+  {}
+ ],
+ "vip": "closed",
+ "prancers": false,
+ "gallery": []
+}

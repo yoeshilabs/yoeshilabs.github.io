@@ -1,0 +1,17 @@
+{
+ "room": "genuary-2027.json",
+ "site": {
+  "voice": false
+ },
+ "events": [
+  {
+   "file": "genuary-2027.json",
+   "title": "Genuary 2027",
+   "when": {
+    "from": "2027-01-01",
+    "to": "2027-01-31"
+   },
+   "segments": []
+  }
+ ]
+}

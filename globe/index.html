@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>The Globe</title>
+<meta name="description" content="An event center you walk into from your browser: the dome, its stage and the Lounge downstairs.">
+<meta name="theme-color" content="#120a1c">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="look/tokens.css">
+<link rel="stylesheet" href="center.css">
+</head>
+<body>
+<div class="arrive" aria-hidden="true"><img src="arrival.jpg" alt="" decoding="async"></div>
+<main class="door">
+  <header>
+    <a class="home" href="../">Yoeshi Labs</a>
+    <h1>The Globe</h1>
+    <p class="what">An event center you walk into from your browser.</p>
+  </header>
+
+  <section class="program" aria-live="polite">
+    <div class="slot" id="now" hidden><span class="tag live">On now</span><b class="title"></b><span class="when"></span><ol class="segs"></ol></div>
+    <div class="slot" id="next" hidden><span class="tag">Next</span><b class="title"></b><span class="when"></span><ol class="segs"></ol></div>
+    <div class="slot" id="quiet" hidden><span class="tag">Between events</span><b class="title">The doors are open</b><span class="when">Walk the house while it is quiet.</span></div>
+  </section>
+
+  <div class="go">
+    <a class="walk" id="walk" href="show3d/event.html">Walk in</a>
+    <p class="keys" id="keys">W A S D to walk, Shift to run, Space to jump, E to sit. Drag to look.</p>
+    <p class="keys phone">On a phone: the stick to walk, drag to look, and the Jump button.</p>
+  </div>
+
+  <section class="places" aria-label="The places inside">
+    <div><b>The dome</b><span>The stage under the dome, the rows and an open dance floor, with tables up on the concourse.</span></div>
+    <div><b>The Lounge</b><span>Downstairs, under the glass eye in the dance floor.</span></div>
+    <div><b>The lobby</b><span>In from the street, with the gallery round the hallway below the house.</span></div>
+  </section>
+
+  <footer><span>Free to walk in. No ticket, no wallet needed.</span> <a href="../">yoeshi.art</a></footer>
+</main>
+<script type="module" src="center.js"></script>
+</body>
+</html>

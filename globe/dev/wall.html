@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The Sphere's wall, for events</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="guest.js"></script>
+<script>const q=new URLSearchParams(location.search),Wd=+(q.get("w")||2048),Ht=Wd/2;const cv=document.getElementById("c");cv.width=Wd;cv.height=Ht;const gl=cv.getContext("webgl2",{preserveDrawingBuffer:true,antialias:false});const VS=`#version 300 es
+in vec2 p; out vec2 uv; void main() { uv = p * 0.5 + 0.5; uv.y = 1.0 - uv.y; gl_Position = vec4(p, 0, 1); }`;const FS=`#version 300 es
+precision highp float;
+in vec2 uv; out vec4 o;
+uniform vec2 R; uniform float T, BEAT, KICK, VOC, DRM, BAS, OTH, PNO, GTR;
+uniform float mDawn, mStar, mDark, mSym;
+uniform sampler2D GUEST, CREDIT; uniform float mGuest, mCredit, GFIT, GASP, RINGK;
+const float PI = 3.14159265, TAU = 6.2831853;
+vec3 dirOf(vec2 u) { float lon = (u.x - 0.5) * TAU, lat = (0.5 - u.y) * PI; return vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon)); }
+float h1(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 0.17; a *= 0.5; } return s; }
+vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0, 4, 2), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+const vec3 F = normalize(vec3(0.0, 0.42, 1.0)), FX = normalize(cross(vec3(0, 1, 0), F)), FY = cross(F, FX);
+float stars(vec3 d, float scale, float density, float tw) { vec3 c = floor(d * scale), f = fract(d * scale) - 0.5; float h = h1(c);
+  if (h > density) return 0.0; vec3 off = vec3(h1(c + 1.3), h1(c + 2.7), h1(c + 5.1)) - 0.5; float r = length(f - off * 0.6);
+  return smoothstep(0.08, 0.0, r) * (0.55 + 0.45 * sin(T * (1.0 + 3.0 * h) * tw + h * 40.0)); }
+
+vec3 dawn(vec3 d) { float y = d.y;
+  vec3 sky = mix(vec3(1.0, 0.72, 0.42), vec3(0.85, 0.32, 0.42), smoothstep(0.0, 0.18, y)); sky = mix(sky, vec3(0.36, 0.16, 0.42), smoothstep(0.15, 0.45, y)); sky = mix(sky, vec3(0.07, 0.04, 0.16), smoothstep(0.4, 0.95, y));
+  vec3 S = normalize(vec3(0.62, 0.07, 0.78)); float sd = max(dot(d, S), 0.0);
+  sky += vec3(1.0, 0.85, 0.55) * pow(sd, 900.0) * 3.0 + vec3(1.0, 0.6, 0.35) * pow(sd, 40.0) * 0.55 + vec3(1.0, 0.5, 0.4) * pow(sd, 6.0) * 0.18;
+  float band = smoothstep(0.02, 0.12, y) * smoothstep(0.5, 0.2, y), cl = fbm(vec3(d.x * 3.0 + T * 0.02, d.y * 9.0, d.z * 3.0));
+  float cm = smoothstep(0.45, 0.7, cl) * band; vec3 cc = mix(vec3(0.45, 0.2, 0.42), vec3(1.0, 0.62, 0.5), smoothstep(0.35, 0.05, y) * (0.6 + 0.4 * sd));
+  sky = mix(sky, cc + vec3(1.0, 0.7, 0.5) * pow(sd, 8.0) * 0.5, cm * 0.85);
+  sky += vec3(1.0, 0.95, 0.9) * stars(d, 160.0, 0.06, 1.0) * smoothstep(0.35, 0.8, y) * 0.9;
+  return sky; }
+
+vec3 night(vec3 d) { float ry = T * 0.006; mat3 rot = mat3(cos(ry), 0, sin(ry), 0, 1, 0, -sin(ry), 0, cos(ry)); vec3 r = rot * d;
+  vec3 c = mix(vec3(0.05, 0.03, 0.12), vec3(0.008, 0.006, 0.03), smoothstep(0.0, 0.9, d.y));
+  float nb = fbm(r * 2.4 + vec3(0, 0, T * 0.01)); c += vec3(0.5, 0.16, 0.65) * smoothstep(0.5, 0.88, nb) * 0.55 + vec3(0.1, 0.45, 0.6) * smoothstep(0.55, 0.92, fbm(r * 3.1 + 7.0)) * 0.4;
+  c += vec3(1.0) * stars(r, 60.0, 0.06, 0.8) * 1.6 + vec3(0.8, 0.85, 1.0) * stars(r, 120.0, 0.1, 1.5) * 1.1 + vec3(1.0, 0.9, 0.8) * stars(r, 240.0, 0.16, 2.0) * 0.8;
+  c += vec3(0.6, 0.7, 1.0) * smoothstep(0.62, 0.95, fbm(r * 1.3 + 3.0)) * 0.12;
+  float au = smoothstep(0.02, 0.1, d.y) * smoothstep(0.3, 0.1, d.y) * (0.5 + 0.5 * sin(atan(d.x, d.z) * 3.0 + T * 0.3 + fbm(d * 4.0) * 4.0));
+  c += vec3(0.2, 0.9, 0.6) * au * 0.35 * (0.6 + VOC);
+  return c; }
+
+vec3 ring(vec3 d, vec3 base) { float lon = atan(d.x, d.z), y = d.y; if (y < 0.0 || y > 0.42) return base;
+  float bars = 288.0, bi = floor((lon / TAU + 0.5) * bars), bx = fract((lon / TAU + 0.5) * bars), u = bi / bars;
+  if (mSym > 0.5) { float a = abs(lon) / PI * 144.0; bi = floor(a); bx = fract(a); u = bi / 144.0; }
+  float st = floor(u * 6.0), lev = st < 1.0 ? VOC : st < 2.0 ? PNO : st < 3.0 ? OTH : st < 4.0 ? BAS : st < 5.0 ? DRM : GTR;
+  float wob = 0.75 + 0.35 * sin(bi * 1.7 + BEAT * 3.1) * cos(bi * 0.37 - BEAT * 1.3), hgt = 0.03 + lev * wob * 0.3;
+  float on = step(y, hgt) * smoothstep(0.0, 0.12, bx) * smoothstep(1.0, 0.88, bx), seg = smoothstep(0.15, 0.3, fract(y * 120.0));
+  vec3 col = hue(fract(u + BEAT * 0.01)) * (0.7 + 0.6 * (y / max(hgt, 1e-3))) ; vec3 glow = hue(fract(u + BEAT * 0.01)) * exp(-max(y - hgt, 0.0) * 40.0) * 0.25 * lev;
+  return mix(base, col * 1.3, on * seg * 0.9) + glow * step(0.0, y); }
+
+const vec3 FG = normalize(vec3(0.0, 0.6, 1.0)), FGX = normalize(cross(vec3(0, 1, 0), FG)), FGY = cross(FG, FGX);
+const float GBOT = -0.11, GTOP = 0.72, GMAXW = 1.9;
+const vec3 SKYP = vec3(0.0, 0.9553365, 0.2955202), SKYX = vec3(1.0, 0.0, 0.0), SKYY = vec3(0.0, -0.2955202, 0.9553365);
+const float SKYM = 1.8707963;
+uniform vec4 MT[12], MA[12], MC[12]; uniform float MN;
+vec4 mosaicImg(vec3 d) { vec4 acc = vec4(0.0);
+  for (int i = 0; i < 12; i++) { if (float(i) >= MN) break;
+    vec4 t = MT[i]; vec3 c = vec3(cos(t.y) * sin(t.x), sin(t.y), cos(t.y) * cos(t.x)); float p = dot(d, c); if (p < 0.4) continue;
+    vec3 cx = normalize(cross(vec3(0.0, 1.0, 0.0), c)), cy = cross(c, cx); vec2 pl = vec2(dot(d, cx), dot(d, cy)) / p;
+    float hh = t.z, hw = t.z * t.w; vec2 f = vec2(0.5 - pl.x / (2.0 * hw), 0.5 - pl.y / (2.0 * hh));
+    if (all(greaterThanEqual(f, vec2(0.0))) && all(lessThanEqual(f, vec2(1.0)))) { vec4 g = texture(GUEST, mix(MA[i].xy, MA[i].zw, f)); return vec4(g.rgb, g.a * MC[i].w); }
+    vec2 o = max(-f, f - 1.0); vec4 here = vec4(0.02, 0.01, 0.04, 0.8 * smoothstep(0.03, 0.0, max(o.x * hw / hh, o.y)) * MC[i].w);
+    float ch = hh * 0.24, cw = ch * 8.0; vec2 q = vec2(0.5 - pl.x / cw, (-hh - 0.12 * ch - pl.y) / ch);
+    if (all(greaterThanEqual(q, vec2(0.0))) && all(lessThanEqual(q, vec2(1.0)))) { vec2 N = vec2(640.0, 80.0), led = (floor(q * N) + 0.5) / N;
+      vec4 cr = texture(CREDIT, vec2(led.x, mix(MC[i].x, MC[i].y, led.y))); float dt = smoothstep(0.5, 0.25, length(fract(q * N) - 0.5)), a = cr.a * MC[i].z * MC[i].w;
+      here = vec4(mix(here.rgb, cr.rgb * (0.55 + 0.75 * dt) * 1.12, a), max(here.a, a)); }
+    if (here.a > acc.a) acc = here; }
+  return acc; }
+vec4 guestImg(vec3 d) {
+  if (GFIT > 3.5) return mosaicImg(d);
+  if (GFIT > 2.5) { float k = acos(clamp(dot(d, SKYP), -1.0, 1.0)) / SKYM; if (k > 1.0) return vec4(0);
+    vec2 a = vec2(dot(d, SKYX), dot(d, SKYY)); float l = length(a); a = l > 1e-5 ? a / l : vec2(0.0, 1.0);
+    vec4 g = texture(GUEST, vec2(0.5 - a.x * k * 0.5, 0.5 + a.y * k * 0.5)); return vec4(g.rgb, g.a * smoothstep(1.0, 0.94, k)); }
+  if (GFIT > 1.5) { float lat = asin(clamp(d.y, -1.0, 1.0)), L = 0.95, y0 = 0.36, v = (lat - y0) / L; if (v < 0.0 || v > 1.0) return vec4(0);
+    float k = max(1.0, floor(TAU * cos(y0 + L * 0.5) / (L * GASP) + 0.5)); vec4 g = texture(GUEST, vec2(fract(0.5 - atan(d.x, d.z) / TAU * k), 1.0 - v));
+    return vec4(g.rgb, g.a * smoothstep(0.0, 0.06, v) * smoothstep(1.0, 0.82, v)); }
+  if (GFIT > 0.5) return texture(GUEST, vec2(fract(0.5 - atan(d.x, d.z) / TAU), 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI));
+  float p = dot(d, FG); if (p < 0.25) return vec4(0); vec2 pl = vec2(dot(d, FGX), dot(d, FGY)) / p;
+  float hh = GTOP - GBOT, ww = hh * GASP; if (ww > GMAXW) { ww = GMAXW; hh = ww / GASP; }
+  vec2 f = vec2(0.5 - pl.x / ww, (GBOT + hh - pl.y) / hh);
+  if (any(lessThan(f, vec2(0))) || any(greaterThan(f, vec2(1)))) { vec2 o = max(-f, f - 1.0); return vec4(vec3(0.02, 0.01, 0.04), 0.75 * smoothstep(0.035, 0.0, max(o.x * ww / hh, o.y))); }
+  return texture(GUEST, f); }
+const float CAZ = 3.1415927, CW = 1.6, CLAT0 = 0.40, CLAT1 = 0.58;
+vec4 creditImg(vec3 d) { float lat = asin(clamp(d.y, -1.0, 1.0)), dl = mod(atan(d.x, d.z) - CAZ + PI, TAU) - PI;
+  vec2 f = vec2(0.5 - dl / CW, (CLAT1 - lat) / (CLAT1 - CLAT0));
+  if (any(lessThan(f, vec2(0))) || any(greaterThan(f, vec2(1)))) return vec4(0);
+  vec2 N = vec2(1400.0, 175.0), led = (floor(f * N) + 0.5) / N; vec4 c = texture(CREDIT, led); float dot_ = smoothstep(0.5, 0.25, length(fract(f * N) - 0.5));
+  return vec4(c.rgb * (0.55 + 0.75 * dot_) * (1.12 + 0.15 * KICK), c.a); }
+
+void main() { vec2 u = uv;
+  vec3 d = dirOf(u);
+  if (d.y < -0.02) { o = vec4(0.02, 0.01, 0.025, 1); return; }
+  vec3 c = vec3(0);
+  float wsum = mDawn + mStar + 0.0001;
+  c += dawn(d) * mDawn; c += night(d) * mStar;
+  c /= max(1.0, wsum);
+  if (mGuest > 0.001) { vec4 gg = guestImg(d); c = mix(c, gg.rgb, gg.a * mGuest); }
+  vec3 rg = ring(d, c); c = RINGK > 0.999 ? rg : mix(c, rg, RINGK);
+  if (mCredit > 0.001) { vec4 cr = creditImg(d); c = mix(c, cr.rgb, cr.a * mCredit); }
+    vec2 pg = vec2(atan(d.x, d.z) / TAU * 360.0, asin(clamp(d.y, -1.0, 1.0)) / PI * 180.0); vec2 sm = abs(fract(pg / vec2(4.0, 3.0)) - 0.5);
+  float seam = 1.0 - 0.22 * (smoothstep(0.485, 0.5, sm.x) + smoothstep(0.485, 0.5, sm.y));
+  vec2 px = fract(u * R * 0.5); float pit = 0.9 + 0.1 * smoothstep(0.5, 0.3, length(px - 0.5));
+  c *= seam * pit * (1.0 - mDark);
+  o = vec4(pow(max(c, 0.0), vec3(0.95)), 1); }`;function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(prog,"p");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);const U=n=>gl.getUniformLocation(prog,n);const GW=window.GUESTWALL(gl,U);GW.song("");let STILL={bars:0};const QUIET={beat:0,kick:0,levels:{vocals:0,drums:0,bass:0,other:0,piano:0,guitar:0},energy:0,bands:null,feed:null};const levelsAt=()=>QUIET;window.__ready=Promise.resolve(true);window.__frame=(ts,m={star:1})=>{gl.viewport(0,0,Wd,Ht);gl.uniform2f(U("R"),Wd,Ht);gl.uniform1f(U("T"),ts);gl.uniform1f(U("BEAT"),0);gl.uniform1f(U("KICK"),0);for(const u_ of["VOC","DRM","BAS","OTH","PNO","GTR"])gl.uniform1f(U(u_),0);for(const[u_,k]of[["mDawn","dawn"],["mStar","star"],["mDark","dark"]])gl.uniform1f(U(u_),m[k]||0);const gs=GW.any?GW.frame(ts,levelsAt(ts)):{mGuest:0,mCredit:0};gl.uniform1f(U("mGuest"),gs.mGuest);gl.uniform1f(U("mCredit"),gs.mCredit);gl.uniform1f(U("RINGK"),STILL.bars*(1-(1-(gs.bars??1))*gs.mGuest));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);const gOn=gs.mGuest>.001;RES.n++;if(!RES.done||gOn&&!RES.guest||RES.n%(RES.every||(gOn&&RES.win?1:120))===0){setTimeout(()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,RES.px),0);RES.done=true;if(gOn)RES.guest=true}if(!gOn)RES.guest=false;return new Promise(r=>requestAnimationFrame(()=>r(m)))};const RES={n:0,done:false,guest:false,px:new Uint8Array(4),every:(()=>{try{const v=+new URLSearchParams(parent.location.search).get("wallread");return v>=1?Math.round(v):0}catch(e){return 0}})(),win:/Windows/.test(navigator.userAgent)};window.__still=o=>{STILL={bars:o?Math.max(0,Math.min(1,+o.bars||0)):0}};window.__guests=list=>GW.book(list);window.__guestMode=m=>GW.mode(m);window.__guestOut=v=>GW.out(v);window.__guestTiles=()=>GW.tiles();window.__guestOn=v=>GW.on(v);window.__guestSection=s=>GW.section(s);window.__guestSync=ts=>GW.sync(ts,levelsAt(ts));window.__guestNow=ts=>GW.now(ts);window.__guestLoad=()=>GW.load();window.__guestDebug=()=>GW.debug();</script>
+</body>
+</html>
