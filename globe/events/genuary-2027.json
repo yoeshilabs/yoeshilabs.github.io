@@ -35,5 +35,7 @@
  ],
  "vip": "closed",
  "prancers": false,
- "gallery": []
+ "gallery": [],
+ "relay": "https://sphere-relay.lounge-relay.workers.dev",
+ "relayEvent": "gen27"
 }

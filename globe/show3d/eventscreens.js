@@ -1,0 +1,92 @@
+import{galleryFrames}from"./eventstudy.js";import{grandPlan}from"./finishplan.js";const R2=Math.PI/180;const MODE={silk:0,drift:1,contour:2,room:3};const VERT=`
+attribute vec3 aT;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vT;
+void main() {
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vT = normalize(mat3(modelMatrix) * aT);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;const FRAG=(oct,layers)=>`
+precision highp float;
+uniform float uTime, uMode, uH, uLen, uDepth;
+uniform vec3 uMe, uCentre;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vT;
+const vec3 GOLD = vec3(1.0, 0.827, 0.431), PINK = vec3(1.0, 0.373, 0.659), VIOLET = vec3(0.706, 0.42, 1.0), NIGHT = vec3(0.07, 0.04, 0.11), INK = vec3(1.0, 0.97, 0.94);
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < ${oct}; i++) { s += a * n2(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
+vec3 pal(float t) { t = fract(t); return t < 0.33 ? mix(VIOLET, PINK, t / 0.33) : t < 0.66 ? mix(PINK, GOLD, (t - 0.33) / 0.33) : mix(GOLD, VIOLET, (t - 0.66) / 0.34); }
+vec3 silk(vec2 p, float t) {
+  vec2 q = vec2(fbm(p * 0.35 + vec2(0.0, t * 0.05)), fbm(p * 0.35 + vec2(5.2, -t * 0.04)));
+  float f = fbm(p * 0.45 + 2.2 * q + vec2(t * 0.03, 0.0));
+  float band = smoothstep(0.35, 0.0, abs(fract(f * 3.0 + t * 0.02) - 0.5));
+  vec3 c = mix(NIGHT, pal(f * 0.9 + q.x * 0.4 + t * 0.01), smoothstep(0.35, 0.85, f));
+  return c * (0.4 + 1.15 * band) + INK * pow(band, 10.0) * 0.35;
+}
+vec3 contour(vec2 p, float t) {
+  vec2 q = vec2(fbm(p * 0.18 + vec2(t * 0.015, 0.0)), fbm(p * 0.18 + vec2(3.7, t * 0.012)));
+  float h = fbm(p * 0.22 + 1.6 * q);
+  float k = h * 14.0 - t * 0.08, line = abs(fract(k) - 0.5), w = fwidth(k);
+  float thin = smoothstep(w * 1.2, 0.0, line - 0.02), major = smoothstep(w * 1.6, 0.0, abs(fract(k / 5.0) - 0.5) * 5.0 - 0.03);
+  vec3 c = mix(NIGHT, pal(h * 1.3 + 0.55) * 0.42, smoothstep(0.3, 0.8, h));
+  return c + GOLD * thin * 0.55 + INK * major * 0.6;
+}
+// behind the glass, seen along a ray from the visitor's eye (o: the point on the screen, metres from its middle; v: along, up, into)
+vec3 drift(vec2 o, vec3 v, float t) {
+  vec3 c = NIGHT * 0.5;
+  for (int k = 1; k <= ${layers}; k++) {
+    float d = float(k) * uDepth / 3.0;
+    vec2 q = (o + v.xy / max(0.05, v.z) * d) * (0.9 + float(k) * 0.12) + float(k) * 7.0 + vec2(t * 0.02, 0.0);
+    vec2 cell = floor(q), f = fract(q) - 0.5;
+    float r = h21(cell), tw = 0.6 + 0.4 * sin(t * (0.6 + r * 2.0) + r * 40.0);
+    vec2 off = vec2(h21(cell + 3.1), h21(cell + 7.7)) - 0.5;
+    float s = smoothstep(0.06 + 0.06 * r, 0.0, length(f - off * 0.6));
+    c += s * pal(r + float(k) * 0.13) * tw * (1.6 / float(k)) * step(0.35, r);
+  }
+  return c;
+}
+vec3 room(vec2 o, vec3 v, float t) {
+  float vz = max(v.z, 0.02), hz = uH * 0.5 + 1.2;
+  float tb = uDepth * 6.0 / vz; vec2 bw = o + v.xy * tb;
+  vec3 c = mix(mix(NIGHT, VIOLET * 0.55, smoothstep(-2.0, 0.0, bw.y)), PINK * 0.5, smoothstep(-0.6, 1.6, bw.y) * 0.6);
+  float sun = length(vec2(bw.x, bw.y - 0.9)) * 1.4;
+  float bands = step(0.5, fract(bw.y * 4.0 - t * 0.25)) + step(0.0, bw.y - 0.7);
+  c += mix(PINK, GOLD, smoothstep(0.2, 1.6, bw.y)) * smoothstep(1.7, 1.55, sun) * min(1.0, bands) * 1.1;
+  c += GOLD * exp(-abs(bw.y) * 3.5) * 0.35;
+  for (int k = 0; k < 2; k++) {
+    float sgn = k == 0 ? -1.0 : 1.0, vy = v.y * sgn;
+    if (vy <= 0.0) continue;
+    float th = (hz - o.y * sgn) / vy;
+    if (th >= tb) continue;
+    vec2 q = vec2(o.x + v.x * th, vz * th);
+    vec2 g = abs(fract(q * 0.9 - vec2(0.0, t * 0.35)) - 0.5);
+    float w = fwidth(q.x * 0.9) + fwidth(q.y * 0.9);
+    float line = smoothstep(w * 1.5, 0.0, min(g.x, g.y) - 0.01);
+    float fade = exp(-q.y * 0.07), pulse = pow(0.5 + 0.5 * sin(q.y * 0.6 - t * 2.2), 16.0);
+    vec3 lc = mix(VIOLET, k == 0 ? PINK : GOLD, pulse) * (0.9 + 2.0 * pulse);
+    c = mix(c, NIGHT * 0.3, fade * 0.85) + line * lc * fade;
+  }
+  return c;
+}
+void main() {
+  vec2 p = vec2(vUv.x * uLen, vUv.y * uH);
+  vec3 N = normalize(vN), T = normalize(vT), V = normalize(vW - uMe);
+  vec3 vt = vec3(dot(V, T), V.y, -dot(V, N));
+  float t = uTime;
+  // the visitor nearest: a ripple spreading from the point of the screen in front of them
+  vec2 near = vec2(dot(uMe - vW, T), uMe.y - vW.y);
+  float rip = sin(length(near) * 7.0 - t * 3.0) * exp(-length(near) * 0.9) * smoothstep(4.5, 1.0, length(vW - uMe));
+  p += normalize(near + 1e-4) * rip * 0.05;
+  vec2 o = p - vec2(uLen, uH) * 0.5;
+  vec3 c = uMode < 0.5 ? silk(p, t) : uMode < 1.5 ? drift(o, vt, t) : uMode < 2.5 ? contour(p, t) : room(o, vt, t);
+  // the wave that runs round the whole building through every screen
+  float wave = pow(0.5 + 0.5 * sin(atan(vW.x - uCentre.x, vW.z - uCentre.z) * 3.0 - t * 0.7), 24.0);
+  c += (GOLD * 0.7 + INK * 0.3) * wave * 0.35;
+  // the pixel mesh, seen close; a fine dark bezel at every edge
+  vec2 px = fract(p / 0.012) - 0.5, fw = fwidth(p / 0.012);
+  float mesh = 1.0 - 0.35 * smoothstep(0.25, 0.5, max(abs(px.x), abs(px.y))) * (1.0 - smoothstep(0.15, 0.45, max(fw.x, fw.y)));
+  float edge = smoothstep(0.0, 0.025, vUv.y * uH) * smoothstep(0.0, 0.025, (1.0 - vUv.y) * uH);
+  c = pow(max(c, 0.0), vec3(2.2));   // written in sRGB; the room's output pass takes linear to sRGB
+  gl_FragColor = vec4(c * 0.95 * mesh * edge, 1.0);
+}`;function band(THREE,pts,y0,y1,closed,flip=false){const n=pts.length,m=closed?n+1:n,L=[0],s=flip?-1:1;for(let i=1;i<m;i++){const a=pts[i-1],b=pts[i%n];L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}const len=L[m-1],pos=[],uv=[],nor=[],tan=[],idx=[];for(let i=0;i<m;i++){const c=pts[i%n],a=closed||i>0?pts[(i-1+n)%n]:c,b=closed||i<n-1?pts[(i+1)%n]:c;let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;for(const[y,v]of[[y0,0],[y1,1]]){pos.push(c[0],y,c[1]);uv.push(L[i]/len,v);nor.push(-tz*s,0,tx*s);tan.push(tx,0,tz)}if(i<m-1){const k=i*2;if(flip)idx.push(k,k+1,k+2,k+1,k+3,k+2);else idx.push(k,k+2,k+1,k+1,k+2,k+3)}}const g=new THREE.BufferGeometry;g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));g.setAttribute("aT",new THREE.Float32BufferAttribute(tan,3));g.setIndex(idx);g.userData.len=len;return g}const WALLS=[{wall:"outer",from:66.5,to:80.5,art:"room",depth:4,name:"window"},{wall:"outer",from:107.5,to:130,art:"contour"},{wall:"outer",from:134,to:162,art:"drift",depth:2.5},{wall:"inner",from:79,to:96.5,art:"silk"},{wall:"inner",from:100,to:115,art:"drift",depth:2}];export function makeHallScreens(THREE,{scene,G,cam,works=0,phone=false,poles=false}){const[CX,,CZ]=G.centre,Y0=G.floorY,Y1=G.ceilingY,BL=G.hall.blades,RM=(G.hall.rIn+G.rOut)/2;const frames=galleryFrames(works,G).frames;const hung=new Set(frames.filter(f=>f.wall==="hallway, blade").map(f=>f.angle));const P=(r,a)=>[CX+r*Math.sin(a),CZ+r*Math.cos(a)];const group=new THREE.Group;group.name="the hallway's screens";scene.add(group);const frag=FRAG(phone?3:5,phone?4:6),mats=[];const screen=(g,H,art,depth,name)=>{const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:frag,fog:false,toneMapped:false,uniforms:{uTime:{value:0},uMode:{value:MODE[art]},uH:{value:H},uLen:{value:g.userData.len},uDepth:{value:depth||2},uMe:{value:new THREE.Vector3},uCentre:{value:new THREE.Vector3(CX,0,CZ)}}});mats.push(m);const mesh=new THREE.Mesh(g,m);mesh.name=name;group.add(mesh)};BL.at.forEach((d,i)=>{if(hung.has(d))return;const a=d*R2,[cx,cz]=P(RM,a),tx=Math.cos(a),tz=-Math.sin(a),nx=Math.sin(a),nz=Math.cos(a);const half=BL.len/2,w=BL.thick/2+.02,pts=[],put=(s,o)=>pts.push([cx+tx*s+nx*o,cz+tz*s+nz*o]);for(let k=0;k<=24;k++)put(-half+BL.len*k/24,w);for(let k=1;k<12;k++){const q=Math.PI/2-Math.PI*k/12;put(half+w*Math.cos(q),w*Math.sin(q))}for(let k=0;k<=24;k++)put(half-BL.len*k/24,-w);for(let k=1;k<12;k++){const q=-Math.PI/2-Math.PI*k/12;put(-half+w*Math.cos(q),w*Math.sin(q))}const H=BL.h-.12;screen(band(THREE,pts,Y0+.1,Y0+.1+H,true),H,i%2?"drift":"silk",2,"blade screen")});const reveal=new THREE.MeshBasicMaterial({color:"#0c0810",fog:false});for(const sd of[1,-1])for(const W of WALLS){const outer=W.wall==="outer",r=outer?G.rOut-.035:G.hall.rIn+.035,spare=G.frames.w/2/r/R2+.5;const lo=Math.min(sd*W.from,sd*W.to),hi=Math.max(sd*W.from,sd*W.to),wallName=outer?"outer":"hallway, inner";const wrap=x=>(x+540)%360-180;if(frames.some(f=>f.wall===wallName&&wrap(f.angle)>lo-spare&&wrap(f.angle)<hi+spare))continue;const seg=Math.max(16,Math.round((hi-lo)*2)),pts=[];for(let k=0;k<=seg;k++){const a=(lo+(hi-lo)*k/seg)*R2;pts.push(P(r,a))}const H=2.55,g=band(THREE,pts,Y0+.35,Y0+.35+H,false,outer);screen(g,H,W.art,W.depth,W.name==="window"?"window screen":"wall screen");const rv=new THREE.Mesh(band(THREE,(()=>{const a0=(lo-.25)*R2,a1=(hi+.25)*R2,q=[];for(let k=0;k<=seg;k++)q.push(P(outer?r+.008:r-.008,a0+(a1-a0)*k/seg));return q})(),Y0+.3,Y0+.4+H,false,outer),reveal);rv.name="screen reveal";group.add(rv)}if(poles&&G.lobby&&G.lobby.grand)grandPlan(G).columns.filter(([,,,a])=>Math.abs(a)<G.lobby.grand.half-1).forEach(([px,pz,r],i)=>{const pts=[],R=r-.012;for(let k=0;k<40;k++){const q=-2*Math.PI*k/40+Math.atan2(pz-CZ,px-CX);pts.push([px+R*Math.cos(q),pz+R*Math.sin(q)])}const y0=Y0+.32,y1=Y1-.64;screen(band(THREE,pts,y0,y1),y1-y0,i%2?"drift":"silk",2,"column screen")});const t0=performance.now();let live=mats.length>0;const tick=()=>{if(!live)return;const p=cam.position,on=p.y<Y1+.6&&Math.hypot(p.x-CX,p.z-CZ)<G.rOut+2.5;group.visible=on;if(on){const t=(performance.now()-t0)/1e3;for(const m of mats){m.uniforms.uTime.value=t;m.uniforms.uMe.value.copy(p)}}requestAnimationFrame(tick)};tick();return{group,shown:mats.length,stop(){live=false;scene.remove(group)}}}export const makeBladeScreens=makeHallScreens;
