@@ -1,0 +1,6 @@
+{
+ "about": "The hosts' figures the room needs and git does not hold (GLBs stay out of git). tools/build.mjs puts each into the build's hosts/ folder from a local assets folder, checks it against the sha256 here, and stops the build if one is missing or is another file: a publish can never show a stand-in in a figure's place. The folders it looks in, in order: $SPHERE_ASSETS, hosts/assets/ in this repo, hosts/assets/ in the genuary-sphere checkout beside $P3D_REPO (home/publish.sh builds from a snapshot and names that), and ~/Desktop/YoeshiMasterVibeCodex/genuary-sphere/hosts/assets/. A new figure: put the file in hosts/assets/ and its sha256 here.",
+ "files": [
+  { "file": "tezzard-concierge.glb", "sha256": "1b303070793e2b5d27df6068af8f39079853dc0e2560aa0e5c367e68a92bc444", "bytes": 7177796, "what": "the Tezzard at the welcome desk: refined-5a (hosts/tezzard-fable/tezzard-concierge-refined-5a.glb), approved by Yoeshi 2026-12-13" }
+ ]
+}

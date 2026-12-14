@@ -1,0 +1,1 @@
+import{holdPose,upright}from"../../src/wardrobe.js";export function keepHeld(av){if(!av||!av.held||av.__held)return av;av.__held=1;const up=av.update.bind(av);av.update=m=>{const r=up(m);av.root.updateMatrixWorld(true);const dt=m&&m.dt||1/60;if(m&&m.emote)upright(av,dt);else holdPose(av,m&&m.t||0,void 0,dt);av.root.updateMatrixWorld(true);return r};return av}
