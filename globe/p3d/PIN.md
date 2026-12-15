@@ -1,6 +1,6 @@
 # room/p3d: copied from prancer-3d, never edited here
 
-Pin: `169e5741ab080682e4c42fb97bd4bd3501de1783` (tools/copy-p3d.mjs 169e574).
+Pin: `0d768aae61427dc2b486fb244982937bd9fcf985` (tools/copy-p3d.mjs 0d768aa).
 The grown Maestro for the Lounge's bar: labs/adultband/grown.js, maestro.js and all they import, unedited.
 The room's page maps `/prancer-3d/` to this folder in its import map.
 
@@ -9,14 +9,15 @@ Frank's pin: `19ea919e39782699d150afddfa1ec5a041dfa23e` (--frank 19ea919). Frank
 - gen/src/cat.js (4245 bytes)
 - gen/src/seed.js (928 bytes)
 - gen/src/traits.js (20711 bytes)
-- labs/adultband/grown.js (13052 bytes)
+- labs/adultband/grown.js (19840 bytes)
 - labs/adultband/maestro.js (11373 bytes)
+- labs/adultband/tabby.js (4155 bytes)
 - labs/bandphoto/band.js (5432 bytes)
-- labs/body2/body2.js (119060 bytes)
+- labs/body2/body2.js (121215 bytes)
 - labs/body2/frontcat.js (1279 bytes)
 - labs/body2/glasses.js (7940 bytes)
 - labs/body2/head.js (22083 bytes)
-- labs/body2/mane.js (16209 bytes)
+- labs/body2/mane.js (18989 bytes)
 - labs/body2/mouth.js (10109 bytes)
 - labs/body2/necklace.js (5993 bytes)
 - labs/frank/form.js (49931 bytes)
