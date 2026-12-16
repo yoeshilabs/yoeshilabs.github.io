@@ -37,7 +37,7 @@
  "access": "open",
  "prancers": false,
  "gallery": [],
- "rooms": false,
+ "rooms": true,
  "relay": "https://sphere-relay.lounge-relay.workers.dev",
  "relayEvent": "gen27"
 }
