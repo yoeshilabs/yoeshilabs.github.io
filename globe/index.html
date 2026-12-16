@@ -7,6 +7,16 @@
 <meta name="robots" content="noindex, nofollow">
 <title>The Globe</title>
 <meta name="description" content="An event center you walk into from your browser: the dome, its stage and the Lounge downstairs.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Yoeshi Labs">
+<meta property="og:title" content="The Globe">
+<meta property="og:description" content="An event center you walk into from your browser. Come say hi!">
+<meta property="og:url" content="https://yoeshi.art/globe/">
+<meta property="og:image" content="https://yoeshi.art/globe/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Globe at night: a dome of lit glass over a plaza with two long pools.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#120a1c">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="look/tokens.css">
@@ -31,6 +41,9 @@
     <a class="walk" id="walk" href="show3d/event.html">Walk in</a>
     <p class="keys" id="keys">W A S D to walk, Shift to run, Space to jump, E to sit. Drag to look.</p>
     <p class="keys phone">On a phone: the stick to walk, drag to look, and the Jump button.</p>
+    <p class="keys phone">It is a big place for a small screen, so give it a minute to open. You can walk, look, sit and chat. Frank the stage hand, and the sharpest picture, are here when you come by on a computer.</p>
+    <p class="keys" id="cannot" hidden>This browser cannot draw the Globe (it needs WebGL 2). A newer browser or a computer should open it.</p>
+    <noscript><p class="what">The Globe needs JavaScript to open. Please turn it on, then come in.</p></noscript>
   </div>
 
   <section class="places" aria-label="The places inside">
@@ -39,7 +52,7 @@
     <div><b>The Lounge</b><span>Downstairs, under the glass eye in the dance floor.</span></div>
   </section>
 
-  <footer><span>No ticket, no wallet needed. All you need is a browser.</span> <a href="../">yoeshi.art</a></footer>
+  <footer><span>No access pass, no wallet needed. All you need is a browser.</span> <a href="../">yoeshi.art</a></footer>
 </main>
 <script type="module" src="center.js"></script>
 </body>

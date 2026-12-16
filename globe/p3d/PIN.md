@@ -1,28 +1,29 @@
 # room/p3d: copied from prancer-3d, never edited here
 
-Pin: `0d768aae61427dc2b486fb244982937bd9fcf985` (tools/copy-p3d.mjs 0d768aa).
+Pin: `7b2035ef05cff45e0e111a51c62b7735fc251366` (tools/copy-p3d.mjs 7b2035e).
 The grown Maestro for the Lounge's bar: labs/adultband/grown.js, maestro.js and all they import, unedited.
 The room's page maps `/prancer-3d/` to this folder in its import map.
 
-Frank's pin: `19ea919e39782699d150afddfa1ec5a041dfa23e` (--frank 19ea919). Frank at the sound desk: labs/frank/frank.js and all it imports. From his pin alone: labs/frank/form.js, labs/frank/frank.js, labs/frank/wear.js. Every other file he needs is the same in both pins.
+Frank's pin: `569440dea5a9cbd10732d1d539b93cfac1cbd24c` (--frank 569440d). Frank at the sound desk: labs/frank/frank.js and all it imports. From his pin alone: labs/frank/form.js, labs/frank/frank.js, labs/frank/wear.js. Every other file he needs is the same in both pins.
 
 - gen/src/cat.js (4245 bytes)
 - gen/src/seed.js (928 bytes)
 - gen/src/traits.js (20711 bytes)
-- labs/adultband/grown.js (19840 bytes)
-- labs/adultband/maestro.js (11373 bytes)
+- labs/adultband/grown.js (20921 bytes)
+- labs/adultband/maestro.js (15394 bytes)
 - labs/adultband/tabby.js (4155 bytes)
 - labs/bandphoto/band.js (5432 bytes)
-- labs/body2/body2.js (121215 bytes)
+- labs/body2/body2.js (134487 bytes)
+- labs/body2/cleareyes.js (3085 bytes)
 - labs/body2/frontcat.js (1279 bytes)
-- labs/body2/glasses.js (7940 bytes)
-- labs/body2/head.js (22083 bytes)
+- labs/body2/glasses.js (14270 bytes)
+- labs/body2/head.js (22208 bytes)
 - labs/body2/mane.js (18989 bytes)
 - labs/body2/mouth.js (10109 bytes)
-- labs/body2/necklace.js (5993 bytes)
-- labs/frank/form.js (49931 bytes)
-- labs/frank/frank.js (69731 bytes)
-- labs/frank/wear.js (8202 bytes)
+- labs/body2/necklace.js (7103 bytes)
+- labs/frank/form.js (51062 bytes)
+- labs/frank/frank.js (71907 bytes)
+- labs/frank/wear.js (8197 bytes)
 - labs/shared/catlook.js (57505 bytes)
 - labs/shared/frontcat.js (2303 bytes)
 - labs/shared/groom.js (12616 bytes)

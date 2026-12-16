@@ -22,7 +22,7 @@
 <div id="note"></div>
 <div id="err"></div>
 <a id="doors" href="../">Back to the doors</a>
-<style>#doors{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:5;padding:7px 14px;border-radius:999px;background:rgba(18,10,28,.62);color:#ffd36e;font:650 13px/1 "Nunito",ui-rounded,system-ui,sans-serif;text-decoration:none}#doors:hover,#doors:focus-visible{background:rgba(18,10,28,.88)}</style>
+<style>#err[style*=grid]~#doors{z-index:10}#doors{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));z-index:5;padding:7px 14px;border-radius:999px;background:rgba(18,10,28,.62);color:#ffd36e;font:650 13px/1 "Nunito",ui-rounded,system-ui,sans-serif;text-decoration:none}#doors:hover,#doors:focus-visible{background:rgba(18,10,28,.88)}</style>
 
 <script>window.SPHERE={"event":"../events/genuary-2027.json","rooms":["greenroom","downstairs"]};</script>
 <script type="module" src="eventload.js" onerror="try{var e=document.getElementById('err');if(!sessionStorage.getItem('sphere.reloaded')){sessionStorage.setItem('sphere.reloaded','1');location.reload()}else{sessionStorage.removeItem('sphere.reloaded');e.textContent='The room couldn\'t load. Reload the page to try again.';e.style.display='grid'}}catch(x){}"></script>
