@@ -5,6 +5,7 @@
   "from": "2027-01-01",
   "to": "2027-01-31"
  },
+ "backwall": "screen",
  "wall": {
   "look": "night",
   "bars": 0
