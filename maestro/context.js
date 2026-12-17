@@ -656,7 +656,7 @@ The Purrancers are the Yoeshi Labs house band: eight cats who play Yoeshi's song
 - **Billie Whiskerstein**: beats.
 - **Zoomie McSnoozes**: keys.
 
-Their setlist is two of Yoeshi's songs: Internet Friend, which opened their debut, and Decentralize, his new song, which follows it.
+Their setlist is three of Yoeshi's songs: Internet Friend, which opened their debut, Decentralize, which followed it, and Cattitude, the newest, made with LoveFromGaia, whose projection fills the dome.
 +++
 Every light, confetti cannon and move of the band follows the music. They are now in 3D as well: the same eight cats, built in code, playing every note on stage in the Sphere. Zoomie naps on the bench and wakes on the count-in. I respect that deeply.
 
@@ -666,19 +666,36 @@ ask: The live show | The Purrancers | Prancers On Objkt
 link: The concert film on objkt | https://objkt.com/tokens/KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH/3
 The Purrancers Debut is Chapter 06: the concert film of The Purrancers playing Internet Friend live in the Sphere. It was minted on 3 November 2026 in Prancers On Objkt, 250 editions, and airdropped to holders of Internet Friend and the Purranchise.
 
-The film is also your ticket. Holding it lets you into the live show in the Sphere to walk the floor while the band plays.
+The film is also an access pass. Holding it lets you into the live show in the Sphere to walk the floor while the band plays.
 
 ## The live show
 keys: live show, the show, the sphere, sphere, teztowers, tez towers, concert, walk the sphere, walkable show, 3d show, the 3d show, enter the show, get in, doors, the doors, emotes, photo button, how do i get in, walk in as my cat, walk in as my prancer
 ask: The Purrancers Debut | The Purrancers | Prancer Portraits
 link: Enter at TezTowers | https://teztowers.com/
-The Purrancers play live in the Sphere at TezTowers, and you can walk the floor while they play. There are two ways to see it: the original show, and the new 3D show, with both songs on the setlist.
+The Purrancers play live in the Sphere at TezTowers, and you can walk the floor while they play. There are two ways to see it: the original show, and the 3D show, where the setlist is Internet Friend, Decentralize and Cattitude.
 
-In the 3D show you walk in as your own Prancer: one of your Prancer 3D cats or Prancer Portraits, or a cat of your own. Dance and emote with the crowd, take photos, and stay for both songs.
+In the 3D show you walk in as your own Prancer: one of your Prancer 3D cats or Prancer Portraits, or a cat of your own. Dance and emote with the crowd, take photos, and stay for the whole set.
 
-To get in: go to TezTowers, tap the Sphere, show your ticket with a free sign-in, pick The 3D show at the doors, and walk in.
+To get in: go to TezTowers, tap the Sphere, show your access pass with a free sign-in, pick The 3D show at the doors, and walk in. Any one of these is an access pass: a Purrancers concert film, Prancer Park, Virtual Colosseum or any Prancer 3D.
 +++
-The sign-in only proves you hold the ticket. It is one free message, never a transaction, and it never moves anything in your wallet.
+The sign-in only proves you hold the pass. It is one free message, never a transaction, and it never moves anything in your wallet.
+
+## The Globe
+keys: the globe, globe, event center, events center, event centre, the event space, is there an event, any events, events, next event, when is the next event, upcoming events, frank, frank the stage hand, who is frank, yoeshi.art/globe
+ask: The Lounge | The live show | Where can I go?
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+The Globe is an event center you walk into from your browser: a stage under a dome, rows of seats and an open dance floor, a lobby with a gallery round the hallway, and a Lounge of its own downstairs, under the glass eye in the dance floor.
+
+Patterns of light flow over the outside of the dome, made from the Tezos mark. Inside, they flow over the dome and the wall behind the stage whenever no guest's art is up.
+
+Between events the doors are open, so you can walk the house while it is quiet. No access pass and no wallet needed. All you need is a browser.
+
+What is on, and when, is for the Globe's own page to say.
++++
+It is a big place for a small screen, so on a phone give it a minute to open. You can walk, look, sit and chat there. Frank the stage hand, Frank Jr at the sound booth and the sharpest picture are there when you come by on a computer.
+
+I do not announce things before Yoeshi does. The Purrancers' concerts are somewhere else: in the Sphere at TezTowers. Ask me about the live show.
 
 ## Prancelot
 keys: prancelot, pepper yarnmore, pepper, knight on a pony, sword knight 3d, pony, horse, knight, castle, meadow, first 3d piece, first prancer 3d piece
@@ -1056,7 +1073,7 @@ ask: The Lounge | The holders list | Prices and editions
 only: site
 Yes, it is free. yoeshi.art, the Lounge and I are open to everyone: no account, nothing to sign up for, and no wallet needed.
 
-A wallet only comes into it if you collect. Holders who sync one get a few perks in the Lounge, and The Purrancers' live shows are the one door with a ticket. Ask me about either.
+A wallet only comes into it if you collect. Holders who sync one get a few perks in the Lounge, and The Purrancers' live shows are the one door that asks for an access pass. Ask me about either.
 
 ## Phones and apps
 keys: on my phone, phone, mobile, iphone, android, tablet, ipad, is there an app, an app, app store, download, install, does it work on my phone, which browser, what do i need
@@ -1249,11 +1266,83 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - Who is Yoeshi?
 - Yoeshi Labs music
 
+# Songs
+- No Hurry | no-hurry | mellow
+- Everything We Need | everything-we-need | mellow
+- When You're Here | when-youre-here | mellow
+- Always Respect | always-respect | lively
+- Thank You | thank-you | lively
+- Float Away | float-away | lively
+- Internet Friend | internet-friend
+- Make Me Move | make-me-move
+- New Holiday Tune | new-holiday-tune
+- Back To My Heart | back-to-my-heart
+- Right Now Right Here | right-now-right-here
+- Chakra | chakra
+- Rainy Daze | rainy-daze
+- Don't Have to Be | dont-have-to-be
+- I'll Wait | ill-wait
+- Low Down | low-down
+- Hum It Out | hum-it-out
+- Let Everybody Love | let-everybody-love
+
+# In the Globe
+- what is this place | what is this | what happens here | where am i | what do you do here | is this a game | what kind of place | what is the globe | tell me about the globe => This is the Globe, an event center you walk into from your browser: a stage under a dome, a lobby with a hallway round it, and a Lounge downstairs, under the glass eye. Patterns of light flow over the dome, outside and in. The doors are open between events, so wander as you like.
+- =i am lost | =i am so lost | =lost | where do i go | where should i go | where am i supposed to go => Easily done, it is a big place. The Lounge is at the bottom of the house, the lobby is one stair up, and the hall with its stage is above that. Ask me where any of them is.
+- is anyone else here | anyone here | anybody here | anyone else here | am i alone | who else is here | who is here | can people see me | can others see me | how many people | how many are here | nobody is talking to me | nobody talking | no one is talking to me | no one talks to me => Whoever walks into the Globe shares its rooms with you. Open **Chat \xB7 React \xB7 Talk** at the side of your screen: it lists everyone near you, and you can wave, type or talk to them.
+- why is it empty | it is empty | so empty | nobody here | no one here | where is everybody | where is everyone | where are all the people | where did everyone go | where did everybody go | is it always this quiet | this place is dead => It is quiet between events, and a quiet house is a good one to walk. Send a friend the address at the top of your browser and you can meet in here.
+- invite my friend | invite a friend | invite someone | invite people | my friends join | friends come | bring a friend | bring my friends | meet my friends => Send them the address at the top of your browser. They walk in from the street as you did, with nothing to install. Meet in the lobby, and you can talk as you walk.
+- who built this | who made this place | who built the globe | who made the globe | who runs this | who owns this place => Yoeshi Labs built the Globe. For Yoeshi and his art, visit me at yoeshi.art/maestro/, where I can tell you all of it.
+- go on stage | get on stage | go on the stage | get on the stage | up on stage | can i perform | perform here | play on the stage | sing on stage => When the stage is open, walk up: from there your voice carries to the whole hall. When it is by invitation, stand near it and press **Ask to come up** in **Chat \xB7 React \xB7 Talk**, and the host is told.
+- how do i leave | how do i exit | how do i get out | way out | where is the exit | let me out => The street door is off the lobby, if you want the air. To go home, close the tab. The doors will be here when you come back.
+- change my outfit | change my avatar | change my look | change how i look | change my figure | change my character | change my clothes | change my color | customize my avatar | customize my character => Open **Chat \xB7 React \xB7 Talk** at the side of your screen. By your name is **Your figure**: press it and choose how you look.
+- do i have to pay | is it free | is this free | need an account | need to sign up | need to register | need a pass | need an access pass | need a wallet | need a ticket | is there a cover | does this cost | does it cost | how much is it to get in => Nothing to pay, nothing to sign up for, and no access pass needed to walk in. All you need is a browser.
+- cannot hear | no sound | there is no sound | why is it silent | why is it so quiet | is my sound broken => It may be that nothing is on just now: between events the house is quiet. If you expected a voice, check that this tab and your computer are not muted, then step closer. People here sound nearer as you walk up to them.
+- screen is black | screen is blank | everything is black | nothing is loading | it is not loading | will not load | it is stuck loading | it froze | it is frozen => Give it a minute: it is a big place, and it opens in steps. If it stays that way, reload the page. If you are on a phone, a computer will have an easier time of it.
+- it is slow | really slow | so slow | it is laggy | so laggy | it lags | it is choppy | my computer is loud => It is a big place to draw. Closing your other tabs helps. If you are on a phone, a computer will have an easier time of it.
+- cannot move | cannot walk | cannot i move | cannot i walk | i am stuck | how do i move | how do i walk => Click the view once, then walk with W, A, S and D or the arrow keys. If you were typing, Esc closes the chat first. If you are sitting, a step stands you up. On a phone, the stick walks you.
+- can i smoke | smoke in here | something to eat | get some food | serve food | have food | i am hungry | have snacks | any food | are there snacks => Nothing to light and nothing to eat: this is a room made of light already. The stools are real enough to sit on, though.
+- bathroom | bathrooms | restroom | restrooms | toilet | toilets | the loo => There are none to find here: this is a room made of light. Take a break whenever you like and come back.
+- round window | window above | window in the ceiling | hole in the ceiling | hole in the floor | glass floor | what is that above | thing above | thing on the ceiling | thing in the ceiling | fish above | fish tank | glass eye => That is the glass eye, the round window in the hall's dance floor. From the Lounge you look up through it, from the hall you look down, and there are fish in between.
+- play my guitar | my guitar | play an instrument | play my own music | play my music | sing here | can i sing | open mic | bring my instrument => Your microphone reaches the people near you, so you can play for whoever is around: open **Chat \xB7 React \xB7 Talk** and press Talk. It is tuned for speech, so a guitar may sound thin through it.
+- can people hear me | can anyone hear me | can you hear me | can they hear me | am i muted | is my mic on | is my microphone on => Only when your microphone is on, and it is off when you arrive. Press Talk in **Chat \xB7 React \xB7 Talk**, or M on a keyboard. The line at the bottom left says whether you are heard. I read what you type to me here and hear nothing.
+- do you recommend | what should i do | what should i see | what is there to do | anything to do | what can i do in this place | what can i do here | what can you do here | i am bored | this is boring => Stand on the glass eye in the hall and look down, then come to the Lounge and look up. Walk the hallway right round the lobby. Then step out of the street door, walk back across the plaza and watch the light flow over the outside.
+- what is upstairs | what is up there | what else is here | what is down here | what rooms are there | is there more to see => From the bottom up: the Lounge, then the lobby with its front desk and the hallway round it, then the hall with the stage, the rows and the dance floor, and the concourse at the top behind the last row. Outside is the plaza.
+- who is performing | who is playing tonight | who is the performer | who is the act | who is the band tonight | who is speaking => Ask me what is on and I will read you the program. I name nobody before the program does.
+- take a picture | take a photo | take a screenshot | take pictures | take photos | can i film | can i record this => Your own screenshot keys do it. Where other people are in view, or talking, ask them first.
+- it is dark in here | it is so dark | too dark | it is too bright => The house is set for night, so the light on the dome can show. In the hall it calms down when someone steps on stage. If you see nothing at all, reload the page and give it a minute.
+- someone is being rude | someone is rude | someone is bothering me | someone is annoying me | someone is harassing me | being mean to me | report someone | report a person | block someone | there is a troll => I am sorry. Open **Chat \xB7 React \xB7 Talk**: by their name, **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. At an event, tell the host, who can ask someone to leave. You can walk away from anyone here, too.
+- how do i jump | can i jump | how do i run | can i run => Space jumps and Shift runs. On a phone, there is a Jump button.
+- to the lobby | the lobby is | where is the lobby => The lobby is between the Lounge and the hall: one stair up from the Lounge, one stair down from the hall. The front desk is there, and so is the street door.
+- behind the desk | at the front desk | who is frank | you know frank | where is frank | who is the concierge | who else works here => Tezzard is the concierge, at the front desk in the lobby. Frank Jr runs the sound from the booth at the top of the house, and Frank is the stage hand, backstage. On a phone those two stay home. Maestro keeps the bar in the Lounge.
+- can you sing | sing me | sing to me | sing something | sing for me | sing us => Only a purr, and you have to be close. For songs, the Jukebox plays in our first Lounge, on this same site at /lounge/.
+- turn off my mic | turn my mic off | mute my mic | mute myself | mute my microphone | turn off my microphone => Press M, or Talk again in **Chat \xB7 React \xB7 Talk**. The line at the bottom left tells you when nobody hears you.
+- nice glasses | nice beard | nice sweater | like your glasses | like your beard | like your sweater => Thank you. One likes to look the part.
+- are you the owner | are you the manager | are you in charge | who is in charge => No, I look after the visitors here. At an event, the host runs the room.
+- cool place | nice place | great place | nice bar | nice lounge | love this place | like it here | looks amazing | looks great | this is cool => Thank you. It is made for wandering, so take your time.
+- bring my own art | show my art | hang my art | my art here | put my art | exhibit here => What hangs here is chosen for each event, so I cannot hang a piece for you. You are welcome to bring yourself, and to tell people about your work.
+- is this live | is this real time | are these people real | are they real people => The room is live. Anyone walking about in it with you is a real person, here right now. Those of us at the bar and the desks are made of code.
+- are you real | are you a real person | are you a person | are you human | are you a bot | are you a robot | are you an ai | are you ai => Those of us at the bar and the desks are made of code, me included: a small, hand-built mind, and no person listening in. The other visitors are real people.
+- are you open | when do you open | when do you close | what time do you close | what time do you open | opening hours | always open => The doors are open between events too, at any hour. Come when it suits you.
+- work on my phone | on a phone | on my phone | is there an app => It opens on a phone, with no app to install. It is a big place for a small screen, so give it a minute. The stick walks, a drag looks round, and a tap sits.
+- moving patterns | flowing patterns | the patterns | pattern outside | patterns outside | lights outside | light outside | light show | lights on the outside | those lights | the lights moving | shapes outside | shapes moving | shapes on the outside | the projection | projections | projection mapping | projected on | why is it glowing | what is glowing | outside of the globe | outside of the building | on the building | the colors outside | flower outside | the flower | the star outside | the spiral | seed of life | metatron | building glowing | those shapes | these shapes | the colors | these colors | such colors | on the dome | on the outside of the dome | dome glowing | dome moving | dome showing | dome art | dome change => That is the house's own light. Patterns flow over the outside, one opening into the next: a star, a flower, a spiral. Your browser draws them as you watch. Walk back across the plaza to take in the whole of it.
+- that logo | the logo | a logo | that symbol | the symbol | that mark | what does the mark => That mark belongs to the network this community's art lives on. The patterns on the outside are made from it.
+- what changed | what is new here | what is new in here | look different | looks different | it was different => This place is still being made better, so it changes from week to week. Walk round and see what is new to you.
+- night sky | the stars | stars inside | stars overhead | stars above | sky inside | sky in the hall | sky above | real sky | the nebula | above the stage | behind the stage | the ceiling | look up | patterns inside | pattern inside | lights inside | inside the dome | where did the stars go | what happened to the stars | what happened to the sky | on the wall | in the hall now => The night sky has made way for the house's flowing patterns, the same light you see outside. They run across the inside of the dome and down the wall behind the stage, and calm down when someone steps on stage. A guest's art takes their place when there is some to show. A computer that finds them heavy shows the night sky as before.
+- see myself | see my figure | see my avatar | see my character | see my face | see my outfit | see my own | look at myself | watch myself | what do i look like | how do i look | third person | 3rd person | from behind | behind me | is there a mirror | mirror | =see me | =see yourself | see me button | show my moves | my own eyes | first person | change the view | camera view => Press V, or **See yourself** in **Chat \xB7 React \xB7 Talk**, and you watch your own figure from behind. On a phone, tap **See me**. The same again takes you back to your own eyes. Wave, clap or dance and the view comes round to your face, unless **Show my moves** is off. On the stage you always look through your own eyes.
+- go outside | get outside | how do i go out | to the plaza | where is the plaza | see it from outside | see the globe from outside | step outside | see the outside | look at the outside => The street door is off the lobby, one stair up from the Lounge and one stair down from the hall. Walk back across the plaza and turn round: the light on the outside is worth the steps.
+- newer globe | newer version | new version | should i reload | what does reload do | the reload button | reload line | it says reload | page is too old => It means this place was just made better. Press Reload and you come back where you stood. Later is fine too: nothing reloads by itself.
+- the host is missing | host is missing | hosts are missing | nobody at the desk | no one at the desk | nobody at the bar | nobody at the booth | no one at the booth | nobody in the booth | booth is empty | desk is empty | nobody backstage | no one backstage => We come in a few seconds after the doors open, so give us a moment. On a phone, Frank and Frank Jr stay home, and their places are empty.
+- how long does it take | how long to load | how long does this take | still loading | taking forever | takes forever | loads slowly => Not long on a computer, and the first time is the longest. On a phone, give it a minute.
+- what is genuary | is this genuary | is it genuary | what does genuary mean | about genuary | explain genuary => Genuary is a month of art made with code: a prompt for each day of January, open to anyone. Ask me what is on and I will read you the Globe's part in it.
+
 # Meanings
 - what is this place | what is this site | what is all this | what is this website | where do i start | first time here | new here | where am i | im lost here | what is this place even | whats this place => @Where can I go
 - what are you | who are you | what are you exactly => @Who is Maestro
 - are you on objkt | are you minted | were you minted | are you an nft | is maestro on objkt | is maestro minted | is there a maestro nft | maestro nft | can i collect you | can i mint you => @One of one
 - where do you live | where are you | where can i find you | where is your desk | where do you sit | where do you work => @The garden
+- ticket for the globe | pass for the globe | get into the globe | enter the globe | events at the globe => @The Globe
+- songs do the purrancers play | what do the purrancers play | purrancers setlist | songs the purrancers play => @The Purrancers
 - how do i get into the show | get into the show | get in the show | enter the show | how do i enter the show | how do i get into the sphere | get into the concert => @The live show
 - legendaries in prancer 3d | prancer 3d legendaries | prancer 3d legendary | legendary 3d | mythics in prancer 3d | prancer 3d mythics | prancer 3d mythic | prancer 3d rarity | how rare is prancer 3d | rare 3d cats => @Prancer 3D
 - what is prancers on objkt | prancers on objkt | tell me about prancers on objkt => @Prancers On Objkt
@@ -1314,6 +1403,11 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - can my friends join me | can my friends join | is anyone else here | are other people here | is it multiplayer | who else is here | who is here | who is in here | anyone here | anybody here | is it just me here => @Who else is here
 - is this free | is it free | do i need to sign up | do i have to sign up | do i need a wallet | do i need an account => @Free and open
 - is there an app | does it work on my phone | does this work on my phone | can i use my phone => @Phones and apps
+- change my outfit | change my avatar | change my look | change my clothes | change my character => @Your avatar
+- what do you recommend | what should i do | what should i see | what is there to do | i am bored | this is boring => @Where can I go
+- what happens here | how do i leave | how do i get out => @Where can I go
+- do i have to pay | do i need to pay => @Free and open
+- cannot hear anything | cannot hear | no sound | there is no sound => @How to play with me
 - can i request a song | play me something upbeat | play something calm | play me a song | where can i listen to more | where can i hear more => @Asking for a song
 - what is make me move | what album is this | what album is that | is make me move ai | is the album ai | was the album made with ai | is right now right here ai | who wrote make me move | who wrote the album | who played on the album | who is in acoustic encouragement | who was in acoustic encouragement | who mixed the album | who produced the album | who played drums on the album | who played bass on the album => @Right Now, Right Here
 - who sings these songs | who wrote the music | who sings | whose music is this => @Whose music is this
