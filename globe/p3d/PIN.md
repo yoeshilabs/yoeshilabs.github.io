@@ -1,6 +1,6 @@
 # room/p3d: copied from prancer-3d, never edited here
 
-Pin: `456ed7734bb77ab8eec826c0ddb6f4c64d107b4f` (tools/copy-p3d.mjs 456ed77).
+Pin: `6518bbc18ae392f8d2e7a6b2e22bbe7b63b8fdb3` (tools/copy-p3d.mjs 6518bbc).
 The grown Maestro for the Lounge's bar: labs/adultband/grown.js, maestro.js and all they import, unedited.
 The room's page maps `/prancer-3d/` to this folder in its import map.
 
@@ -14,7 +14,7 @@ Frank's pin: `f3e71de38f9f1217e85ccbc09f100d66f7860bae` (--frank f3e71de). Frank
 - labs/adultband/tabby.js (4155 bytes)
 - labs/bandphoto/band.js (5432 bytes)
 - labs/body2/bake.js (9983 bytes)
-- labs/body2/body2.js (137306 bytes)
+- labs/body2/body2.js (137315 bytes)
 - labs/body2/cleareyes.js (3085 bytes)
 - labs/body2/frontcat.js (1279 bytes)
 - labs/body2/glasses.js (14270 bytes)

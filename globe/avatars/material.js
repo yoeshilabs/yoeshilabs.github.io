@@ -36,7 +36,7 @@ vec3 perturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float fd) {
   vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
   return normalize(abs(det) * surf_norm - grad);
 }
-`;export function makeMaterial(THREE,opts={}){const lite=!!opts.lite;const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,envMapIntensity:opts.envMapIntensity??1});m.userData.fill=opts.fill||{sky:{value:new THREE.Color(0,0,0)},ground:{value:new THREE.Color(0,0,0)},rim:{value:new THREE.Color(0,0,0)}};m.customProgramCacheKey=()=>KEY+(lite?"-lite":"");if(lite)m.defines={AVATAR_LITE:1};m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\n"+VERT_HEAD).replace("#include <begin_vertex>",`#include <begin_vertex>
+`;export function makeMaterial(THREE,opts={}){const lite=!!opts.lite;const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,envMapIntensity:opts.envMapIntensity??1});m.userData.fill=opts.fill||{sky:{value:new THREE.Color(0,0,0)},ground:{value:new THREE.Color(0,0,0)},rim:{value:new THREE.Color(0,0,0)}};m.customProgramCacheKey=()=>KEY+(lite?"-lite":"")+(opts.veil?"-veil":"");if(lite)m.defines={AVATAR_LITE:1};m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\n"+VERT_HEAD).replace("#include <begin_vertex>",`#include <begin_vertex>
   vPbr = pbr; vObj = position; vFace = step(1.5, pbr.z);
 #ifdef USE_SKINNING
   vVoice = clamp(length(getBoneMatrix(6.0)[0].xyz) - 1.0, 0.0, 1.0);
@@ -134,4 +134,11 @@ vec3 perturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float fd) {
     vec3 aTake = material.diffuseColor + material.specularColor * 0.7;
     outgoingLight += aTake * (mix(uFillG, uFillS, aUp) + uRim * pow(1.0 - aNv, 3.0) * (0.35 + 0.65 * aUp));
   }
-#include <opaque_fragment>`);s.uniforms.uFillS=m.userData.fill.sky;s.uniforms.uFillG=m.userData.fill.ground;s.uniforms.uRim=m.userData.fill.rim};return m}
+#include <opaque_fragment>`);if(opts.veil){s.uniforms.uVeil=opts.veil;s.uniforms.uOwn=opts.own||{value:new THREE.Color(0,0,0)};s.uniforms.uOwnTo=opts.ownTo||{value:new THREE.Vector4(0,0,0,0)};s.uniforms.uOwnY=opts.ownY||{value:new THREE.Vector2(0,1)};s.fragmentShader=s.fragmentShader.replace("void main() {","uniform float uVeil;\nuniform vec3 uOwn;\nuniform vec4 uOwnTo;\nuniform vec2 uOwnY;\nvoid main() {\n  if (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > uVeil) discard;").replace("outgoingLight += aTake * (mix(uFillG",`{ // a rim of its own. On a bright finish, soft and all round. On a dark one (uOwnTo.w) it would read as a glow round every joint, so there it is thin, half as strong,
+      // and comes from above and from the stage's side (uOwnTo.xyz, in the world) alone: the head, shoulders and arms catch it, the legs hardly
+      float oF = 1.0 - aNv, oSoft = pow(oF, 2.6) * (0.25 + 0.75 * aUp);
+      vec3 oUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), oTo = (viewMatrix * vec4(uOwnTo.xyz, 0.0)).xyz;
+      float oLit = max(clamp(dot(avN0, oUp), 0.0, 1.0), 0.8 * clamp((dot(avN0, oTo) + 0.3) / 1.3, 0.0, 1.0));
+      float oHigh = smoothstep(0.40, 0.62, (vObj.y - uOwnY.x) / max(0.001, uOwnY.y - uOwnY.x));
+      outgoingLight += uOwn * mix(oSoft, 0.5 * pow(oF, 5.0) * oLit * (0.12 + 0.88 * oHigh), uOwnTo.w); }
+    outgoingLight += aTake * (mix(uFillG`)}s.uniforms.uFillS=m.userData.fill.sky;s.uniforms.uFillG=m.userData.fill.ground;s.uniforms.uRim=m.userData.fill.rim};return m}

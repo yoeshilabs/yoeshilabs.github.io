@@ -4,6 +4,6 @@
   { "file": "tezzard-concierge-7b.glb", "sha256": "65c23a5808bb5736a582de8363bb5cefa94d26296494b091fbac95280d9d9e7c", "bytes": 7977880, "what": "the Tezzard at the welcome desk: refined-7b (hosts/tezzard-fable/tezzard-concierge-refined-7b.glb): refined-5a's approved cut, the jacket in the drawing's mint and magenta, picked by Yoeshi 2026-12-16" },
   { "file": "frank-f3e71de.bake.gz", "sha256": "ac0077b80122fb7342e76bf28a664e18dc12ce7a3feea8c710db628ea676bcf3", "bytes": 7245809, "bake": true, "what": "Frank, the stage hand: what his build works out slowly, made by tools/bake.mjs in prancer-3d at f3e71de. It belongs to the code in room/p3d: another Frank pin needs its own file" },
   { "file": "frank-jr-f3e71de.bake.gz", "sha256": "25f1b1f063017ac4fbee113ea0179a3afa18a49bb89b046c831a00b6793d54ab", "bytes": 7163390, "bake": true, "what": "Frank Jr at the sound booth, made the same way" },
-  { "file": "maestro-456ed77.bake.gz", "sha256": "9282ef703777446de5d8776ed9e4dba0201547517af51e804ba88d68e500c653", "bytes": 8484565, "bake": true, "what": "Maestro at the Lounge's bar, in the cream sweater, made the same way at 456ed77: the code at 7b2035e and the loader" }
+  { "file": "maestro-6518bbc.bake.gz", "sha256": "6629867e55b023318947c14b24e2760dcdca3c6e7ba99e8442bc9e3bd9775ab9", "bytes": 8484574, "bake": true, "what": "Maestro at the Lounge's bar, in the cream sweater, made the same way at 6518bbc: the code at 7b2035e, the loader, and the body's poseGen" }
  ]
 }

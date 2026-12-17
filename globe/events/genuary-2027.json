@@ -6,7 +6,7 @@
   "to": "2027-01-31"
  },
  "backwall": "screen",
- "house": { "look": "flow", "where": "outside" },
+ "house": { "look": "flow", "where": "outside", "inside": true },
  "wall": {
   "look": "night",
   "bars": 0
