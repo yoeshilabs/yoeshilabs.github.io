@@ -76,9 +76,9 @@ export function makeKiosk({ THREE, works, logo, conf }) {
   /* ---- the screen in the room: the newest mints, nine at a time */
   const W = 1920, H = 1080, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  let accent = "#ffffff", sel = -1, last = -1, screenDirty = true, page = 0, pageT = 0;
+  let accent = "#ffffff", sel = -1, last = -1, screenDirty = true, page = 0, pageT = 0; const S0 = { key: "", t: 0, drawnReady: false, any: false };
   const pics = new Map(), pic = (list) => { const us = (Array.isArray(list) ? list : [list]).filter(Boolean); if (!us.length) return null; const key = us.join(" ");
-    if (!pics.has(key)) { const im = new Image(); let n = 0; im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { screenDirty = true; }; im.onerror = () => { if (++n < us.length) im.src = us[n]; else { im.failed = true; screenDirty = true; } }; im.src = us[0]; pics.set(key, im); }
+    if (!pics.has(key)) { const im = new Image(); let n = 0; im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { im.ok = true; }; im.onerror = () => { if (++n < us.length) im.src = us[n]; else im.failed = true; }; im.src = us[0]; pics.set(key, im); }
     return pics.get(key); }, shot = (t) => (t.flash ? [t.still, ...(t.alt || [])] : [t.screen, t.thumb, ...(t.alt || [])]);
   const fit = (s, max, font) => { g.font = font; if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; };
   const curEv = () => EV.findIndex((e) => e.i === sel && sel >= 0);
@@ -113,9 +113,9 @@ export function makeKiosk({ THREE, works, logo, conf }) {
   const group = new THREE.Group(), SW = 5.5, SH = SW * H / W, BASE = 0.75, CY = BASE + SH / 2 + 0.08;
   const dark = new THREE.MeshStandardMaterial({ color: 0x141018, roughness: 0.45, metalness: 0.6 }), trim = new THREE.MeshStandardMaterial({ color: 0x2a2433, roughness: 0.3, metalness: 0.8 });
   const add = (geo, mat, p) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.castShadow = true; group.add(m); return m; };
-  add(new THREE.BoxGeometry(4.0, 0.14, 1.0), dark, [0, 0.07, 0]); for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.2, BASE + 0.4, 0.2), trim, [sx * 1.6, 0.14 + (BASE + 0.4) / 2 - 0.07, -0.08]);
+  add(new THREE.BoxGeometry(4.0, 0.14, 1.0), dark, [0, 0.07, 0]); for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.2, BASE + 0.4, 0.2), trim, [sx * 1.6, 0.14 + (BASE + 0.4) / 2 - 0.07, -0.14]);   /* the posts stand behind the screen's backing: their faces once met the screen's plane and flickered (Yoeshi, 2026-12-18: "static glitch at the stand beams") */
   add(new THREE.BoxGeometry(SW + 0.16, SH + 0.16, 0.12), dark, [0, CY, -0.05]);
-  const screen = add(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), [0, CY, 0.02]); screen.castShadow = false;
+  const screen = add(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), [0, CY, 0.035]); screen.castShadow = false;
   const lit = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), FR = 0.045;
   for (const [w, h, x, y] of [[SW + 0.3, FR, 0, CY + SH / 2 + 0.12], [SW + 0.3, FR, 0, CY - SH / 2 - 0.12], [FR, SH + 0.28, -SW / 2 - 0.13, CY], [FR, SH + 0.28, SW / 2 + 0.13, CY]]) add(new THREE.BoxGeometry(w, h, FR), lit, [x, y, 0.02]).castShadow = false;
   const mc = document.createElement("canvas"); mc.width = 1024; mc.height = 192; const mx = mc.getContext("2d"), mtex = new THREE.CanvasTexture(mc); mtex.colorSpace = THREE.SRGBColorSpace;
@@ -173,7 +173,15 @@ export function makeKiosk({ THREE, works, logo, conf }) {
 
   const esc = (e) => { if (e.key === "Escape") api.close(); };
   const api = { group, screen, isOpen: false,
-    update(T) { if (!group.visible) return;   /* put away in the alcove by the stage: nothing to draw */ if (T - pageT > 12) { pageT = T; page++; screenDirty = true; } if (!screenDirty && T - last < 1) return; last = T; draw(T); },
+    update(T) { if (!group.visible) return;   /* put away in the alcove by the stage: nothing to draw */
+      /* pictures arrive one by one: the screen waits for its page's pictures (or 4 s) and draws once, and fetches the next page before it turns, so it
+         never repaints tile by tile (Yoeshi, 2026-12-18: "the images are glitchy as they try to populate the screen"); nothing is redrawn while nothing changed */
+      const k = curEv(), toks = of(k), pages = Math.max(1, Math.ceil(toks.length / 10)), on = (p) => toks.slice((p % pages) * 10, (p % pages) * 10 + 10).map((t) => pic(shot(t))).filter(Boolean),
+        ready = (p) => on(p).every((im) => im.ok || im.failed), key = k + ":" + (page % pages) + ":" + toks.length;
+      if (pages > 1 && T - pageT > 12) { if (ready(page + 1) || T - pageT > 18) { pageT = T; page++; screenDirty = true; } }
+      if (key !== S0.key) { S0.key = key; S0.t = T; S0.drawnReady = false; screenDirty = true; }
+      const rd = ready(page); if (rd && !S0.drawnReady) screenDirty = true;
+      if (!screenDirty || (!rd && T - S0.t < 4 && S0.any) || T - last < 0.25) return; last = T; S0.any = true; S0.drawnReady = rd; draw(T); },
     setTheme(c) { const ok = Array.isArray(c) && c.every((h) => /^#[0-9a-f]{6}$/i.test(h)); accent = ok ? c.slice().sort((a, b) => sat(b) - sat(a))[0] : "#ffffff"; lit.color.set(accent); marquee();
       sel = ok ? list.findIndex((w) => w.theme && Array.isArray(w.theme.colors) && w.theme.colors.join() === c.join()) : -1; page = 0; screenDirty = true; if (ui) { ui.S.tab = Math.max(-1, curEv()); ui.render(); } },
     select(i) { sel = i; page = 0; screenDirty = true; },

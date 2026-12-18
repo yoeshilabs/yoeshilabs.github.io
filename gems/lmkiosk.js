@@ -1,4 +1,4 @@
-/* lmkiosk.js: BUILT by tools/make_lmkiosk.py from gemkiosk.js, lmkiosk-ar.js and vendor/three-r184 (three.js, MIT, see vendor/three-r184/LICENSE).
+/* lmkiosk.js: BUILT by tools/make_lmkiosk.py from gemkiosk.js, lmkiosk-world.js, lmkiosk-ar.js and vendor/three-r184 (three.js, MIT, see vendor/three-r184/LICENSE).
    Do not edit here: edit those and build again. */
 import * as THREE_NS from 'three';
 import {
@@ -6833,9 +6833,9 @@ function makeKiosk({ THREE, works, logo, conf }) {
   /* ---- the screen in the room: the newest mints, nine at a time */
   const W = 1920, H = 1080, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  let accent = "#ffffff", sel = -1, last = -1, screenDirty = true, page = 0, pageT = 0;
+  let accent = "#ffffff", sel = -1, last = -1, screenDirty = true, page = 0, pageT = 0; const S0 = { key: "", t: 0, drawnReady: false, any: false };
   const pics = new Map(), pic = (list) => { const us = (Array.isArray(list) ? list : [list]).filter(Boolean); if (!us.length) return null; const key = us.join(" ");
-    if (!pics.has(key)) { const im = new Image(); let n = 0; im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { screenDirty = true; }; im.onerror = () => { if (++n < us.length) im.src = us[n]; else { im.failed = true; screenDirty = true; } }; im.src = us[0]; pics.set(key, im); }
+    if (!pics.has(key)) { const im = new Image(); let n = 0; im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { im.ok = true; }; im.onerror = () => { if (++n < us.length) im.src = us[n]; else im.failed = true; }; im.src = us[0]; pics.set(key, im); }
     return pics.get(key); }, shot = (t) => (t.flash ? [t.still, ...(t.alt || [])] : [t.screen, t.thumb, ...(t.alt || [])]);
   const fit = (s, max, font) => { g.font = font; if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; };
   const curEv = () => EV.findIndex((e) => e.i === sel && sel >= 0);
@@ -6870,9 +6870,9 @@ function makeKiosk({ THREE, works, logo, conf }) {
   const group = new THREE.Group(), SW = 5.5, SH = SW * H / W, BASE = 0.75, CY = BASE + SH / 2 + 0.08;
   const dark = new THREE.MeshStandardMaterial({ color: 0x141018, roughness: 0.45, metalness: 0.6 }), trim = new THREE.MeshStandardMaterial({ color: 0x2a2433, roughness: 0.3, metalness: 0.8 });
   const add = (geo, mat, p) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.castShadow = true; group.add(m); return m; };
-  add(new THREE.BoxGeometry(4.0, 0.14, 1.0), dark, [0, 0.07, 0]); for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.2, BASE + 0.4, 0.2), trim, [sx * 1.6, 0.14 + (BASE + 0.4) / 2 - 0.07, -0.08]);
+  add(new THREE.BoxGeometry(4.0, 0.14, 1.0), dark, [0, 0.07, 0]); for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.2, BASE + 0.4, 0.2), trim, [sx * 1.6, 0.14 + (BASE + 0.4) / 2 - 0.07, -0.14]);   /* the posts stand behind the screen's backing: their faces once met the screen's plane and flickered (Yoeshi, 2026-12-18: "static glitch at the stand beams") */
   add(new THREE.BoxGeometry(SW + 0.16, SH + 0.16, 0.12), dark, [0, CY, -0.05]);
-  const screen = add(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), [0, CY, 0.02]); screen.castShadow = false;
+  const screen = add(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), [0, CY, 0.035]); screen.castShadow = false;
   const lit = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), FR = 0.045;
   for (const [w, h, x, y] of [[SW + 0.3, FR, 0, CY + SH / 2 + 0.12], [SW + 0.3, FR, 0, CY - SH / 2 - 0.12], [FR, SH + 0.28, -SW / 2 - 0.13, CY], [FR, SH + 0.28, SW / 2 + 0.13, CY]]) add(new THREE.BoxGeometry(w, h, FR), lit, [x, y, 0.02]).castShadow = false;
   const mc = document.createElement("canvas"); mc.width = 1024; mc.height = 192; const mx = mc.getContext("2d"), mtex = new THREE.CanvasTexture(mc); mtex.colorSpace = THREE.SRGBColorSpace;
@@ -6930,7 +6930,15 @@ function makeKiosk({ THREE, works, logo, conf }) {
 
   const esc = (e) => { if (e.key === "Escape") api.close(); };
   const api = { group, screen, isOpen: false,
-    update(T) { if (!group.visible) return;   /* put away in the alcove by the stage: nothing to draw */ if (T - pageT > 12) { pageT = T; page++; screenDirty = true; } if (!screenDirty && T - last < 1) return; last = T; draw(T); },
+    update(T) { if (!group.visible) return;   /* put away in the alcove by the stage: nothing to draw */
+      /* pictures arrive one by one: the screen waits for its page's pictures (or 4 s) and draws once, and fetches the next page before it turns, so it
+         never repaints tile by tile (Yoeshi, 2026-12-18: "the images are glitchy as they try to populate the screen"); nothing is redrawn while nothing changed */
+      const k = curEv(), toks = of(k), pages = Math.max(1, Math.ceil(toks.length / 10)), on = (p) => toks.slice((p % pages) * 10, (p % pages) * 10 + 10).map((t) => pic(shot(t))).filter(Boolean),
+        ready = (p) => on(p).every((im) => im.ok || im.failed), key = k + ":" + (page % pages) + ":" + toks.length;
+      if (pages > 1 && T - pageT > 12) { if (ready(page + 1) || T - pageT > 18) { pageT = T; page++; screenDirty = true; } }
+      if (key !== S0.key) { S0.key = key; S0.t = T; S0.drawnReady = false; screenDirty = true; }
+      const rd = ready(page); if (rd && !S0.drawnReady) screenDirty = true;
+      if (!screenDirty || (!rd && T - S0.t < 4 && S0.any) || T - last < 0.25) return; last = T; S0.any = true; S0.drawnReady = rd; draw(T); },
     setTheme(c) { const ok = Array.isArray(c) && c.every((h) => /^#[0-9a-f]{6}$/i.test(h)); accent = ok ? c.slice().sort((a, b) => sat(b) - sat(a))[0] : "#ffffff"; lit.color.set(accent); marquee();
       sel = ok ? list.findIndex((w) => w.theme && Array.isArray(w.theme.colors) && w.theme.colors.join() === c.join()) : -1; page = 0; screenDirty = true; if (ui) { ui.S.tab = Math.max(-1, curEv()); ui.render(); } },
     select(i) { sel = i; page = 0; screenDirty = true; },
@@ -7010,5 +7018,82 @@ function withAR(k, { THREE, works, conf }, GLTFLoader) {
       ring.material.opacity = 0.9 * e; disc.material.opacity = 0.22 * e; beam.material.opacity = (0.05 + 0.3 * fl) * e; beam.scale.y = a.height * (0.4 + 0.6 * e);
       if (m.mixer && m.dur) m.mixer.setTime(u % m.dur); } };
   return k; }
+const withWorld = (() => {
+/* LMDesigns8's world build on the stage screen, as a portal (Yoeshi, 2026-12-18: "i think the monitor would be better served showing her metaverse
+   build maybe?", then "if we can make it like a portal you see it through like she did for Prancerland in there that would be smart").
+   The screen in the room becomes a window into her world, Rave N Cave on Arrival.Space: the world's own preview picture (served by Arrival.Space
+   to any site; never cropped or recoloured) hangs DEPTH metres inside the opening, so it shifts as you walk past, as through a doorway; from in
+   front the whole picture sits inside the opening. A bar along the foot of the screen carries the world's title and her line (both from the
+   world's own page) and the tap. A tap opens the world itself, live, inside the Lounge (Arrival.Space lets its pages be framed), with a way on to
+   her mints and Teia Teatime (the stage browser, gemkiosk.js) and one out to the world in a tab of its own. The world is loaded only while it is
+   open, and taken away when it closes (it is a 3D page of its own, with its own sound). The view inside is a pure function of the camera, so a
+   film frame is the same every time.
+   conf.world: { title, about, image, link, linkText, more, source, cta }. Built into lmkiosk.js by tools/make_lmkiosk.py. */
+const FONT = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
+const http = (u) => (typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : "");
+function withWorld(k, { THREE, conf }) {
+  const Wc = conf.world || {}, link = http(Wc.link), title = String(Wc.title || "").slice(0, 120), about = String(Wc.about || "").slice(0, 400), source = String(Wc.source || "").slice(0, 80);
+  if (!link || !title || !k.screen) return k;
+  /* ---- the screen in the room: the opening, the world inside it, and the bar along its foot (a canvas laid over the opening, not inside it) */
+  const W = 1920, H = 1080, BAR = 150, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const bar = new THREE.CanvasTexture(cv); bar.colorSpace = THREE.SRGBColorSpace; bar.anisotropy = 8;
+  let accent = "#c58cff", dirty = true; const fit = (str, max, font) => { g.font = font; if (g.measureText(str).width <= max) return str; while (str.length > 1 && g.measureText(str + "…").width > max) str = str.slice(0, -1); return str + "…"; };
+  const draw = () => { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(10,10,10,0.92)"; g.fillRect(0, H - BAR, W, BAR); g.fillStyle = accent; g.fillRect(0, H - BAR, W, 6);
+    const cta = String(Wc.cta || "Tap to step inside"); g.font = `700 44px ${FONT}`; const cw = g.measureText(cta).width;
+    g.textBaseline = "alphabetic"; g.fillStyle = "#f2f2f2"; g.fillText(fit(title, W - 120 - cw, `700 44px ${FONT}`), 36, H - BAR + 64);
+    g.fillStyle = "#cfcfcf"; g.fillText(fit(about, W - 72, `400 26px ${FONT}`), 36, H - BAR + 116);
+    g.fillStyle = accent; g.font = `700 44px ${FONT}`; g.textAlign = "right"; g.fillText(cta, W - 36, H - BAR + 64); g.textAlign = "left";
+    bar.needsUpdate = true; dirty = false; };
+  const sp = k.screen.geometry.parameters, SW = sp.width, SH = sp.height, DEPTH = 2.0;
+  const world = new THREE.Texture(); world.colorSpace = THREE.SRGBColorSpace; world.anisotropy = 8;
+  const U = { uWorld: { value: world }, uBar: { value: bar }, uHas: { value: 0 }, uCam: { value: new THREE.Vector3(0, 0, 5) }, uS: { value: new THREE.Vector2(SW, SH) }, uP: { value: new THREE.Vector2(SW * 1.15, SW * 1.15 * 630 / 1200) }, uLift: { value: SH * BAR / H / 2 }, uD: { value: DEPTH }, uGlow: { value: new THREE.Color(accent) } };
+  const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
+  im.onload = () => { world.image = im; world.needsUpdate = true; const pw = SW * 1.15; U.uP.value.set(pw, pw * im.naturalHeight / im.naturalWidth); U.uHas.value = 1; };
+  if (http(Wc.image)) im.src = Wc.image;
+  const mat = new THREE.ShaderMaterial({ uniforms: U, toneMapped: false,
+    vertexShader: "varying vec2 vL; varying vec2 vUv; void main(){ vL = position.xy; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform sampler2D uWorld; uniform sampler2D uBar; uniform float uHas; uniform vec3 uCam; uniform vec2 uS; uniform vec2 uP; uniform float uD; uniform vec3 uGlow; uniform float uLift; varying vec2 vL; varying vec2 vUv;
+      void main(){
+        vec3 d = vec3(vL, 0.0) - uCam; vec3 col = vec3(0.0);
+        if (d.z < -1e-4) {
+          vec2 q = vL + d.xy * (uD / -d.z), uv = (q - vec2(0.0, uLift)) / uP + 0.5;   /* where the line of sight meets the far picture, DEPTH inside */
+          if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) col = uHas * texture2D(uWorld, uv).rgb;
+          else { vec2 o = max(abs(q - vec2(0.0, uLift)) - uP * 0.5, 0.0); col = uGlow * 0.25 * exp(-length(o) * 2.2); }   /* round the picture: the dark of the passage, lit faintly by the portal */
+        }
+        vec2 e = min(vUv, 1.0 - vUv) * uS; float edge = min(e.x, e.y);
+        col = col * smoothstep(0.0, 0.35, edge) + uGlow * exp(-edge * 9.0) * 0.9;   /* the opening's rim glows in the work's colour, its inside falls to dark at the edges */
+        vec4 b = texture2D(uBar, vUv); col = mix(col, b.rgb, b.a);
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }` });
+  const local = new THREE.Vector3();
+  k.screen.onBeforeRender = (r, sc, cam) => { local.setFromMatrixPosition(cam.matrixWorld); k.screen.worldToLocal(local); U.uCam.value.copy(local); };
+  k.screen.material = mat;
+  /* ---- the world, live, over the room */
+  let ov = null; const css = `#lmw{position:fixed;inset:3vh 3vw;z-index:31;display:flex;flex-direction:column;background:#0a0a0a;color:#f2f2f2;font:14px/1.4 ${FONT};border:1px solid #333;border-radius:6px;box-shadow:0 20px 80px #000c;overflow:hidden}
+    #lmw .hd{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #222;flex-wrap:wrap} #lmw .t{font-weight:700} #lmw .s{opacity:.6} #lmw .sp{flex:1}
+    #lmw button,#lmw a.b{font:inherit;color:inherit;background:none;border:1px solid #444;border-radius:4px;padding:6px 12px;cursor:pointer;text-decoration:none} #lmw button:hover,#lmw a.b:hover{border-color:#aaa}
+    #lmw iframe{flex:1;width:100%;border:0;background:#000}`;
+  const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); k.close(); } };
+  const openWorld = () => { if (ov) return; if (!document.getElementById("lmw-css")) { const st = document.createElement("style"); st.id = "lmw-css"; st.textContent = css; document.head.appendChild(st); }
+    ov = document.createElement("div"); ov.id = "lmw"; const hd = document.createElement("div"); hd.className = "hd"; ov.appendChild(hd);
+    const t = document.createElement("span"); t.className = "t"; t.textContent = title; hd.appendChild(t); const s = document.createElement("span"); s.className = "s"; s.textContent = source; hd.appendChild(s);
+    const sp = document.createElement("span"); sp.className = "sp"; hd.appendChild(sp);
+    const mints = document.createElement("button"); mints.textContent = String(Wc.more || "Her mints and Teia Teatime"); mints.onclick = () => { closeWorld(); base.open(); }; hd.appendChild(mints);
+    const a = document.createElement("a"); a.className = "b"; a.href = link; a.target = "_blank"; a.rel = "noopener"; a.textContent = String(Wc.linkText || "Open in a new tab"); hd.appendChild(a);
+    const x = document.createElement("button"); x.textContent = "Close (Esc)"; x.onclick = () => k.close(); hd.appendChild(x);
+    const f = document.createElement("iframe"); f.src = link; f.title = title; f.allow = "fullscreen; xr-spatial-tracking; autoplay; gyroscope; accelerometer"; f.referrerPolicy = "strict-origin-when-cross-origin"; ov.appendChild(f);
+    document.body.appendChild(ov); document.addEventListener("keydown", esc, true); k.isOpen = true; };
+  const closeWorld = () => { if (!ov) return; ov.remove(); ov = null; document.removeEventListener("keydown", esc, true); k.isOpen = false; };   /* the world's page goes with it: no sound or GPU left running */
+  const base = { open: k.open.bind(k), close: k.close.bind(k), setTheme: k.setTheme.bind(k), update: k.update.bind(k) };
+  k.open = () => { if (k.isOpen) return; openWorld(); };
+  k.close = () => { if (ov) closeWorld(); else base.close(); };
+  k.setTheme = (colors) => { base.setTheme(colors); accent = Array.isArray(colors) && colors.length ? colors.find((c) => { const n = parseInt(String(c).slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); return mx > 90 && mx - mn > 50; }) || colors[0] : "#c58cff"; U.uGlow.value.set(accent); dirty = true; };
+  /* the grid of mints is no longer on the room's screen, so its drawing is skipped (the AR pieces, lmkiosk-ar.js, wrap this from outside) */
+  k.update = (T) => { if (dirty) draw(); };
+  k.settled = () => !!(!im.src || U.uHas.value || (im.complete && !im.naturalWidth));
+  return k; }
 
-export function makeKiosk(args) { return withAR(baseKiosk(args), args, GLTFLoader); }
+return withWorld; })();
+
+export function makeKiosk(args) { return withAR(withWorld(baseKiosk(args), args), args, GLTFLoader); }
