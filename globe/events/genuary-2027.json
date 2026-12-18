@@ -42,5 +42,6 @@
  "gallery": [],
  "rooms": true,
  "relay": "https://sphere-relay.lounge-relay.workers.dev",
- "relayEvent": "gen27"
+ "relayEvent": "gen27",
+ "piece": { "media": "works/lmdesigns8-rbq/rbq.m3u8", "title": "Radiant Butterfly Queen, “Pride” Remix", "artist": "LMDesigns8", "link": "https://objkt.com/tokens/KT1SFZFrM55NRBVmJJsD1ZkancL2aSkBxGxM/3", "seconds": 140 }
 }

@@ -5,5 +5,23 @@
   { "file": "frank-f3e71de.bake.gz", "sha256": "ac0077b80122fb7342e76bf28a664e18dc12ce7a3feea8c710db628ea676bcf3", "bytes": 7245809, "bake": true, "what": "Frank, the stage hand: what his build works out slowly, made by tools/bake.mjs in prancer-3d at f3e71de. It belongs to the code in room/p3d: another Frank pin needs its own file" },
   { "file": "frank-jr-f3e71de.bake.gz", "sha256": "25f1b1f063017ac4fbee113ea0179a3afa18a49bb89b046c831a00b6793d54ab", "bytes": 7163390, "bake": true, "what": "Frank Jr at the sound booth, made the same way" },
   { "file": "maestro-6518bbc.bake.gz", "sha256": "6629867e55b023318947c14b24e2760dcdca3c6e7ba99e8442bc9e3bd9775ab9", "bytes": 8484574, "bake": true, "what": "Maestro at the Lounge's bar, in the cream sweater, made the same way at 6518bbc: the code at 7b2035e, the loader, and the body's poseGen" }
+ ],
+ "events": [
+  { "file": "lmdesigns8-rbq/rbq.m3u8", "to": "works/lmdesigns8-rbq/rbq.m3u8", "sha256": "239192d14d5f1eaa4f9080a7007a64282f336bdfad649cb13167e11ce3481455", "bytes": 564, "what": "LMDesigns8, Radiant Butterfly Queen, Pride Remix (objkt KT1SFZFrM55NRBVmJJsD1ZkancL2aSkBxGxM/3), for the dome: a web copy in 10 s pieces (HLS, fMP4), 1920 x 1080 at 30 fps, 4 Mbps, AAC 192k, made by ffmpeg from her file as minted (radiantbutterflyqueen.mp4, 252,170,786 bytes, sha256 32eb2bc173d19a6010266428d9a9954c632d3ffb84fb494b58d4197955d550b7, kept untouched in prancer-band/guests/_inbox/). Its files sit in hosts/assets/lmdesigns8-rbq/" },
+  { "file": "lmdesigns8-rbq/rbq-init.mp4", "to": "works/lmdesigns8-rbq/rbq-init.mp4", "sha256": "06aec64aa6ea205ce1395761354a3de5beb1232422a898b86f558c23c21a2665", "bytes": 1357 },
+  { "file": "lmdesigns8-rbq/rbq-00.m4s", "to": "works/lmdesigns8-rbq/rbq-00.m4s", "sha256": "a85ff709212b7fe89208861f4b46ac89b0fabdee37b77fd41d36ea571d564810", "bytes": 5194136 },
+  { "file": "lmdesigns8-rbq/rbq-01.m4s", "to": "works/lmdesigns8-rbq/rbq-01.m4s", "sha256": "79d0e429b1bd098461c859ad8106da93f7e5f8d51e7847494cb9f75d0ee77d59", "bytes": 5044157 },
+  { "file": "lmdesigns8-rbq/rbq-02.m4s", "to": "works/lmdesigns8-rbq/rbq-02.m4s", "sha256": "e3dd7002b5a089321edd816ffd5166ed9bd0164644421c6895c7ce4bd2976436", "bytes": 4990733 },
+  { "file": "lmdesigns8-rbq/rbq-03.m4s", "to": "works/lmdesigns8-rbq/rbq-03.m4s", "sha256": "045f847bfebc64f64c0fa1adc13e5790b675d6e2f37f7605993687cc205ed8e9", "bytes": 6049291 },
+  { "file": "lmdesigns8-rbq/rbq-04.m4s", "to": "works/lmdesigns8-rbq/rbq-04.m4s", "sha256": "c51bb5fd0876fa1a1cbb13712d710e7dde8f2fe6a09ab856ab6d7ec4783f14bd", "bytes": 5279101 },
+  { "file": "lmdesigns8-rbq/rbq-05.m4s", "to": "works/lmdesigns8-rbq/rbq-05.m4s", "sha256": "72103182edad83e7f6829a48b7c6b02e0d61142d7785346f92fce823a56a3495", "bytes": 4798669 },
+  { "file": "lmdesigns8-rbq/rbq-06.m4s", "to": "works/lmdesigns8-rbq/rbq-06.m4s", "sha256": "94029201573bf22945b3b90a55aec62781e3d1427165ebeb77bb54dceb764b18", "bytes": 4934594 },
+  { "file": "lmdesigns8-rbq/rbq-07.m4s", "to": "works/lmdesigns8-rbq/rbq-07.m4s", "sha256": "3e3b46ce4ac2aea28ff6a23a9af0803849b3bdca272aa1cb0c179d6ddebd3bd5", "bytes": 5293086 },
+  { "file": "lmdesigns8-rbq/rbq-08.m4s", "to": "works/lmdesigns8-rbq/rbq-08.m4s", "sha256": "bde135fc5a90accdc1303424fe29503bfdad3a722276321bf488a2ac99c1cbe5", "bytes": 6088710 },
+  { "file": "lmdesigns8-rbq/rbq-09.m4s", "to": "works/lmdesigns8-rbq/rbq-09.m4s", "sha256": "a2eda06f928a2b11256f1c06eaf7b938a9ecb3d98c396fa29380a812cf58d57a", "bytes": 5421385 },
+  { "file": "lmdesigns8-rbq/rbq-10.m4s", "to": "works/lmdesigns8-rbq/rbq-10.m4s", "sha256": "0d7f649d0f46f51eca0618546a0ef6e9541c0b972063d52becc8c277eaa04be1", "bytes": 5079321 },
+  { "file": "lmdesigns8-rbq/rbq-11.m4s", "to": "works/lmdesigns8-rbq/rbq-11.m4s", "sha256": "a6f670f34e1a15cd29a544f26dcefe74f00bce4fc0cdceedeb917fd3ac3fd6bb", "bytes": 5304764 },
+  { "file": "lmdesigns8-rbq/rbq-12.m4s", "to": "works/lmdesigns8-rbq/rbq-12.m4s", "sha256": "054491c767e902cd7c39e008f871a35bdac3d276de85e87693ae60301404b916", "bytes": 4904978 },
+  { "file": "lmdesigns8-rbq/rbq-13.m4s", "to": "works/lmdesigns8-rbq/rbq-13.m4s", "sha256": "ae9c9f22a02b311a64948e6c0aafdf5c0d5caafcb50f1f7fea158528faad6162", "bytes": 4730523 }
  ]
 }
