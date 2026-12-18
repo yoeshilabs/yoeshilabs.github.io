@@ -1,4 +1,4 @@
-/* lmkiosk.js: BUILT by tools/make_lmkiosk.py from gemkiosk.js, lmkiosk-world.js, lmkiosk-ar.js and vendor/three-r184 (three.js, MIT, see vendor/three-r184/LICENSE).
+/* lmkiosk.js: BUILT by tools/make_lmkiosk.py from gemkiosk.js, lmkiosk-world.js, lmkiosk-ar.js, lmkiosk-walls.js and vendor/three-r184 (three.js, MIT, see vendor/three-r184/LICENSE).
    Do not edit here: edit those and build again. */
 import * as THREE_NS from 'three';
 import {
@@ -7096,4 +7096,48 @@ function withWorld(k, { THREE, conf }) {
 
 return withWorld; })();
 
-export function makeKiosk(args) { return withAR(withWorld(baseKiosk(args), args), args, GLTFLoader); }
+/* lmkiosk-walls.js: the walls follow the work. Yoeshi, 2026-12-18, for LMDesigns8: "I would like the projections on the walls to change
+   to the artworks as they get clicked. so the walls match the piece being looked at".
+   When a work is chosen (its frame tapped, or its card on the kiosk), the dome, walls and floor crossfade from her paint pours to that
+   work's own picture (a still, or a moving work's poster), with the room's look (mirrored, across, bright) as the pours have it. When
+   another is chosen, they crossfade to it; when none is, back to the pours, which have kept turning over underneath.
+   The room is not changed: it already shows which work is chosen (window.__juke.gem.state.chosen) and takes a projection through
+   lounge.setProjection, both in the room build the gem pages use (prancer-3d e6b1fe5). The room's own texture is read from the
+   projection's uniform and given back unchanged. Time comes only from update(T), so a film steps it. Built into lmkiosk.js by
+   tools/make_lmkiosk.py. */
+function withWalls(k, { THREE, works }) {
+  const FADE = 1.2;
+  const pics = new Map(), pic = (i) => { const w = works[i], u = w && w.poster; if (!u) return null;
+    if (!pics.has(i)) { const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { im.ok = true; }; im.onerror = () => { im.failed = true; }; im.src = u; pics.set(i, im); }
+    return pics.get(i); };
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d"), was = document.createElement("canvas"), wx = was.getContext("2d");
+  let tex = null, uni = null;
+  const W = { target: -1, started: false, mine: false, from: null, to: null, f0: 0, room: null, asp: 2 };
+  const findUni = (L) => { if (!uni && L.group) L.group.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (!uni && m && m.uniforms && m.uniforms.uGenTex) uni = m.uniforms; }); return uni; };
+  const cover = (src, a) => { if (!src || a <= 0) return; const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height; if (!sw || !sh) return;
+    const s = Math.max(cv.width / sw, cv.height / sh), w = sw * s, h = sh * s; cx.globalAlpha = a; cx.drawImage(src, (cv.width - w) / 2, (cv.height - h) / 2, w, h); cx.globalAlpha = 1; };
+  const draw = (q) => { cx.fillStyle = "#000"; cx.fillRect(0, 0, cv.width, cv.height); cover(W.from, 1); cover(W.to, q); tex.needsUpdate = true; };
+  const hold = () => { was.width = cv.width; was.height = cv.height; wx.drawImage(cv, 0, 0); return was; };   /* what the walls show now, kept still for the fade */
+  const step = (T) => {
+    const j = window.__juke || {}, g = j.gem, L = j.lounge; if (!g || !g.state || !L || typeof L.setProjection !== "function") return;
+    const u = findUni(L); if (!u) return; const cur = u.uGenTex.value;
+    if (cur && cur !== tex) { W.room = cur; W.asp = u.uGenAsp.value || W.asp; }   /* the room's own (its paint pours), whenever the walls show it */
+    if (!W.room || !W.room.image) return;
+    if (W.mine && cur !== tex) L.setProjection(tex, W.asp, true);   /* (the room set its own again: the chosen work stays) */
+    const ch = typeof g.state.chosen === "number" ? g.state.chosen : -1, im = ch >= 0 ? pic(ch) : null, want = im && !im.failed ? ch : -1;
+    if (want !== W.target) { W.target = want; W.started = false; }
+    if (W.target >= 0) { const p = pic(W.target); if (!p.ok) return;
+      if (!W.started) { if (!tex) { cv.width = W.room.image.width || 1024; cv.height = W.room.image.height || 512; tex = new THREE.CanvasTexture(cv); tex.colorSpace = W.room.colorSpace || THREE.SRGBColorSpace; tex.wrapS = W.room.wrapS; tex.wrapT = W.room.wrapT; }
+        W.from = W.mine ? hold() : W.room.image; W.to = p; W.f0 = T; W.started = true; draw(0); if (!W.mine) { L.setProjection(tex, W.asp, true); W.mine = true; } }
+      const q = Math.min(1, Math.max(0, (T - W.f0) / FADE)); if (q < 1 || W.from) { draw(q); if (q >= 1) W.from = null; }
+    } else if (W.mine) {
+      if (!W.started) { W.from = hold(); W.to = W.room.image; W.f0 = T; W.started = true; }
+      const q = Math.min(1, Math.max(0, (T - W.f0) / FADE)); draw(q);   /* toward the pours as they are now (they keep turning over) */
+      if (q >= 1) { L.setProjection(W.room, W.asp, true); W.mine = false; W.from = null; }
+    } };
+  const up = k.update;
+  k.update = function (T) { if (up) up.call(this, T); try { step(T); } catch (e) { console.warn("lmkiosk walls", e); } };
+  return k;
+}
+
+export function makeKiosk(args) { return withWalls(withAR(withWorld(baseKiosk(args), args), args, GLTFLoader), args); }
