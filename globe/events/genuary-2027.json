@@ -43,5 +43,8 @@
  "rooms": true,
  "relay": "https://sphere-relay.lounge-relay.workers.dev",
  "relayEvent": "gen27",
- "piece": { "media": "works/lmdesigns8-rbq/rbq.m3u8", "title": "Radiant Butterfly Queen, “Pride” Remix", "artist": "LMDesigns8", "link": "https://objkt.com/tokens/KT1SFZFrM55NRBVmJJsD1ZkancL2aSkBxGxM/3", "seconds": 140 }
+ "pieces": [
+  { "media": "works/lmdesigns8-rbq/rbq.m3u8", "title": "Radiant Butterfly Queen, “Pride” Remix", "artist": "LMDesigns8", "link": "https://objkt.com/tokens/KT1SFZFrM55NRBVmJJsD1ZkancL2aSkBxGxM/3", "seconds": 140, "id": "rbq" },
+  { "id": "cattitude", "live": "works/lfg-cattitude/", "media": "works/lfg-cattitude/cattitude.m4a", "title": "Cattitude", "artist": "Visuals by LoveFromGaia, song by The Purrancers", "link": "https://objkt.com/tokens/KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH/7", "seconds": 199 }
+ ]
 }
