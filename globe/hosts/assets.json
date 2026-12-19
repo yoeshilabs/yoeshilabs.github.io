@@ -23,9 +23,9 @@
   { "file": "lmdesigns8-rbq/rbq-11.m4s", "to": "works/lmdesigns8-rbq/rbq-11.m4s", "sha256": "a6f670f34e1a15cd29a544f26dcefe74f00bce4fc0cdceedeb917fd3ac3fd6bb", "bytes": 5304764 },
   { "file": "lmdesigns8-rbq/rbq-12.m4s", "to": "works/lmdesigns8-rbq/rbq-12.m4s", "sha256": "054491c767e902cd7c39e008f871a35bdac3d276de85e87693ae60301404b916", "bytes": 4904978 },
   { "file": "lmdesigns8-rbq/rbq-13.m4s", "to": "works/lmdesigns8-rbq/rbq-13.m4s", "sha256": "ae9c9f22a02b311a64948e6c0aafdf5c0d5caafcb50f1f7fea158528faad6162", "bytes": 4730523 },
-  { "file": "lfg-cattitude/piece.html", "to": "works/lfg-cattitude/piece.html", "sha256": "f54041054f1da9a6d7e0eaf2c273082ffadea15ef64f566727d88ceb7c94fac4", "bytes": 437017, "what": "LoveFromGaia's living piece for the dome, Cattitude: his file as received (prancer-band's guest _lfg-nature-v3), in the sealed page the 3D show serves, the same bytes" },
-  { "file": "lfg-cattitude/cattitude.m4a", "to": "works/lfg-cattitude/cattitude.m4a", "sha256": "21b44c69d76f44b00e0ebc9e477c13cd90aa86c85dbcd50c7fbc000fe0ce8192", "bytes": 5002174, "what": "The Purrancers, Cattitude: the plain mix, AAC 192k" },
-  { "file": "lfg-cattitude/sound.json", "to": "works/lfg-cattitude/sound.json", "sha256": "ac8bb603f80bd626dc8474aada1d7baa474e970e92b514794b6fd6fbb8199a3a", "bytes": 1427363, "what": "what the song does at each moment, from the show's own map of it" },
-  { "file": "lfg-cattitude/guest.json", "to": "works/lfg-cattitude/guest.json", "sha256": "f81fb646d8786f4e0fd5adf6bf1611878acf87f791e0705ab6825144b83aa4f7", "bytes": 342, "what": "his credit and his piece's options" }
+  { "file": "lfg-cattitude/piece.html", "to": "works/guests/lfg-cattitude/piece.html", "sha256": "f54041054f1da9a6d7e0eaf2c273082ffadea15ef64f566727d88ceb7c94fac4", "bytes": 437017, "what": "LoveFromGaia's living piece for the dome, Cattitude: his file as received (prancer-band's guest _lfg-nature-v3), in the sealed page the 3D show serves, the same bytes" },
+  { "file": "lfg-cattitude/cattitude.m4a", "to": "works/guests/lfg-cattitude/cattitude.m4a", "sha256": "21b44c69d76f44b00e0ebc9e477c13cd90aa86c85dbcd50c7fbc000fe0ce8192", "bytes": 5002174, "what": "The Purrancers, Cattitude: the plain mix, AAC 192k" },
+  { "file": "lfg-cattitude/sound.json", "to": "works/guests/lfg-cattitude/sound.json", "sha256": "ac8bb603f80bd626dc8474aada1d7baa474e970e92b514794b6fd6fbb8199a3a", "bytes": 1427363, "what": "what the song does at each moment, from the show's own map of it" },
+  { "file": "lfg-cattitude/guest.json", "to": "works/guests/lfg-cattitude/guest.json", "sha256": "f81fb646d8786f4e0fd5adf6bf1611878acf87f791e0705ab6825144b83aa4f7", "bytes": 342, "what": "his credit and his piece's options" }
  ]
 }
