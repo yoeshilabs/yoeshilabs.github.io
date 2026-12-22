@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>The Globe</title>
-<meta name="build" content="66870a2 3861115e59e0">
+<meta name="build" content="ef81664 3861115e59e0">
 <meta name="description" content="An event center you walk into from your browser: the dome, its stage and the Lounge downstairs.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Yoeshi Labs">
@@ -25,7 +25,8 @@
 <script type="importmap">{ "imports": { "three": "./show/lib/three.module.min.js", "/prancer-3d/": "./p3d/" } }</script>   
 </head>
 <body>
-<div class="arrive" aria-hidden="true"><img src="arrival.jpg" alt="" decoding="async"></div>
+<div class="arrive" aria-hidden="true" data-festive="2026-12-28T05:00:00Z"><img src="arrival.jpg" alt="" decoding="async"></div>
+<script>(()=>{const a=document.querySelector(".arrive"),calm=matchMedia("(prefers-reduced-motion: reduce)"),net=navigator.connection;if(!(Date.now()<Date.parse(a.dataset.festive)))return;a.classList.add("festive");a.firstElementChild.src="arrival-festive.jpg";if(calm.matches||net&&net.saveData)return;const v=document.createElement("video"),go=()=>{v.play().catch(()=>{})};v.muted=v.loop=v.playsInline=true;v.setAttribute("muted","");v.setAttribute("playsinline","");v.disablePictureInPicture=true;v.tabIndex=-1;v.addEventListener("playing",()=>v.classList.add("on"),{once:true});v.src="arrival-festive.mp4";a.append(v);go();document.addEventListener("visibilitychange",()=>{if(document.hidden)v.pause();else go()});calm.addEventListener("change",()=>{if(calm.matches)v.remove()})})();</script>
 <main class="door">
   <header>
     <a class="home" href="../">Yoeshi Labs</a>
