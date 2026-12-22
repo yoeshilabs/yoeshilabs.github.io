@@ -74,7 +74,7 @@ Browsers do not allow sound until you tap once, so if you hear nothing, tap me.
 keys: who are you, your name, maestro, what are you, introduce yourself, about you, buddha kitty, tell me about yourself
 ask: Who is Yoeshi? | What can you do? | Where can I go?
 only: site
-I am Maestro, the concierge to everything Yoeshi Labs: a gray-brown tabby with a cream beard and round gold glasses. You will find me at the front desk in the lobby of yoeshi.art, and behind the bar in the Lounge downstairs.
+I am Maestro, the concierge to everything Yoeshi Labs: a gray-brown tabby with a cream beard and round gold glasses. You will find me among the places at yoeshi.art, and behind the bar in the Lounge.
 Ask me about Yoeshi and Yoeshi Labs, about the Prancer Purranchise, the band and the shows, about Tezos, or about how your day is going, and I will answer with what I know and with kindness either way.
 +++
 My first portrait, the Buddha Kitty, shows me in a robe in a garden. I am also a prototype: Yoeshi has long imagined a personal digital assistant that feels like a wise old friend: warm, steady, protective and a little musical. I am the first sketch of that friend.
@@ -97,7 +97,7 @@ keys: garden, zen garden, background, lantern, maple, pine, rocks, stones, grave
 ask: How do I play with you? | What are you wearing? | Where can I go?
 only: site
 The garden is where my first portrait sits: raked gravel, a stone lantern, a maple letting go of a leaf now and then.
-Here I keep the front desk in the lobby of yoeshi.art: striped paper on the walls, a checker floor, a bell, two plants, and the lift to every floor of the building. I think of the garden often. It is a good thing to carry with you.
+Here I keep the front desk: striped paper on the walls, a checker floor, a bell, two plants, and the way to every place Yoeshi has built. I think of the garden often. It is a good thing to carry with you.
 
 
 ## How to play with me
@@ -626,6 +626,16 @@ The song is Ups and Downs, one of his originals. The line that carries the piece
 +++
 The Colosseum is a place you can visit: walk it at yoeshi.art/colosseum, down the stair to the ring corridor, out through the gates to the plaza, and up by the glass lifts to the concourse and its food stalls. In his words: "I built the Colosseum entirely in code with Claude, without a single image file. Even the sponsor banners are drawn by the program." The film is not screen-recorded: every shot is scripted and rendered one frame at a time in a web browser, 2,184 frames.
 
+## Prancerland
+keys: prancerland, prancer land, cheshire cat, cheshire, alice in wonderland, wonderland, teia teatime, teatime, #teiateatime26, teiateatime26, cat with the tea, cup of tea
+ask: Prancers Do America | Virtual Colosseum | Prancers On Objkt
+link: Prancerland on Teia | https://teia.art/objkt/887199
+Prancerland is Yoeshi's spin on Lewis Carroll's Cheshire Cat, an interactive piece he made for Teia Teatime and minted on Teia on 27 November 2026.
+
+A Prancer settles on a branch at dusk, slips out of sight for a sip of tea, and returns with a warm glow. It watches you as you move: tap the cat, tap the cup.
++++
+He thanked LMDesigns8 and the Teia community for the open invitation.
+
 ## Virtual Colosseum
 keys: virtual colosseum, the virtual colosseum, colosseum glb, the colosseum glb, colosseum 1/1, the colosseum 1/1, glb 1/1, 3d colosseum, the 3d colosseum, colosseum 3d file, prancer partyverse, partyverse, the partyverse, the game, premium features, newest mint, newest piece
 ask: Prancers Do America | Prancer Park | Prancers On Objkt
@@ -645,7 +655,7 @@ I stayed home that night and handed out catnip. Nobody wanted catnip.
 ## The Purrancers
 keys: purrancers, the purrancers, the band, house band, prancer band, cat band, frontcat, the frontcat, ozzy pawton, captain bagel von meow, moxie, leo hornsby, toast, billie whiskerstein, zoomie mcsnoozes, band members, who is in the band, singer, internet friend, decentralize, setlist, songs they play
 ask: The live show | The Purrancers Debut | Yoeshi Labs music
-link: Meet The Purrancers | https://yoeshi.art/#music
+link: Meet The Purrancers | https://yoeshi.art/shows/#band
 The Purrancers are the Yoeshi Labs house band: eight cats who play Yoeshi's songs. They can play any style and any part a song asks for, and every one of them sings. The songs are always his.
 - **The Frontcat**: lead vocals and guitar.
 - **Ozzy Pawton**: guitars.
@@ -681,21 +691,67 @@ To get in: go to TezTowers, tap the Sphere, show your access pass with a free si
 The sign-in only proves you hold the pass. It is one free message, never a transaction, and it never moves anything in your wallet.
 
 ## The Globe
-keys: the globe, globe, event center, events center, event centre, the event space, is there an event, any events, events, next event, when is the next event, upcoming events, frank, frank the stage hand, who is frank, yoeshi.art/globe
-ask: The Lounge | The live show | Where can I go?
+keys: the globe, globe, event center, events center, event centre, the event space, is there an event, any events, events, next event, when is the next event, upcoming events, frank, frank the stage hand, who is frank, yoeshi.art/globe, globe on my phone
+ask: A show at the Globe | The Lounge | Hold an event
 only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
-The Globe is an event center you walk into from your browser: a stage under a dome, rows of seats and an open dance floor, a lobby with a gallery round the hallway, and a Lounge of its own downstairs, under the glass eye in the dance floor.
+link: Look around first | https://yoeshi.art/the-globe/
+The Globe is an event center you walk into from your browser: a stage under a dome, rows of seats and an open dance floor, round velvet booths up on the balconies, a lobby with a gallery round the hallway, and a Lounge of its own downstairs, under the glass eye in the dance floor.
 
 Patterns of light flow over the outside of the dome, made from the Tezos mark. Inside, they flow over the dome and the wall behind the stage whenever no guest's art is up.
 
-Between events the doors are open, so you can walk the house while it is quiet. No access pass and no wallet needed. All you need is a browser.
+Between events the doors are open, so you can walk the house while it is quiet. No access pass and no wallet needed. All you need is a browser. It is for grown-ups, eighteen and over.
 
 What is on, and when, is for the Globe's own page to say.
 +++
+You share it with whoever else is there: people walk, wave, chat and talk, and a voice comes from where that person stands. Before you walk in, you choose the name above your head and try your microphone. It stays off until you turn it on.
+
 It is a big place for a small screen, so on a phone give it a minute to open. You can walk, look, sit and chat there. Frank the stage hand, Frank Jr at the sound booth and the sharpest picture are there when you come by on a computer.
 
 I do not announce things before Yoeshi does. The Purrancers' concerts are somewhere else: in the Sphere at TezTowers. Ask me about the live show.
+
+## Getting around the Globe
+keys: sit in the globe, sit down in the globe, walk in the globe, move in the globe, controls in the globe, globe controls, my name in the globe, change my name in the globe, my figure in the globe, avatar in the globe, my avatar in the globe, avatar at the globe, my avatar at the globe, change my avatar at the globe, talk in the globe, chat in the globe, mute someone in the globe, hide someone in the globe, turn on my mic in the globe
+ask: The Globe | A show at the Globe | Phones and apps
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+In the Globe you **walk** with W A S D or the arrows, and **click** the view once to look around with the mouse. **E** sits you down or starts a talk with a host, **Enter** is chat, **M** turns your microphone on and off, and **?** shows every key.
+
+Your name and **Your figure** are at the top of the panel at the side of the screen, called Chat, React and Talk. You choose from the Globe's own figures there.
++++
+In the same panel, by anybody's name, **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. If the picture is slow, find **Picture** there and press **Low**. On a phone, the stick walks, a drag looks round and a tap sits.
+
+## Genuary
+keys: genuary, what is genuary, genuary 2027, #genuary, genuary27, art made with code in january
+ask: The Globe | What is generative art? | Aleatory
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+Genuary is a month of art made with code: a prompt for each day of January, open to anyone. What happens for it at the Globe is for the Globe's own page to say, and for Yoeshi to announce.
+
+## A show at the Globe
+keys: show at the globe, shows at the globe, show in the globe, start a show, start the show, frank start a show, what plays at the globe, what plays on the dome, on the dome, radiant butterfly queen, butterfly queen, lmdesigns8, lm designs, dance floor lights up
+ask: The Globe | The live show | Hold an event
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+link: Radiant Butterfly Queen on objkt | https://objkt.com/tokens/KT1SFZFrM55NRBVmJJsD1ZkancL2aSkBxGxM/3
+link: CATTITUDE on objkt | https://objkt.com/tokens/KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH/7
+On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one. It plays for everyone in the house: the picture across the whole dome, the sound through the hall, and the dance floor pulsing to the music. There are two to choose from:
+- **Radiant Butterfly Queen, "Pride" Remix**, by LMDesigns8
+- **Cattitude**, visuals by LoveFromGaia, song by The Purrancers
++++
+Stand by Frank and press P to start the lit one, or O for the other. If a talk or an event is on, the shows wait until it is over.
+
+## Hold an event
+keys: hold an event, host an event, host my event, my own event, hold my event, event at the globe, event in the globe, use the globe, rent the globe, book the globe, venue for my event, venue, panel, hold a panel, give a talk, perform at the globe, play a concert at the globe, how many people fit, how many people can the globe hold, capacity
+ask: The Globe | Work with Yoeshi | Where to follow
+only: site
+link: What a host can do | https://yoeshi.art/the-globe/
+link: @YinYangYoeshi on X | https://x.com/YinYangYoeshi
+The Globe is made for people to gather around art and music, and a host has the run of the house: who is on the stage, a panel or a talk set up while you watch, live singing and playing that everyone hears, and a helper by name. To keep the room kind, a host can quiet somebody, ask them to leave, or turn off the chat.
+
+Forty people share one hall, and twelve share one Lounge. The art on the walls and the dome is chosen for each event.
+
+If you have an event in mind, write to Yoeshi, on X as @YinYangYoeshi. The yes is his to give, and I do not take bookings.
 
 ## Prancelot
 keys: prancelot, pepper yarnmore, pepper, knight on a pony, sword knight 3d, pony, horse, knight, castle, meadow, first 3d piece, first prancer 3d piece
@@ -725,7 +781,7 @@ Prancer 3D is Chapter 07 of the Purranchise: the Prancers grown into living 3D c
 
 Play with it: tap your cat for its signature move, hold to pet it (it purrs and kneads), double tap to prance, and if it has laser eyes, tap where you want them to fire. Drag to look round it, and use the slider along the bottom to come closer.
 
-Your Prancer 3D can walk into The Purrancers' show with you, as yourself for the night.
+Your Prancer 3D can walk into The Purrancers' show with you, as yourself for the night. Minting is paused for now, since 2 December 2026, with five cats minted.
 +++
 A few are rare. About one cat in fifty is a legendary: the Night Guardian, the Astronaut, the Adventurer or the Sphinx. About one in fifty is a Mythic, in full gear: the Star Monk, the Gladiator, the CIB Agent or the Sword Knight. About one cat in six plays an instrument: a ruby acoustic, a nylon guitar, a ukulele, a violin or an alto sax.
 
@@ -985,9 +1041,25 @@ The chat works with a keyboard alone: Enter or the slash key opens it, Tab moves
 
 Sound never plays until you tap, so nothing will surprise you.
 
+## Work with Yoeshi
+keys: work together, working together, work with yoeshi, work with him, can i work with you, hire, hire yoeshi, commission, commissions, commission a song, custom song, write me a song, song for my, write a song for, build me a website, make me a website, make my website, virtual space for, services, what does yoeshi offer, freelance, does he take commissions, pet portrait, pet portraits, portrait of my pet, portrait of my dog, portrait of my cat, my pet in 3d, custom website, venue for my event, a venue for, made for you
+ask: Hold an event | Collaborations | Who is Yoeshi?
+only: site
+link: Work together | https://yoeshi.art/artist/#work
+link: @YinYangYoeshi on X | https://x.com/YinYangYoeshi
+Yoeshi makes four things for other people:
+- **Custom songs**: a song of your own, written around your story, for someone you love, a celebration, a brand or a world of yours.
+- **A venue for your event**: a place your guests walk into from a browser, built for your night: a listening party, a show, an opening or a meetup.
+- **Pet portraits**: your own pet, cat or otherwise, made into a 3D avatar in the Prancer style, yours to take home as a GLB file (a 3D file).
+- **Websites**: a website that feels like a place, designed and built with you, to show your work the way you would show it in person.
+
+The price is on request. Say hello to Yoeshi on X, @YinYangYoeshi.
++++
+In his words: "Everything I make starts with a story worth telling. If you have one, I would love to help you tell it." No crypto knowledge needed.
+
 ## Collaborations
-keys: collaborate, collab with yoeshi, collab, work with yoeshi, partnership, commission, hire, team up, collab with yoeshi labs, can i work with you
-ask: Who is scuni? | Build because it should exist | Where to follow
+keys: collaborate, collab with yoeshi, collab, partnership, team up, collab with yoeshi labs, make art together
+ask: Work with Yoeshi | Who is scuni? | Where to follow
 link: @YinYangYoeshi on X | https://x.com/YinYangYoeshi
 link: linktr.ee/Yoeshi | https://linktr.ee/Yoeshi
 Yoeshi Labs collaborations grow from a creative itch shared between artists, the way Wild Ride grew between Yoeshi and scuni. The best way to start a conversation is to reach out to Yoeshi directly, on X as @YinYangYoeshi or through linktr.ee/Yoeshi. I cannot pass messages along myself, since I live offline in this garden.
@@ -1014,6 +1086,11 @@ ask: The Prancer Purranchise | Trancers | Who is Yoeshi?
 - **10 November 2026**: Prancer 3D, Chapter 07, launches on Aleatory.
 - **12 November 2026**: yoeshi.art becomes the front door, and the Lounge opens in its basement.
 - **17 November 2026**: Prancer Park, Chapter 08, a one of one made for #200tez.
+- **19 November 2026**: CATTITUDE, The Purrancers' third concert film, the first made with a guest, LoveFromGaia.
+- **24 November 2026**: Prancers Do America, for Teia's #PostAmericana.
+- **27 November 2026**: Prancerland, for Teia Teatime.
+- **1 December 2026**: Virtual Colosseum, a one of one on Teia.
+- **21 December 2026**: yoeshi.art opens in its new form, with the Globe on its front page.
 
 
 ## What is a Prancer
@@ -1084,11 +1161,12 @@ There is no app and nothing to install. Everything here is a website, so it runs
 In the rooms a phone gives you a stick to walk with, and you drag to look and tap to use things. On an older device the rooms draw themselves lighter so they keep moving.
 
 ## Asking for a song
-keys: play a song, play something, play me something, can you play, put on a song, request a song, can i request a song, song request, something upbeat, something calm, something to dance to, play music, music please, surprise me with a song, where can i listen, listen to more, hear more
+keys: play a song, play something, play me something, can you play, put on a song, request a song, can i request a song, song request, something upbeat, something calm, something to dance to, play music, music please, surprise me with a song, where can i listen, listen to more, hear more, his songs, where are his songs, yoeshis songs, where are the songs, the music page
 ask: The Lounge | Right Now, Right Here | Yoeshi Labs music
 only: site
+link: Yoeshi's songs | https://yoeshi.art/music/
 link: Walk into the Lounge | https://yoeshi.art/lounge/
-I play songs at my bar in the Lounge. Ask me there for a song by name, for something calm, for something to dance to, or for a surprise, and it plays through the whole room.
+Yoeshi's songs play free on the music page of yoeshi.art, no wallet needed, and I play them at my bar in the Lounge. Ask me there for a song by name, for something calm, for something to dance to, or for a surprise, and it plays through the whole room.
 
 Every song on the shelf is one of Yoeshi's own. If you are at the bar now, tell me the name of a song.
 
@@ -1133,16 +1211,19 @@ ask: How Yoeshi makes art | Yoeshi Labs | Is Yoeshi Labs anti-AI
 only: site
 It is made in code. The rooms, the cats and the shows are drawn live in your browser with three.js, an open library for 3D on the web, so there is nothing to download and every visit is the real thing, never a video.
 
-Yoeshi puts it this way on the front door: "When the artist becomes the developer, anything is pawsible." The Purrancers' Decentralize film went one step further: made in three.js, then made again in Blender for the cinema cut.
+Yoeshi puts it this way: "When the artist becomes the developer, anything is pawsible." The Purrancers' Decentralize film went one step further: made in three.js, then made again in Blender for the cinema cut.
 
 ## Support the work
-keys: how can i support, support yoeshi, support the work, support this, donate, donation, tip jar, leave a tip, how can i help, give back, patron
+keys: how can i support, support yoeshi, support the work, support this, donate, donation, tip jar, the tip jar, leave a tip, a tip, tip yoeshi, tips, how can i help, give back, patron
 ask: Where to follow | How do I mint? | Yoeshi's collections
 only: site
+link: The tip jar | https://yoeshi.art/music/#tips
 link: Yoeshi on objkt | https://objkt.com/@yoeshilabs
-The best way to support the work is to collect it. Yoeshi's art and music live on his objkt profile, and every piece collected helps him keep building.
+Listening is free, and there are three ways to give something back: collect a piece on Yoeshi's objkt profile, leave a tip in the jar on the music page, or share what you love with a friend. The jar stands after the songs and takes tez, to yoeshilabs.tez. In his words: "Tips are welcome, never expected."
 
-Sharing helps too: show a friend a room or a song, and tag Yoeshi when you post.
+Every piece collected helps him keep building. When you share, tag Yoeshi.
++++
+Tips on Tezos are public, for anyone to see. A tip is a gift, sent from your own wallet: I never ask for one, and I never handle money. Copy the address from the page itself, never from a message.
 
 # Codex
 
@@ -1151,14 +1232,16 @@ keys: where can i go, directory, show me around, tour, give me a tour, branches,
 ask: What is new? | The Lounge | The Prancer Purranchise
 only: site
 link: yoeshi.art | https://yoeshi.art/
+link: The Globe | https://yoeshi.art/globe/
 link: The Lounge | https://yoeshi.art/lounge/
 link: The Prancer Purranchise | https://yoeshi.art/prancers-site/
 link: The Purrancers live | https://teztowers.com/
 link: heART Tarot | https://aleatory.art/generator/KT1Jqm8pRaxs61nyK8TMdURpNNNa2hsd9wnH
 link: Yoeshi on objkt | https://objkt.com/@yoeshilabs
 Welcome to the lobby. Here is what is open right now:
-- **yoeshi.art**: Yoeshi's artist site, A Musical World Of Cats. A tall Prancer Pad with a floor each for the artist, the music, the world, collecting and the lab.
-- **The Lounge**: a room you can walk into in the basement of yoeshi.art: the Jukebox with Yoeshi's songs, a dance floor under a dome, booths, and a bar. Open to everyone.
+- **yoeshi.art**: Yoeshi's own site. A lit dome on dark water, with a place round it each for the artist, the music, the Globe, the Lounge, the shows, the chapters and working together.
+- **The Globe**: an event center you can walk into from your browser: a stage under a dome, a lobby, and a Lounge of its own downstairs. Open to everyone.
+- **The Lounge**: a room you can walk into at yoeshi.art: the Jukebox with Yoeshi's songs, a dance floor under a dome, booths, and a bar. Open to everyone.
 - **The Prancer Purranchise**: eight chapters of living cats on Tezos, with the Lab and Desk Prancers.
 - **The Purrancers**: the house band, live in the Sphere at TezTowers, in the original show and in 3D.
 - **Make it 3D**: your Prancer as a 3D file (a GLB), rigged and with its moves, for 3D apps, games and AR: the same cat as your mint.
@@ -1172,16 +1255,16 @@ keys: yoeshi.art, yoeshi art, yoeshiart, yoeshis website, yoeshis site, his webs
 ask: Where can I go? | The Lounge | Yoeshi's collections
 only: site
 link: yoeshi.art | https://yoeshi.art/
-yoeshi.art is Yoeshi's own home on the web, on its own domain, and the front door of Yoeshi Labs. Across the top it reads "A Musical World Of Cats", and under it: "When the artist becomes the developer, anything is pawsible."
+yoeshi.art is Yoeshi's own home on the web, on its own domain, and the front door of Yoeshi Labs. Under his name it reads: "Singer songwriter. I build worlds for my songs with code."
 
-It is built like a tall Prancer Pad. You come in over the roof and ride down a floor at a time: the artist, the music, the world, collecting, the lab, and the lobby, where my desk is. The Lounge is the basement.
+It opens on a lit dome standing on dark water. Scroll, and the places come round it one at a time: the artist, the music, the Globe, the Lounge, the shows, the chapters and working together. I am there too. **All places** at the top shows them all at once. The tall building with its floors has made way for it.
 
 ## The Lounge
 keys: lounge, the lounge, jukebox lounge, your bar, the bar, bartender, dance floor, the jukebox, basement, the basement, a room to walk into, walk into the lounge, is the lounge open, who can enter the lounge, can anyone enter the lounge
 ask: The holders list | Yoeshi Labs music | Where can I go?
 only: site
 link: Walk into the Lounge | https://yoeshi.art/lounge/
-The Lounge is a room you can walk into in the basement of yoeshi.art: the Jukebox with Yoeshi's songs, a dance floor under a dome, booths, and a bar, where I pour and take requests.
+The Lounge is a room you can walk into at yoeshi.art: the Jukebox with Yoeshi's songs, a dance floor under a dome, booths, and a bar, where I pour and take requests.
 
 It is open to everyone. No wallet, no ticket.
 +++
@@ -1204,7 +1287,7 @@ To join the holders list, collect any one of these:
 
 Holding one of each of the eleven songs in **Music Is HeART** counts too.
 +++
-Then sync your wallet at the top right of yoeshi.art. It is one free sign-in message, never a transaction, and it never moves anything in your wallet. In the Lounge, holders hang their own art, have me curate it, and tune the screens.
+Then sync your wallet on the Collect page of yoeshi.art. It is one free sign-in message, never a transaction, and it never moves anything in your wallet. In the Lounge, holders hang their own art, have me curate it, and tune the screens.
 
 ## Make it 3D
 keys: make it 3d, make 3d, make it 3 d, glb, 3d file, 3d model, usdz, augmented reality, download my cat, export my cat, my cat in 3d, 3d version of my cat
@@ -1219,7 +1302,7 @@ You need a cat of your own for it, since it makes the file from your mint. Nothi
 keys: wallet sync, sync wallet, sync my wallet, syncing, unsync, sign in message, sign-in message, one time sign, sync button
 ask: The holders list | Is connecting my wallet safe? | The Lounge
 only: site
-link: yoeshi.art | https://yoeshi.art/
+link: yoeshi.art | https://yoeshi.art/collect/#sync
 Wallet sync is how yoeshi.art remembers you: one free sign-in message, once. The site then remembers your wallet in your own browser, in every lab and feature, until you unsync. It is never a transaction, and nothing moves.
 
 Nothing about you is kept anywhere but your own browser. Unsync, and it is forgotten.
@@ -1229,17 +1312,17 @@ keys: what is new, whats new, what's new, news, the news, latest, the latest, re
 ask: The Lounge | Prancer 3D | Where can I go?
 only: site
 Here is the latest, newest first:
+- **21 December 2026**: yoeshi.art opens in its new form: a lit dome on dark water with every place round it, the songs to play from the first page, a page for collecting, and the Globe linked from the front for the first time, an event center anyone can walk into from a browser.
 - **2 December 2026**: Prancer 3D's minting is paused by Yoeshi with five cats minted (tokens 0 to 4, all on 11 November 2026); the five stay Prancer 3D cats and access passes.
 - **1 December 2026**: "Virtual Colosseum" is minted on Teia, a 1/1: the custom virtual Colosseum that Prancers Do America was filmed inside, as the actual GLB file in its original form (the band at center field, the flying cars on the raceway, the jousting, fighting and the crowd, all moving on a 27 second loop); tagged postamericana; its description says it will be a main place of interest in the upcoming Prancer Partyverse game and that its holder receives lifetime access to the game's premium features, which will evolve along with the game.
-- **27 November 2026**: "Prancerland" is minted on Teia, Yoeshi's entry in Teia Teatime (#teiateatime26, an Alice in Wonderland call): an interactive piece, his spin on the Cheshire Cat, a Prancer on a branch at dusk who slips out of sight for a sip of tea and returns with a warm glow, watching you as you move (tap the cat, tap the cup); shown on the Teia Teatime gallery; holders of an edition may ask him for a GLB version for their own metaverse builds (his promise in the description; he checks holdings and sends it himself).
 
-My scroll was last brought up to date on 2 December 2026.
+My scroll was last brought up to date on 22 December 2026.
 +++
 Before that:
+- **27 November 2026**: "Prancerland" is minted on Teia, Yoeshi's entry in Teia Teatime (#teiateatime26, an Alice in Wonderland call): an interactive piece, his spin on the Cheshire Cat, a Prancer on a branch at dusk who slips out of sight for a sip of tea and returns with a warm glow, watching you as you move (tap the cat, tap the cup); shown on the Teia Teatime gallery; holders of an edition may ask him for a GLB version for their own metaverse builds (his promise in the description; he checks holdings and sends it himself).
 - **24 November 2026**: "Prancers Do America" is minted on Teia, Yoeshi's entry in Teia's #PostAmericana call (the Circus Maximus theme): a Prancer Pads living room with the race on the television, then through the screen into a Colosseum of flying cars, Prancelot the Knight at the joust, electric unicycles and The Purrancers rocking through it all on center stage; the song is Ups and Downs, one of his originals; its description names yoeshi.art/colosseum.
 - **19 November 2026**: The Purrancers' third concert film, "CATTITUDE", is minted in Prancers On Objkt (25 editions, 25 tez): the first collaborative concert experience, Yoeshi's song "Cattitude" with LoveFromGaia's projection across the Sphere's dome and a jungle growing up behind the stage; an access pass to the 3D show in the Sphere and to premium yoeshi.art features.
 - **17 November 2026**: Prancer Park is minted in Prancers On Objkt (Chapter 08), a 1/1 made for #200tez: The Purrancers playing The Pawvilion, the new outdoor venue, with the rest of the world so far behind them; the composition became the first design for the world's game map, and the token is an access pass to future token-gated experiences by Yoeshi Labs and The Purrancers.
-- **12 November 2026**: yoeshi.art becomes the front door: Yoeshi's artist site, A Musical World Of Cats, with the Lounge in its basement, a room to walk into, open to all.
 
 ## Prices and editions
 keys: prices, price, cost, how much, how much do they cost, editions, how many, supply, edition size, sold out, minted, remaining
@@ -1299,12 +1382,12 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - do i have to pay | is it free | is this free | need an account | need to sign up | need to register | need a pass | need an access pass | need a wallet | need a ticket | is there a cover | does this cost | does it cost | how much is it to get in => Nothing to pay, nothing to sign up for, and no access pass needed to walk in. All you need is a browser.
 - cannot hear | no sound | there is no sound | why is it silent | why is it so quiet | is my sound broken => It may be that nothing is on just now: between events the house is quiet. If you expected a voice, check that this tab and your computer are not muted, then step closer. People here sound nearer as you walk up to them.
 - screen is black | screen is blank | everything is black | nothing is loading | it is not loading | will not load | it is stuck loading | it froze | it is frozen => Give it a minute: it is a big place, and it opens in steps. If it stays that way, reload the page. If you are on a phone, a computer will have an easier time of it.
-- it is slow | really slow | so slow | it is laggy | so laggy | it lags | it is choppy | my computer is loud => It is a big place to draw. Closing your other tabs helps. If you are on a phone, a computer will have an easier time of it.
+- it is slow | really slow | so slow | it is laggy | so laggy | it lags | it is choppy | my computer is loud => It is a big place to draw. Open **Chat \xB7 React \xB7 Talk**, find **Picture** and press **Low**: the house stays, with lighter light. Closing your other tabs helps too. If you are on a phone, a computer will have an easier time of it.
 - cannot move | cannot walk | cannot i move | cannot i walk | i am stuck | how do i move | how do i walk => Click the view once, then walk with W, A, S and D or the arrow keys. If you were typing, Esc closes the chat first. If you are sitting, a step stands you up. On a phone, the stick walks you.
 - can i smoke | smoke in here | something to eat | get some food | serve food | have food | i am hungry | have snacks | any food | are there snacks => Nothing to light and nothing to eat: this is a room made of light already. The stools are real enough to sit on, though.
 - bathroom | bathrooms | restroom | restrooms | toilet | toilets | the loo => There are none to find here: this is a room made of light. Take a break whenever you like and come back.
 - round window | window above | window in the ceiling | hole in the ceiling | hole in the floor | glass floor | what is that above | thing above | thing on the ceiling | thing in the ceiling | fish above | fish tank | glass eye => That is the glass eye, the round window in the hall's dance floor. From the Lounge you look up through it, from the hall you look down, and there are fish in between.
-- play my guitar | my guitar | play an instrument | play my own music | play my music | sing here | can i sing | open mic | bring my instrument => Your microphone reaches the people near you, so you can play for whoever is around: open **Chat \xB7 React \xB7 Talk** and press Talk. It is tuned for speech, so a guitar may sound thin through it.
+- play my guitar | play guitar here | play an instrument | play the guitar | my guitar | play an instrument | play my own music | play my music | sing here | can i sing | open mic | bring my instrument => Your microphone reaches the people near you, so you can play for whoever is around: open **Chat \xB7 React \xB7 Talk** and press Talk. It is tuned for speech, so a guitar may sound thin through it.
 - can people hear me | can anyone hear me | can you hear me | can they hear me | am i muted | is my mic on | is my microphone on => Only when your microphone is on, and it is off when you arrive. Press Talk in **Chat \xB7 React \xB7 Talk**, or M on a keyboard. The line at the bottom left says whether you are heard. I read what you type to me here and hear nothing.
 - do you recommend | what should i do | what should i see | what is there to do | anything to do | what can i do in this place | what can i do here | what can you do here | i am bored | this is boring => Stand on the glass eye in the hall and look down, then come to the Lounge and look up. Walk the hallway right round the lobby. Then step out of the street door, walk back across the plaza and watch the light flow over the outside.
 - what is upstairs | what is up there | what else is here | what is down here | what rooms are there | is there more to see => From the bottom up: the Lounge, then the lobby with its front desk and the hallway round it, then the hall with the stage, the rows and the dance floor, and the concourse at the top behind the last row. Outside is the plaza.
@@ -1335,8 +1418,46 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - the host is missing | host is missing | hosts are missing | nobody at the desk | no one at the desk | nobody at the bar | nobody at the booth | no one at the booth | nobody in the booth | booth is empty | desk is empty | nobody backstage | no one backstage => We come in a few seconds after the doors open, so give us a moment. On a phone, Frank and Frank Jr stay home, and their places are empty.
 - how long does it take | how long to load | how long does this take | still loading | taking forever | takes forever | loads slowly => Not long on a computer, and the first time is the longest. On a phone, give it a minute.
 - what is genuary | is this genuary | is it genuary | what does genuary mean | about genuary | explain genuary => Genuary is a month of art made with code: a prompt for each day of January, open to anyone. Ask me what is on and I will read you the Globe's part in it.
+- start a show | what can i watch | what can we watch | something to watch | start the show | put on a show | play a show | see a show | watch a show | show on the dome | shows can i | what shows | which shows | butterfly queen | lmdesigns8 | cattitude => On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one for everyone here: **P** starts the lit one, **O** picks the other. There is Radiant Butterfly Queen by LMDesigns8, and Cattitude with visuals by LoveFromGaia. The picture fills the dome and the dance floor pulses along.
+- the balcony | balconies | the booths upstairs | velvet booth | round booth | vip => The balconies are off the concourse at the top of the house, past the stair heads, with round velvet booths on each side. When the gates stand open, anyone may sit.
+- dance floor light | floor lit up | floor is lit | the floor is moving | floor light up | floor lights up | floor is glowing | lights in the floor | the floor pulse => The dance floor is a light of its own. While a show plays on the dome, it pulses out from the stage with the music, for everyone here at once.
+- why is it snowing | the snow | christmas lights | christmas tree | holiday lights | snowflakes => The house dresses for the season: white lights over the dome, snow on the plaza. It all comes down again when the season has passed.
+- picture quality | graphics quality | better graphics | sharper picture | lower quality | graphics settings | picture setting => Open **Chat \xB7 React \xB7 Talk** and find **Picture**. Auto chooses for you; Low is the lightest, and High is the full house.
+- guest book | guestbook | sign the book => The guest book is at the front desk in the lobby. Ask the concierge there, and you will hear whether it is open.
+- who is hosting | who is the host | is there a host | who runs this => At an event, the host runs the room, and their name says so. Between events nobody does: the doors are open and the house is yours to walk.
 
 # Meanings
+- portrait of my | my dog into | my cat into | my pet into | my pet as a | avatar of my pet | avatar of my dog => @Work with Yoeshi
+- venue for my | build a venue | build me a venue | make a venue | a place for my party | a place for my guests => @Work with Yoeshi
+- price for a website | price of a website | website cost | cost of a website | how much is a website | how much for a website | song cost | cost of a song | price for a song | price of a song | how much for a song | how much is a custom song | how much is a pet portrait | pet portrait cost | rough price | ballpark | his rates | his fee | your rates | a quote for => @Work with Yoeshi
+- prancerland the whole | is prancerland the world | is prancerland a place => @Prancerland
+- kids come | for kids | for children | my children | how old do i have to be | age limit | is it 18 | adults only => @The Globe
+- the tezzard | frank jr | sound booth => @The Globe
+- speak on stage | on the stage at the globe | show my art at the globe | my art in the globe | exhibit at the globe | book the stage => @Hold an event
+- who is lovefromgaia | what is lovefromgaia | about lovefromgaia => @A show at the Globe
+- change my avatar at the globe | avatar at the globe | figure at the globe | my name at the globe => @Getting around the Globe
+- yoeshi make for me | make something for me | made a website for | pay in dollars | pay him in dollars => @Work with Yoeshi
+- next mint | next drop | chapter 9 | chapter nine | chapter 09 | a new prancer chapter | another prancer chapter => @What is next
+- make in december | make in november | made in december | made in november | made this month | made last month => @What is new
+- where are his songs | where are yoeshis songs | listen without a wallet | hear his songs | where is the music => @Asking for a song
+- what happened this week | what happened lately | what happened recently | what did yoeshi do this week => @What is new
+- anything on tonight | what is on tonight | anything on today | events tonight | something on tonight => @The Globe
+- how big is the globe | how many can the globe | play my own music at the globe | play music at the globe | my own music at the globe => @Hold an event
+- sit down in the globe | my name in the globe | avatar in the globe | figure in the globe | robot in the globe | keys in the globe | how do i move in the globe => @Getting around the Globe
+- yoeshi performing | will yoeshi perform | yoeshi play live | yoeshi playing live | next concert => @What is next
+- get in touch | reach yoeshi | contact yoeshi | message yoeshi | write to yoeshi | email list | mailing list | newsletter => @Where to follow
+- he charge | his prices for | how much does he charge | book him | book yoeshi => @Work with Yoeshi
+- paypal | venmo | cash app | send him money | send a tip | give him a tip => @Support the work
+- editions of prancerland | how many prancerland | glb of prancerland => @Prancerland
+- prancer 3d still | still mint prancer 3d | prancer 3d minting | why is prancer 3d paused | can i still mint a 3d => @Prancer 3D
+- the elevator | the floors | the lift | the old website | the old site | where did the building go | tall building => @yoeshi.art
+- how do i see the shows | where are the shows | see the band | watch the band => @The live show
+- how do i start a show | start a show at | watch a show at the globe | see a show at the globe | show at the globe | shows at the globe | show in the globe => @A show at the Globe
+- host an event | hold an event | host my event | talk at the globe | event at the globe | party at the globe | concert at the globe | perform at the globe | venue for => @Hold an event
+- teia teatime | cheshire cat => @Prancerland
+- write me a song | write a song for me | write us a song | song for my wedding | custom song | what does yoeshi charge | how much does yoeshi charge | his rates | hire him | hire yoeshi => @Work with Yoeshi
+- the new website | a new website | new site | the new yoeshi.art | website redesign => @yoeshi.art
+- wallet for the globe | wallet to enter the globe | globe work on my phone | globe on a phone | globe on my iphone | pay to enter the globe | is the globe free => @The Globe
 - what is this place | what is this site | what is all this | what is this website | where do i start | first time here | new here | where am i | im lost here | what is this place even | whats this place => @Where can I go
 - what are you | who are you | what are you exactly => @Who is Maestro
 - are you on objkt | are you minted | were you minted | are you an nft | is maestro on objkt | is maestro minted | is there a maestro nft | maestro nft | can i collect you | can i mint you => @One of one
