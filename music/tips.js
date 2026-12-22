@@ -1,0 +1,6 @@
+/* the tip jar: copies exactly the address that is shown, and opens the QR code in place on a small screen. It sends nothing anywhere */
+  { const addr = document.getElementById("tipaddr"), copy = document.getElementById("tipcopy"), show = document.getElementById("tipshow"), code = document.getElementById("tipqr"); let t = 0;
+    const say = (s) => { copy.textContent = s; clearTimeout(t); t = setTimeout(() => { copy.textContent = "Copy address"; }, 2600); };
+    copy.setAttribute("aria-live", "polite"); copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(addr.textContent); say("Copied"); } catch (e) { const r = document.createRange(); r.selectNodeContents(addr); const s = getSelection(); s.removeAllRanges(); s.addRange(r); say("Selected, now copy"); } });
+    const open = document.getElementById("tipopen"), panel = document.getElementById("tippanel"); if (open) { const set = (on) => { panel.hidden = !on; open.setAttribute("aria-expanded", String(on)); }; set(false); open.addEventListener("click", () => set(panel.hidden)); }   // (with no script the address simply stands there)
+    show.addEventListener("click", () => { const on = code.classList.toggle("shown"); show.setAttribute("aria-expanded", String(on)); show.textContent = on ? "Hide code" : "QR code"; }); }

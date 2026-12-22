@@ -1,0 +1,1 @@
+const all=[...document.querySelectorAll("video")];for(const e of all)e.addEventListener("play",()=>{e.classList.add("on");for(const o of all)o!==e&&o.pause()});const near=new IntersectionObserver(e=>{for(const o of e)o.isIntersecting&&(o.target.poster=o.target.dataset.poster,near.unobserve(o.target))},{rootMargin:"80% 0px"});for(const e of all)near.observe(e);
