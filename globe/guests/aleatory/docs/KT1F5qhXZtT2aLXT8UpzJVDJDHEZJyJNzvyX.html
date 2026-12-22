@@ -1,0 +1,443 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"op7hLfimDhqryuFwEVHWbcvmKzkhMoHMFKWXGNnt4PGoaCzYNqi","params":{},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+  <meta charset="utf-8">
+  <title>Confusion Line</title>
+  <style>html,body{margin:0;height:100%;background:#efe8da;overflow:hidden}canvas{display:block;margin:auto}</style>
+</head>
+<body>
+<script>
+(function () {
+    // alea:harness:start
+    if (!window.$alea) {
+      var query = new URLSearchParams(location.search);
+      var q = query.get("seed");
+      var seed = q || Array.from(crypto.getRandomValues(new Uint8Array(32)))
+        .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      // xmur3, the same construction the isolate and the renderer use, so a
+      // seed pinned here draws what it will draw on chain. Never parseInt: a
+      // real seed is a base58 operation hash, base 16 of it is NaN, and NaN
+      // coerced by an unsigned shift is 0, which is a stream of nothing.
+      // alea:harness-core:start
+      function xmur3(str) {
+        var h = 1779033703 ^ str.length;
+        for (var i = 0; i < str.length; i++) {
+          h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+          h = (h << 13) | (h >>> 19);
+        }
+        return function () {
+          h = Math.imul(h ^ (h >>> 16), 2246822507);
+          h = Math.imul(h ^ (h >>> 13), 3266489909);
+          h ^= h >>> 16;
+          return h >>> 0;
+        };
+      }
+      function sfc32(a, b, c, d) {
+        return function () {
+          a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+          var t = (a + b) | 0;
+          a = b ^ (b >>> 9);
+          b = (c + (c << 3)) | 0;
+          c = (c << 21) | (c >>> 11);
+          d = (d + 1) | 0;
+          t = (t + d) | 0;
+          c = (c + t) | 0;
+          return (t >>> 0) / 4294967296;
+        };
+      }
+      // alea:harness-core:end
+      var s = xmur3(seed);
+      var rand = sfc32(s(), s(), s(), s());
+
+      // The same substitutions a conforming renderer makes, so what you draw
+      // here is what a collector gets. Without them a piece calling
+      // Math.random looks random locally and renders deterministically, and
+      // one reading the clock draws differently on a different day. Both would
+      // be found after publishing, which is the wrong time. Matches
+      // isolate/index.html.
+      Math.random = rand;
+      // The clock is left alone, because this is the view a collector gets and
+      // a viewer lets it run. An animated piece needs it to know how far
+      // through it is. What a renderer freezes instead is the capture, so the
+      // still it publishes is the same every time.
+      //
+      // The composition still has to be reproducible. If it reads the date to
+      // decide what to draw rather than how to move, that is a piece which
+      // renders differently on a different day, and the studio's determinism
+      // check is what catches it before publishing.
+      window.$alea = {
+        seed: seed, hash: seed, params: {}, rand: rand, random: rand,
+        randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+        randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+        pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+        chance: function (p) { return rand() < p; },
+        // Declared parameters. In the lab and on chain these come from the
+        // generator's declaration; here they come from the URL, so the local
+        // loop can exercise the same ranges a collector will get.
+        param: function (n, f) {
+          var v = query.get("p." + n);
+          if (v === null) return f;
+          if (v === "true") return true;
+          if (v === "false") return false;
+          return v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+        },
+        features: function (o) { console.log("features", o); return o; },
+        ready: function () { console.log("ready, captured here"); }
+      };
+      window.$alea.paramsSchema = [];
+
+      // A ALEA_MAIN piece is driven by the harness, not by itself, so opened
+      // directly, with no harness present, nothing would ever call it. The dev
+      // harness drives the lifecycle in the same order the real one does, after
+      // layout, so a custom-runtime piece behaves the same in both places.
+      var booted = false;
+      var devBoot = function () {
+        if (booted) return;
+        booted = true;
+        var main = window.ALEA_MAIN;
+        if (!main) return;
+        try {
+          if (typeof main.boot === "function") main.boot(window.$alea);
+          if (typeof main.render === "function") main.render(window.$alea);
+        } catch (err) {
+          console.error("[alea] lifecycle threw:", err);
+          return;
+        }
+        if (typeof main.resize === "function") {
+          window.addEventListener("resize", function () {
+            main.resize(window.innerWidth, window.innerHeight);
+          });
+        }
+      };
+      var devBootWhenLaidOut = function () {
+        // Never wait on requestAnimationFrame alone, it is throttled to nothing in
+        // a background tab, and a piece that only boots when watched is not a piece.
+        requestAnimationFrame(devBoot);
+        setTimeout(devBoot, 250);
+      };
+      if (document.readyState === "complete") devBootWhenLaidOut();
+      else window.addEventListener("load", devBootWhenLaidOut);
+    }
+    // alea:harness:end
+
+  window.$alea.paramsSchema = [];
+})();
+</script>
+<script>!function(){function n(n,a){function r(r){return r.map(function(r){return[r[0]+n,r[1]+a]})}return{crown:r([[156,572],[160,558],[172,549],[200,543],[232,539],[262,536],[290,539],[308,553]]),jaw:r([[226,618],[200,610],[176,603],[161,595],[152,584]]),ear:[288+n,543+a,12],eye:[226+n,555+a,6],nose:[169+n,560+a,8],shut:r([[216,556],[226,560],[236,556]]),at:r}}var a,r={Standing:(a=n(20,-170),{body:a.crown.concat([[334,408],[350,450],[368,520],[388,600],[410,680],[428,760],[440,840],[446,900],[458,935],[486,960],[536,978],[600,990],[660,998],[730,1003],[650,1006],[550,1006],[450,1006],[380,1006],[310,1004],[282,990],[262,960],[248,900],[240,830],[236,760],[236,690],[238,620],[240,560],[240,500],[242,462],[244,448]],a.jaw),far:[[[262,1006],[256,992],[272,980],[298,982],[308,998],[300,1007]]],near:[[[244,556],[262,560],[258,598],[244,636],[222,662],[200,666],[192,648],[210,620],[226,588]],[[318,1007],[312,994],[330,980],[372,976],[404,986],[410,1002],[380,1008]]],pale:[[190,416],[222,423],[244,440],[256,480],[262,540],[266,620],[268,700],[270,780],[268,840],[200,800],[180,500],[182,418]],head:a,open:!0}),Sitting:function(){var a=n(0,0);return{body:a.crown.concat([[314,578],[326,618],[344,668],[368,724],[396,780],[428,830],[466,868],[504,898],[532,930],[550,962],[574,962],[640,960],[720,968],[790,978],[832,990],[790,998],[700,1e3],[600,1002],[520,1004],[420,1004],[330,1002],[276,976],[242,920],[224,850],[218,790],[222,730],[228,680],[230,640],[224,618]],a.jaw),far:[[[228,830],[262,836],[266,900],[260,952],[258,986],[252,1002],[214,1005],[206,996],[222,984],[226,946],[224,890]]],near:[[[250,790],[304,800],[312,860],[304,920],[298,960],[302,988],[294,1004],[248,1006],[232,998],[250,986],[258,952],[256,900],[246,850]],[[394,1006],[390,995],[404,985],[440,978],[480,970],[520,966],[544,980],[538,1e3],[500,1007]]],pale:[[170,586],[202,593],[224,610],[240,644],[252,694],[260,750],[264,810],[262,860],[200,820],[160,640],[162,588]],head:a,open:!0}}(),Lying:function(){var a=n(0,390);return{body:a.crown.slice(0,-1).concat([[318,930],[366,912],[430,900],[500,894],[570,898],[630,914],[672,940],[694,970],[708,994],[770,1e3],[846,1004],[770,1008],[690,1008],[600,1008],[500,1008],[400,1008],[300,1006],[232,1e3]],a.jaw),far:[],near:[[[150,1008],[158,996],[196,990],[236,994],[248,1006],[200,1011]],[[596,1009],[602,996],[638,990],[678,996],[684,1009]]],pale:a.at([[170,586],[200,594],[222,604],[240,620],[160,620],[160,590]]),head:a,open:!1}}(),Curled:{body:[[214,1004],[212,972],[228,936],[262,906],[312,886],[372,876],[432,878],[490,892],[538,918],[572,952],[588,984],[590,1004]],far:[],near:[[[262,1008],[320,996],[400,990],[480,992],[550,998],[596,1006],[540,1012],[400,1012],[300,1012]],[[146,1006],[148,986],[162,968],[188,956],[218,954],[244,962],[262,980],[266,1006]]],pale:[[150,992],[176,996],[204,1004],[150,1005]],head:{ear:[236,960,8],eye:null,nose:[151,988,6],shut:[[180,975],[190,979],[200,975]]},open:!1},Diving:{body:[[100,968],[112,955],[135,944],[165,936],[200,934],[228,930],[250,934],[290,928],[350,914],[420,906],[490,906],[550,914],[595,926],[630,940],[680,955],[740,966],[800,975],[840,980],[800,984],[740,986],[690,990],[650,996],[610,1008],[560,1018],[490,1024],[420,1022],[350,1014],[300,1004],[262,994],[230,986],[190,982],[150,980],[120,976],[104,972]],far:[[[600,1e3],[640,1012],[690,1020],[694,1010],[650,998]]],near:[[[590,1010],[625,1028],[670,1040],[700,1046],[705,1036],[680,1022],[640,1008]],[[300,1004],[318,1024],[345,1034],[352,1026],[336,1008]]],pale:[[106,972],[150,980],[200,986],[250,996],[236,984],[190,974],[130,966]],head:{ear:[232,930,7],eye:[160,948,5],nose:[102,966,6]},open:!0}},t=window.$alea,e=t.rand,o=Math.PI;function i(n,a){return n+e()*(a-n)}function u(n,a){var r=function(n){var a,r=Object.keys(n),t=0;for(a=0;a<r.length;a++)t+=n[r[a]];var o=e()*t;for(a=0;a<r.length;a++)if((o-=n[r[a]])<0)return r[a];return r[r.length-1]}(a);return Object.prototype.hasOwnProperty.call(a,null)?null:r}var h=u(0,{Standing:1,Sitting:1}),f=u(0,{Protan:1,Deutan:1,Tritan:1}),c={Protan:{L:[.6,.78],push:.42,dir:[.9896,-.1437,-.0029],grounds:{Olive:[118,.1,22],Ochre:[80,.1,16],Sage:[150,.06,25]}},Deutan:{L:[.6,.78],push:.42,dir:[.9221,-.386,.0284],grounds:{Moss:[125,.1,22],Teal:[175,.08,20],Ochre:[85,.1,16]}},Tritan:{L:[.66,.82],push:.38,dir:[.1185,-.2472,.9617],grounds:{Sand:[95,.09,18],Rose:[20,.07,20],Mint:[150,.07,20]}}}[f],l={};Object.keys(c.grounds).forEach(function(n){l[n]=1});var d=u(0,l),s=c.grounds[d],p=u(0,{Ivory:1,Cream:1,Aged:1}),v={Ivory:"#f5f2ea",Cream:"#efe8da",Aged:"#e6d9bb"}[p],g=u(0,{Normal:1,Fake:1}),M=e()<.5,y=1e3,m=function(){var n=document.createElement("canvas");n.width=n.height=y;var a=n.getContext("2d"),t=r[h],e=[t.body].concat(t.far,t.near),i=[],u=[];e.forEach(function(n){n.forEach(function(n){i.push(n[0]),u.push(n[1])})});for(var f=Math.min.apply(null,i),c=Math.max.apply(null,i),l=(f+c)/2,d=(Math.min.apply(null,u)+Math.max.apply(null,u))/2,s=0,p=0;p<i.length;p++)s=Math.max(s,Math.hypot(i[p]-l,u[p]-d));var v=440*.94/s;a.setTransform(v*(M?-1:1),0,0,v,500+(M?1:-1)*v*(f+c)/2,500-v*d),a.beginPath(),e.forEach(function(n){!function(n,a){var r=a.length;n.moveTo((a[r-1][0]+a[0][0])/2,(a[r-1][1]+a[0][1])/2);for(var t=0;t<r;t++){var e=a[(t+1)%r];n.quadraticCurveTo(a[t][0],a[t][1],(a[t][0]+e[0])/2,(a[t][1]+e[1])/2)}n.closePath()}(a,n)});var g=t.head.ear;a.moveTo(g[0]+g[2],g[1]),a.arc(g[0],g[1],g[2],0,2*o),a.fill();var m=t.head.eye;a.globalCompositeOperation="destination-out",a.beginPath(),a.arc(m[0],m[1],15,0,2*o),a.fill();var w=a.getImageData(0,0,y,y).data,b=new Uint8Array(y*y);for(p=0;p<y*y;p++)b[p]=w[4*p+3]>127?1:0;return b}();function w(n,a){var r=0|n,t=0|a;return r>=0&&t>=0&&r<y&&t<y&&1===m[t*y+r]}for(var b=15.6,x=Math.ceil(y/b),P=[],C=[],T=0;T<x*x;T++)P.push([]);function E(n,a,r){for(var t=Math.floor(n/b),e=Math.floor(a/b),o=e-1;o<=e+1;o++)for(var i=t-1;i<=t+1;i++)if(!(i<0||o<0||i>=x||o>=x))for(var u=P[o*x+i],h=0;h<u.length;h++){var f=u[h],c=f.x-n,l=f.y-a,d=f.r+r+1.6;if(c*c+l*l<d*d)return!1}return!0}function L(n,a,r){for(var t=w(n,a)?2:0,e=0;e<12;e++){var i=e*o/6,u=e%2?.9*r:.5*r;w(n+Math.cos(i)*u,a+Math.sin(i)*u)&&t++}return t>7}for(var O=Math.round(34e6/49),S=0;S<O;S++){var j=S/O,k=7-5.32*Math.sqrt(j),D=i(.55*k,k),I=e()*o*2,q=Math.sqrt(e())*(440-D),A=500+Math.cos(I)*q,R=500+Math.sin(I)*q;if(E(A,R,D)){var F={x:A,y:R,r:D,fig:L(A,R,D)};C.push(F),P[Math.floor(R/b)*x+Math.floor(A/b)].push(F)}}var H=c.dir;C.forEach(function(n){n.ground=function(n,a,r){var t=a*Math.cos(r*o/180),e=a*Math.sin(r*o/180),i=Math.pow(n+.3963377774*t+.2158037573*e,3),u=Math.pow(n-.1055613458*t-.0638541728*e,3),h=Math.pow(n-.0894841775*t-1.291485548*e,3);return[4.0767416621*i-3.3077115913*u+.2309699292*h,-1.2684380046*i+2.6097574011*u-.3413193965*h,-.0041960863*i-.7034186147*u+1.707614701*h].map(function(n){return Math.max(0,Math.min(1,n))})}(i(c.L[0],c.L[1]),s[1]*i(.5,1.2),s[0]+i(-s[2],s[2]));var a=n.fig?Math.min(c.push,function(n,a){for(var r=1/0,t=0;t<3;t++)a[t]>0?r=Math.min(r,(1-n[t])/a[t]):a[t]<0&&(r=Math.min(r,-n[t]/a[t]));return r}(n.ground,H))*i(.8,1):0;n.lin=n.ground.map(function(n,r){return n+a*H[r]})});var z="Fake"===g,G=z?{protan:[.152286,1.052583,-.204868,.114503,.786281,.099216,-.003882,-.048116,1.051998],deutan:[.367322,.860646,-.227968,.280085,.672501,.047413,-.01182,.04294,.968881],tritan:[1.255528,-.076749,-.178779,-.078411,.930809,.147602,.004733,.691367,.3039]}[f.toLowerCase()]:null,N=document.createElement("canvas");document.body.appendChild(N);var U=N.getContext("2d");function W(){var n=Math.min(window.innerWidth,window.innerHeight),a=Math.min(window.devicePixelRatio||1,2);N.width=N.height=Math.round(n*a),N.style.width=N.style.height=n+"px",N.style.marginTop=(window.innerHeight-n)/2+"px";var r=n*a/y;U.setTransform(r,0,0,r,0,0),U.fillStyle=v,U.fillRect(0,0,y,y),C.forEach(function(n){var a,r=(a=z?n.ground:n.lin,(G?[0,1,2].map(function(n){return G[3*n]*a[0]+G[3*n+1]*a[1]+G[3*n+2]*a[2]}):a).map(function(n){return n=Math.max(0,Math.min(1,n)),Math.round(255*(n<=.0031308?12.92*n:1.055*Math.pow(n,1/2.4)-.055))}));U.fillStyle="rgb("+r[0]+","+r[1]+","+r[2]+")",U.beginPath(),U.arc(n.x,n.y,n.r,0,2*o),U.fill()})}document.body.style.background=v,W(),window.addEventListener("resize",W),t.features({Pose:h,Test:f,Ground:d,Paper:p,Copy:g}),t.ready()}();</script>
+</body>
+</html>

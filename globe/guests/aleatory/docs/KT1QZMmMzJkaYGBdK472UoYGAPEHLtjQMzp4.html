@@ -1,0 +1,317 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"oor4ofn6AeZWFAnu74DT4zwWu7b7LftY9RZRoc54vYH1VR3GJ82","params":{"base":"Random","pattern":"Random","background":"Random","glasses":"Random","eyes":"Random"},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GM Neko</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#faf8f0}body{display:grid;place-items:center}canvas{display:block;width:min(100vw,100vh);height:min(100vw,100vh);image-rendering:pixelated}</style></head><body><canvas id="art" width="512" height="512" aria-label="Pixel cat peeking from the lower left with GM in the upper right"></canvas><script>window.$alea=window.$alea||{};window.$alea.paramsSchema=[{"id":"base","label":"Cat Base Color","type":"select","options":["Ginger","Cream","Snow","Blue Grey","Chocolate","Black","Random"],"default":"Random"},{"id":"pattern","label":"Fur Pattern","type":"select","options":["Solid","Tabby","Bicolor","Tuxedo","Calico","Spotted","Siamese","White Blaze","Random"],"default":"Random"},{"id":"background","label":"Background Color","type":"select","options":["Paper White","Sky Blue","Grass Green","Coral","Lilac","Random"],"default":"Random"},{"id":"glasses","label":"Glasses Shape","type":"select","options":["None","Rectangle","Round","Cat Eye","Random"],"default":"Random"},{"id":"eyes","label":"Eye Shape","type":"select","options":["Wide Round","Oval","Almond","Sleepy","Happy","Wink","Random"],"default":"Random"}];const schema=window.$alea.paramsSchema;const canvas=document.getElementById('art'),out=canvas.getContext('2d'),small=document.createElement('canvas');small.width=small.height=64;const ctx=small.getContext('2d');const ids=schema.map(item=>item.id);let params={...(window.$alea.params||{})};function readParam(item){const fallback=params[item.id]??item.default;let v=typeof window.$alea.param==='function'?window.$alea.param(item.id,fallback):fallback;if(!item.options.includes(v))v=item.default;if(v==='Random'&&item.id==='glasses'){const n=variation(item.id);return n<.7?'None':item.options[Math.min(3,1+Math.floor((n-.7)/.1))]}return v==='Random'?item.options[Math.floor(variation(item.id)*(item.options.length-1))]:v}const ui=Object.fromEntries(schema.map(item=>[item.id,{get selectedIndex(){return item.options.indexOf(readParam(item))}}]));function variation(k){if(window.$alea.seed==null)return 0;let h=2166136261;for(const c of String(window.$alea.seed)+':'+k){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>16;h=Math.imul(h,2246822507);h^=h>>>13;return(h>>>0)/4294967296}const ink='#192632',bases=['#f0aa43','#e8cc90','#eee9da','#92adbe','#9e7055','#383b43'],shades=['#bf763c','#bb9863','#b8b8b1','#648297','#6e473b','#565963'],backs=['#faf8f0','#88bfdd','#8ebd58','#f18c79','#baaad8'];let pixels,furMask=new Uint8Array(4096);function rgb(hex){return hex.slice(1).match(/../g).map(v=>parseInt(v,16))}let cache={};function dot(x,y,c){if(x<0||y<0||x>=64||y>=64)return;const i=(y*64+x)*4,a=cache[c]||(cache[c]=rgb(c));pixels[i]=a[0];pixels[i+1]=a[1];pixels[i+2]=a[2];pixels[i+3]=255}function rect(x,y,w,h,c){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)dot(i,j,c)}function pair(x,y,w,h,c){rect(x,y,w,h,c);rect(64-x-w,y,w,h,c)}function inside(x,y,points){let hit=false;for(let i=0,j=points.length-1;i<points.length;j=i++){let[a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit}return hit}function poly(points,c){for(let y=0;y<64;y++)for(let x=0;x<64;x++)if(inside(x+.5,y+.5,points))dot(x,y,c)}function oval(cx,cy,rx,ry,c){for(let y=0;y<64;y++)for(let x=0;x<64;x++)if(((x+.5-cx)/rx)**2+((y+.5-cy)/ry)**2<=1)dot(x,y,c)}function draw(){let B=ui.base.selectedIndex,P=ui.pattern.selectedIndex,E=ui.eyes.selectedIndex,G=ui.glasses.selectedIndex;const earColor='#d47a60',shift=0,look=0;pixels=new Uint8ClampedArray(4096*4);furMask.fill(0);rect(0,0,64,64,backs[ui.background.selectedIndex]);rect(18,48,28,16,ink);rect(20,50,24,14,bases[B]);const head=[[5,7],[9,7],[20,19],[44,19],[55,7],[59,7],[59,27],[62,32],[62,48],[58,54],[49,59],[15,59],[6,54],[2,48],[2,32],[5,27]];const silhouette=new Uint8Array(4096);for(let y=0;y<64;y++)for(let x=0;x<64;x++)if(inside(x+.5,y+.5,head))silhouette[y*64+x]=1;for(let y=0;y<64;y++)for(let x=0;x<64;x++){let i=y*64+x;if(!silhouette[i])continue;let interior=true;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(x+dx<0||x+dx>=64||y+dy<0||y+dy>=64||!silhouette[(y+dy)*64+x+dx])interior=false;furMask[i]=interior?1:0;dot(x,y,interior?bases[B]:ink)}for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!furMask[y*64+x])continue;let c=bases[B];if(P===1&&((y>=21&&y<29&&((x>=26&&x<29)||(x>=35&&x<38)))||(y>=29&&y<33&&x>=30&&x<34)||(x<13&&(y+shift+9)%9<3)||(x>50&&y%9<3)))c=shades[B];if(P===2&&y>=43)c='#f6e9cb';if(P===3)c=(y>=43||Math.abs(x-32)<Math.max(0,(y-25)*.28))?'#f5e8cf':shades[B];if(P===4){c='#f1e5c9';if((x<26+shift&&y<36-shift)||(x>43&&y>39))c='#dc9147';if((x>38-shift&&y<31+shift)||(x<21&&y>44))c='#6c584c'}if(P===5&&((Math.floor((x+shift)/7)+Math.floor((y+shift)/7))%3===0)&&x%7>=2&&x%7<5&&y%7>=2&&y%7<5)c=shades[B];if(P===6&&((x<23&&y>28)||(x>41&&y>28)||y>50))c=shades[B];if(P===7&&(Math.abs(x-32)<3+Math.max(0,y-31)*.24))c='#f7ebd3';dot(x,y,c)}poly([[9,13],[17,23],[9,25]],earColor);poly([[55,13],[47,23],[55,25]],earColor);function eye(cx,mode){if(mode===4){rect(cx-5,33,10,2,ink);rect(cx-7,35,3,3,ink);rect(cx+4,35,3,3,ink);return}if(mode===5){rect(cx-6,36,12,2,ink);return}let rx=mode===1?7:9,ry=mode===1?10:mode===2?6:10;oval(cx,36,rx,ry,ink);oval(cx,36,rx-2,ry-2,'#fffbed');oval(cx+1+look,37,3,5,ink);rect(cx+look,34,1,2,'#fffbed');if(mode===3){rect(cx-9,26,18,9,bases[B]);rect(cx-8,34,16,2,ink)}}eye(20,E===5?0:E);eye(44,E===5?5:E);poly([[27,44],[37,44],[34,48],[30,48]],ink);rect(31,47,2,5,ink);pair(25,51,2,3,ink);pair(27,53,4,2,ink);pair(21,47,1,1,ink);pair(18,46,1,1,ink);pair(4,42,8,2,ink);pair(5,47,7,2,ink);if(G){const frame='#243442',lens='#74c5d6';if(G===1){pair(8,28,24,17,frame);pair(11,31,18,11,lens);pair(12,32,3,3,'#d8f1e9');rect(30,33,4,3,frame)}if(G===2){oval(20,36,12,12,frame);oval(44,36,12,12,frame);oval(20,36,9,9,lens);oval(44,36,9,9,lens);pair(15,30,3,3,'#d8f1e9');rect(30,33,4,3,frame)}if(G===3){let shape=[[6,27],[30,30],[31,39],[27,45],[13,45],[9,38]];poly(shape,frame);poly(shape.map(([x,y])=>[64-x,y]),frame);let inner=[[10,31],[27,33],[27,39],[24,42],[15,42],[12,37]];poly(inner,lens);poly(inner.map(([x,y])=>[64-x,y]),lens);pair(12,32,3,2,'#d8f1e9');rect(30,32,4,3,frame)}}rect(21,59,22,3,ink);rect(23,60,18,1,'#db7050');rect(30,60,4,4,ink);rect(31,61,2,2,'#f7cf66');const posed=new Uint8ClampedArray(4096*4),bgColor=rgb(backs[ui.background.selectedIndex]);const angle=0.46,co=Math.cos(angle),si=Math.sin(angle),scale=0.98;for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4;posed[i]=bgColor[0];posed[i+1]=bgColor[1];posed[i+2]=bgColor[2];posed[i+3]=255;const dx=(x+.5-19)/scale,dy=(y+.5-46)/scale;const sx=Math.floor(co*dx+si*dy+32),sy=Math.floor(-si*dx+co*dy+35);if(sx>=0&&sx<64&&sy>=0&&sy<64){const j=(sy*64+sx)*4;posed.set(pixels.subarray(j,j+4),i)}}posed.set([...bgColor,255],(31*64+51)*4);pixels=posed;const letters={G:['11111','11000','11000','11011','11001','11001','11111'],M:['1100011','1110111','1111111','1101011','1100011','1100011','1100011']};let textX=34;for(const ch of'GM'){const glyph=letters[ch];for(let y=0;y<glyph.length;y++)for(let x=0;x<glyph[y].length;x++)if(glyph[y][x]==='1')rect(textX+x*2,6+y*2,2,2,ink);textX+=(glyph[0].length+1)*2}let im=ctx.createImageData(64,64);im.data.set(pixels);ctx.putImageData(im,0,0);out.imageSmoothingEnabled=false;out.clearRect(0,0,512,512);out.drawImage(small,0,0,512,512);if(typeof window.$alea.features==='function')window.$alea.features(Object.fromEntries(schema.map(item=>[item.label,readParam(item)])));if(typeof window.$alea.ready==='function')window.$alea.ready()}window.$alea.updateParams=function(values){Object.assign(params,values||{});draw()};window.$alea.render=draw;for(const name of ['alea:params','paramschange','alea:seed','seedchange'])window.addEventListener(name,e=>{if(e.detail?.seed!=null)window.$alea.seed=e.detail.seed;Object.assign(params,e.detail?.params||{});draw()});draw();</script></body></html>

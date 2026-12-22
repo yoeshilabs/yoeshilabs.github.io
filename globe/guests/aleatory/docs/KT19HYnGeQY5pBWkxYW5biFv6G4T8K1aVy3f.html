@@ -1,0 +1,952 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"op7r424orSv4h3SvdFHnD2Z5n1p5BrpX3poD5WHN6by67Eb63KB","params":{},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living and Breathing Mesh Paintings</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#fbfbfb}canvas{display:block}</style>
+<script>
+// Dev harness. The real one replaces this before your code runs.
+if (!window.$alea) {
+  var q = new URLSearchParams(location.search);
+  var s = q.get("seed") || String(Math.random());
+  var h = 1779033703 ^ s.length;
+  for (var i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  var r = function () { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  window.$alea = {
+    seed: s, random: r, rand: r,
+    randInt: function (a, b) { return a + Math.floor(r() * (b - a + 1)); },
+    randBetween: function (a, b) { return a + r() * (b - a); },
+    pick: function (a) { return a[Math.floor(r() * a.length)]; },
+    chance: function (p) { return r() < p; },
+    params: {},
+    param: function (n, f) { var v = q.get("p." + n); return v === null ? f : (isNaN(Number(v)) ? v : Number(v)); },
+    features: function (o) { console.log("features", o); return o; },
+    ready: function () { console.log("ready"); }
+  };
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+// ===========================================================================
+// LIVING AND BREATHING MESH PAINTINGS
+// Aleatory edition (runtime kind: vanilla Canvas 2D, no libraries)
+// ---------------------------------------------------------------------------
+// Pipeline: organic colour field -> flowing smear -> staggered dot grid -> each
+// dot slides along a precomputed noise streamline. The veins are the piece: the
+// breath swings between full veins (the captured image) and BREATH_MIN, where
+// the veins have only just loosened. The dots never return to the grid, so the
+// colour field is never seen whole. Instead of re-rolling the flow at a
+// grid seam, the vein network morphs continuously from one flow field to the
+// next, one field per breath.
+//
+// Aleatory rules, and how this file meets them:
+//  1. Self-contained: no libraries, no fetches. p5's Perlin noise is ported
+//     below (same algorithm + same seeding LCG) so the field looks the same.
+//  2. Deterministic: every random value comes from $alea; nothing depends on
+//     the clock, the screen size or the browser's sort implementation.
+//  3. alea.ready() is called after a fixed amount of work, on a frame drawn at
+//     full breath (peak veins). The piece keeps breathing from there.
+// ===========================================================================
+var alea = window.$alea;
+var rnd = function () { return alea.rand(); };
+
+// ---- composition constants (unchanged from the p5 version) -----------------
+var N = 180;              // grid is N x N dots (32,400)
+var S = 1200;             // coordinate space; everything is tuned in these units
+var RES = 1600;           // canvas backing resolution (fixed; CSS scales it)
+var CLEAR = 0.06;          // guaranteed empty border on every side, at any breath
+                           // (fraction of the canvas). Grid margin = CLEAR + reach.
+var FLOW_STEPS = 14;
+var SPEED = 0.018;        // radians per frame
+var PATHS_PER_FRAME = 2000; // background flow rebuilds, spread to avoid hitches
+var EXPORT_SIZE = 8000;     // PNG export ('s'); falls back to 4000 if the device can't
+var EXPORT_FALLBACK = 4000;
+var PATTERN_VS = 1000;
+var TAU = 6.283185307179586;
+
+// Vein character, chosen once per seed. Each is a trait. Flow re-rolls jitter
+// tightly around these, so a piece keeps its character for every breath.
+//   Density -> flow-field scale (higher = smaller, more numerous vein cells)
+//   Reach   -> how far dots travel at full breath, in grid cells (thicker veins)
+//   Curl    -> how many turns the field makes (calm channels -> tangled knots)
+//   Breath  -> low point of the breath as a fraction of full flow. The breath
+//              swings BREATH_MIN -> 1 and never returns to the grid.
+var VEIN_DENSITY = [['Open', 0.008, 25], ['Woven', 0.011, 50], ['Dense', 0.015, 25]];
+var VEIN_REACH   = [['Short', 7, 25], ['Medium', 9, 50], ['Long', 12, 25]];
+var VEIN_CURL    = [['Calm', 1.75, 30], ['Swirling', 2.2, 50], ['Tangled', 2.8, 20]];
+var VEIN_BREATH  = [['Deep', 0.3, 50], ['Gentle', 0.45, 50]];
+var V = {};             // the chosen tiers
+var BREATH_MIN = 0.35;  // set from V.breath
+
+// ---- tiny p5-equivalents ----------------------------------------------------
+function rand(a, b) {
+  if (a === undefined) { return rnd(); }
+  if (b === undefined) { return rnd() * a; }
+  return a + rnd() * (b - a);
+}
+function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+// Weighted pick over [name, value, weight] rows.
+function wpick(rows) {
+  var tot = 0, i; for (i = 0; i < rows.length; i++) { tot += rows[i][2]; }
+  var r = rnd() * tot;
+  for (i = 0; i < rows.length; i++) { r -= rows[i][2]; if (r < 0) { return rows[i]; } }
+  return rows[rows.length - 1];
+}
+function lerp(a, b, f) { return a + (b - a) * f; }
+
+// ---- Perlin noise: port of p5.js 1.x noise() + noiseSeed() ------------------
+var PERLIN_YWRAPB = 4, PERLIN_YWRAP = 16, PERLIN_ZWRAPB = 8, PERLIN_ZWRAP = 256;
+var PERLIN_SIZE = 4095, PERLIN_OCTAVES = 4, PERLIN_FALLOFF = 0.5;
+var perlin = new Float64Array(PERLIN_SIZE + 1);
+function scaledCos(i) { return 0.5 * (1.0 - Math.cos(i * Math.PI)); }
+function noiseSeed(seed) {
+  var m = 4294967296, a = 1664525, c = 1013904223, z = seed >>> 0;
+  for (var i = 0; i < PERLIN_SIZE + 1; i++) { z = (a * z + c) % m; perlin[i] = z / m; }
+}
+function noise(x, y, z) {
+  y = y || 0; z = z || 0;
+  if (x < 0) { x = -x; } if (y < 0) { y = -y; } if (z < 0) { z = -z; }
+  var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  var xf = x - xi, yf = y - yi, zf = z - zi;
+  var r = 0, ampl = 0.5, n1, n2, n3, rxf, ryf, of;
+  for (var o = 0; o < PERLIN_OCTAVES; o++) {
+    of = xi + (yi << PERLIN_YWRAPB) + (zi << PERLIN_ZWRAPB);
+    rxf = scaledCos(xf); ryf = scaledCos(yf);
+    n1 = perlin[of & PERLIN_SIZE];
+    n1 += rxf * (perlin[(of + 1) & PERLIN_SIZE] - n1);
+    n2 = perlin[(of + PERLIN_YWRAP) & PERLIN_SIZE];
+    n2 += rxf * (perlin[(of + PERLIN_YWRAP + 1) & PERLIN_SIZE] - n2);
+    n1 += ryf * (n2 - n1);
+    of += PERLIN_ZWRAP;
+    n2 = perlin[of & PERLIN_SIZE];
+    n2 += rxf * (perlin[(of + 1) & PERLIN_SIZE] - n2);
+    n3 = perlin[(of + PERLIN_YWRAP) & PERLIN_SIZE];
+    n3 += rxf * (perlin[(of + PERLIN_YWRAP + 1) & PERLIN_SIZE] - n3);
+    n2 += ryf * (n3 - n2);
+    n1 += scaledCos(zf) * (n2 - n1);
+    r += n1 * ampl;
+    ampl *= PERLIN_FALLOFF;
+    xi <<= 1; xf *= 2; yi <<= 1; yf *= 2; zi <<= 1; zf *= 2;
+    if (xf >= 1.0) { xi++; xf--; }
+    if (yf >= 1.0) { yi++; yf--; }
+    if (zf >= 1.0) { zi++; zf--; }
+  }
+  return r;
+}
+
+// Small seeded PRNG for the post-capture animation (flow re-rolls), seeded
+// from $alea so the live animation is the same for every viewer too.
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ---- state ------------------------------------------------------------------
+var px;                 // N*N*4 RGBA source colours, one per dot
+var BG = 251;
+var patternType = '', paletteScheme = '';
+
+// ---- palette ----------------------------------------------------------------
+function hsb2rgb(h, s, b) {
+  s /= 100; b /= 100;
+  var c = b * s, hp = h / 60, x = c * (1 - Math.abs(hp % 2 - 1));
+  var r = 0, g = 0, bl = 0;
+  if (hp < 1)      { r = c; g = x; }
+  else if (hp < 2) { r = x; g = c; }
+  else if (hp < 3) { g = c; bl = x; }
+  else if (hp < 4) { g = x; bl = c; }
+  else if (hp < 5) { r = x; bl = c; }
+  else             { r = c; bl = x; }
+  var m = b - c;
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((bl + m) * 255)];
+}
+
+function makePalette() {
+  var n = Math.floor(rand(3, 6));
+  var baseHue = rand(360);
+  var scheme = pick(['analogous', 'complementary', 'triadic', 'mono', 'random']);
+  var pal = [];
+  for (var i = 0; i < n; i++) {
+    var hv;
+    switch (scheme) {
+      case 'analogous':     hv = (baseHue + i * rand(15, 40)) % 360; break;
+      case 'complementary': hv = (baseHue + (i % 2) * 180 + rand(-20, 20) + 360) % 360; break;
+      case 'triadic':       hv = (baseHue + (i % 3) * 120 + rand(-15, 15) + 360) % 360; break;
+      case 'mono':          hv = (baseHue + rand(-12, 12) + 360) % 360; break;
+      default:              hv = rand(360);
+    }
+    pal.push(hsb2rgb(hv, rand(45, 95), rand(45, 100)));
+  }
+  paletteScheme = scheme;
+  return pal;
+}
+
+function samplePalette(pal, t) {
+  var n = pal.length;
+  t = (t % 1 + 1) % 1;
+  var f = t * n, i = Math.floor(f) % n, j = (i + 1) % n, fr = f - Math.floor(f);
+  var a = pal[i], b = pal[j];
+  return [lerp(a[0], b[0], fr), lerp(a[1], b[1], fr), lerp(a[2], b[2], fr)];
+}
+
+function setPix(p, idx, c) { p[idx] = c[0]; p[idx + 1] = c[1]; p[idx + 2] = c[2]; p[idx + 3] = 255; }
+
+// ---- colour field -----------------------------------------------------------
+// 1. A continuous scalar field (8 families) on noise-warped coordinates.
+// 2. A flowing smear: each point averages the field along a short streamline of
+//    its own noise flow, both directions, so colour is dragged into long
+//    organic strokes like paint pulled through mesh. This replaces the old
+//    pixel sort, whose column/row logic is what made hard-edged blocks.
+// 3. Quantised to a few tones per palette segment (dithered so band edges
+//    break up), with flecks of the next colour. The low colour count is what
+//    lets the renderer batch same-colour runs and stay fast.
+function generatePattern() {
+  var pal = makePalette(), np = pal.length;
+  var type = pick(['gradient', 'rings', 'stripes', 'blobs', 'marble', 'weave', 'cells', 'veins']);
+  var w = N, h = N, STEPS = 6, i, xx, yy;
+
+  var wsc = rand(0.012, 0.03), wamp = rand(5, 16);      // organic warp
+  var msc = rand(0.03, 0.08), mix = rand(0.25, 0.7);    // broad colour drift
+  var fleck = rand(0.2, 0.4);                           // flecks of the next colour
+
+  var ga = rand(TAU), cx = Math.cos(ga), cy = Math.sin(ga);
+  var cycles = rand(2.5, 6), ccx = rand(w), ccy = rand(h);
+  var ringW = rand(18, 40), band = rand(10, 20), sc = rand(0.03, 0.07);
+  var turb = rand(1.5, 3), cell = rand(12, 26), wf = rand(0.08, 0.2);
+
+  // smear: flow-field scale, curl, and stroke length (grid px each way)
+  var ssc = rand(0.015, 0.04), sturn = rand(0.8, 1.8), slen = Math.floor(rand(5, 14)), soz = rand(500);
+
+  // 1. field
+  var F = new Float32Array(w * h);
+  for (yy = 0; yy < h; yy++) {
+    for (xx = 0; xx < w; xx++) {
+      var wx = xx + (noise(xx * wsc, yy * wsc, 31.7) - 0.5) * 2 * wamp;
+      var wy = yy + (noise(xx * wsc, yy * wsc, 57.3) - 0.5) * 2 * wamp;
+      var v, gx, gy, n;
+      switch (type) {
+        case 'gradient': v = (wx * cx + wy * cy) / w * cycles; break;
+        case 'rings':    v = Math.hypot(wx - ccx, wy - ccy) / ringW; break;
+        case 'stripes':  v = (wx * cx + wy * cy) / band; break;
+        case 'blobs':    v = noise(wx * sc, wy * sc, 3.1) * cycles * 1.5; break;
+        case 'marble':   v = (wx * cx + wy * cy) / w * cycles + noise(wx * sc, wy * sc, 5.9) * turb; break;
+        case 'weave':    v = (Math.sin(wx * wf) + Math.sin(wy * wf * 1.3 + Math.sin(wx * wf * 0.5))) * 0.6; break;
+        case 'cells':
+          gx = wx / cell; gy = wy / cell;
+          v = Math.hypot(gx - Math.floor(gx) - 0.5, gy - Math.floor(gy) - 0.5) * 1.6 +
+              Math.floor(gx) * 0.37 + Math.floor(gy) * 0.61;
+          break;
+        default:         // veins: ridged noise
+          n = 1 - Math.abs(noise(wx * sc, wy * sc, 8.8) - 0.5) * 2;
+          v = n * n * n * cycles * 0.5 + noise(wx * sc * 0.5, wy * sc * 0.5, 2.2);
+      }
+      F[xx + yy * w] = v + (noise(xx * msc, yy * msc, 91.3) - 0.5) * 2 * mix;
+    }
+  }
+
+  // 2. flowing smear (bilinear reads, clamped at the edges)
+  function at(x, y) {
+    x = x < 0 ? 0 : (x > w - 1 ? w - 1 : x); y = y < 0 ? 0 : (y > h - 1 ? h - 1 : y);
+    var x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(x0 + 1, w - 1), y1 = Math.min(y0 + 1, h - 1);
+    var fx = x - x0, fy = y - y0;
+    var a = F[x0 + y0 * w] + (F[x1 + y0 * w] - F[x0 + y0 * w]) * fx;
+    var b = F[x0 + y1 * w] + (F[x1 + y1 * w] - F[x0 + y1 * w]) * fx;
+    return a + (b - a) * fy;
+  }
+  var G = new Float32Array(w * h);
+  for (yy = 0; yy < h; yy++) {
+    for (xx = 0; xx < w; xx++) {
+      var sum = F[xx + yy * w], cnt = 1;
+      for (var dir = -1; dir <= 1; dir += 2) {
+        var x = xx, y = yy;
+        for (var k = 0; k < slen; k++) {
+          var ang = noise(x * ssc, y * ssc, soz) * TAU * sturn;
+          x += Math.cos(ang) * dir; y += Math.sin(ang) * dir;
+          var fall = 1 - k / slen;                       // stroke tapers
+          sum += at(x, y) * fall; cnt += fall;
+        }
+      }
+      G[xx + yy * w] = sum / cnt;
+    }
+  }
+
+  // 3. quantise (dithered), fleck, colour
+  var q = np * STEPS;
+  for (yy = 0; yy < h; yy++) {
+    for (xx = 0; xx < w; xx++) {
+      i = xx + yy * w;
+      var t = Math.round(G[i] * q + (noise(xx * 0.9, yy * 0.9, 4.4) - 0.5) * 1.2) / q;
+      if (noise(xx * 0.45, yy * 0.45, 13.7) > 1 - fleck) { t += 1 / np; }
+      setPix(px, i * 4, samplePalette(pal, t));
+    }
+  }
+  patternType = type;
+}
+
+// ---- dots + streamlines (struct-of-arrays) ----------------------------------
+var COUNT = N * N, W = FLOW_STEPS + 1;
+var OX = new Float32Array(COUNT), OY = new Float32Array(COUNT);
+var CI = new Int32Array(COUNT);           // index into COLORS
+var COLORS = [];                          // unique CSS colour strings
+// Three path sets: A (morphing from), B (morphing to), C (building in the
+// background for the next breath). Rotated A<-B<-C at each peak.
+var AX = new Float32Array(COUNT * W), AY = new Float32Array(COUNT * W);
+var BX = new Float32Array(COUNT * W), BY = new Float32Array(COUNT * W);
+var CX = new Float32Array(COUNT * W), CY = new Float32Array(COUNT * W);
+var SP, DOT, RX, RY, MAX_FLOW;
+
+function buildDots() {
+  // A dot's path is never longer than MAX_FLOW = reach * SP, so placing the grid
+  // CLEAR + reach in from each edge means no dot can ever come closer than
+  // CLEAR to the frame. Solve for the spacing that fits (the +0.5 is the
+  // stagger on odd rows).
+  var lookup = {}, reach = V.reach[1], c = S * CLEAR;
+  SP = (S - 2 * c) / (N - 1 + 0.5 + 2 * reach);
+  var margin = c + reach * SP;
+  DOT = SP;                     // diameter: dots just touch at rest
+  RX = DOT * 0.5;               // native ctx.ellipse takes radii
+  RY = DOT * 0.85 * 0.5;
+  MAX_FLOW = SP * V.reach[1];
+  for (var gy = 0; gy < N; gy++) {
+    for (var gx = 0; gx < N; gx++) {
+      var i = gy * N + gx, pi = i * 4;
+      OX[i] = margin + gx * SP + ((gy % 2 === 1) ? SP / 2 : 0);   // stagger odd rows
+      OY[i] = margin + gy * SP;
+      var css = 'rgb(' + px[pi] + ',' + px[pi + 1] + ',' + px[pi + 2] + ')';
+      if (lookup[css] === undefined) { lookup[css] = COLORS.length; COLORS.push(css); }
+      CI[i] = lookup[css];
+    }
+  }
+}
+
+function rollFlow(r) {
+  return {
+    scale: V.density[1] * (0.95 + r() * 0.1),
+    turns: V.curl[1] * (0.93 + r() * 0.14),
+    offX: r() * 1000, offY: r() * 1000
+  };
+}
+
+function buildPaths(fp, bx, by, from, to) {
+  var stepLen = MAX_FLOW / FLOW_STEPS;
+  for (var i = from; i < to; i++) {
+    var fx = OX[i], fy = OY[i], b = i * W;
+    bx[b] = fx; by[b] = fy;
+    for (var k = 0; k < FLOW_STEPS; k++) {
+      var a = noise(fx * fp.scale + fp.offX, fy * fp.scale + fp.offY) * TAU * fp.turns;
+      fx += Math.cos(a) * stepLen; fy += Math.sin(a) * stepLen;
+      bx[b + k + 1] = fx; by[b + k + 1] = fy;
+    }
+  }
+}
+
+// ---- rendering --------------------------------------------------------------
+// Breath phase t: peak (full veins) at t = PI, 3PI, ...; low point at 0, 2PI.
+function breath(t) {
+  return (BREATH_MIN + (1 - BREATH_MIN) * (1 - Math.cos(t)) * 0.5) * MAX_FLOW;
+}
+function smooth(u) { return u * u * (3 - 2 * u); }
+
+// Draws every dot at flow distance s, blended between path sets A and B by m
+// (0 = all A, 1 = all B). Consecutive same-colour dots share one path + fill,
+// keeping grid draw order intact while cutting fill() calls dramatically.
+function drawFrame(g, sc, s, m) {
+  var idx = s / (MAX_FLOW / FLOW_STEPS), k = Math.floor(idx);
+  if (k >= FLOW_STEPS) { k = FLOW_STEPS - 1; }
+  var fr = idx - k, rx = RX, ry = RY, cur = -1, blend = m > 0;
+  var ax_ = AX, ay_ = AY, bx_ = BX, by_ = BY;
+  g.setTransform(sc, 0, 0, sc, 0, 0);
+  g.fillStyle = 'rgb(' + BG + ',' + BG + ',' + BG + ')';
+  g.fillRect(0, 0, S, S);
+  for (var i = 0; i < COUNT; i++) {
+    var b = i * W + k, a0 = ax_[b], a1 = ay_[b];
+    var x = a0 + (ax_[b + 1] - a0) * fr, y = a1 + (ay_[b + 1] - a1) * fr;
+    if (blend) {
+      var b0 = bx_[b], b1 = by_[b];
+      x += (b0 + (bx_[b + 1] - b0) * fr - x) * m;
+      y += (b1 + (by_[b + 1] - b1) * fr - y) * m;
+    }
+    var c = CI[i];
+    if (c !== cur) {
+      if (cur >= 0) { g.fill(); }
+      g.fillStyle = COLORS[c]; g.beginPath(); cur = c;
+    }
+    g.moveTo(x + rx, y);
+    g.ellipse(x, y, rx, ry, 0, 0, TAU);
+  }
+  if (cur >= 0) { g.fill(); }
+}
+
+// ---- build the piece (fixed amount of work, then capture) -------------------
+noiseSeed(rnd() * 4294967296);       // p5's noise is separate; seed it from $alea
+BG = rnd() < 0.5 ? 251 : 22;
+V = { density: wpick(VEIN_DENSITY), reach: wpick(VEIN_REACH),
+      curl: wpick(VEIN_CURL), breath: wpick(VEIN_BREATH) };
+BREATH_MIN = V.breath[1];
+var firstFlow = rollFlow(rnd);
+var anim = mulberry32((rnd() * 4294967296) >>> 0);   // flow-morph stream
+px = new Uint8ClampedArray(N * N * 4);
+generatePattern();
+buildDots();
+buildPaths(firstFlow, AX, AY, 0, COUNT);        // the captured vein network
+buildPaths(rollFlow(anim), BX, BY, 0, COUNT);   // the first one it morphs into
+
+var canvas = document.getElementById('c');
+canvas.width = canvas.height = RES;
+var ctx = canvas.getContext('2d');
+document.documentElement.style.background = document.body.style.background =
+  'rgb(' + BG + ',' + BG + ',' + BG + ')';
+
+function fit() {
+  var s = Math.min(innerWidth, innerHeight);
+  canvas.style.width = canvas.style.height = s + 'px';
+  canvas.style.margin = ((innerHeight - s) / 2) + 'px auto';
+}
+fit();
+addEventListener('resize', fit);
+
+// Capture at full breath: the veins at their most defined, morph weight 0.
+var t = Math.PI;
+drawFrame(ctx, RES / S, breath(t), 0);
+
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+alea.features({
+  'Vein Density': V.density[0],
+  'Vein Reach': V.reach[0],
+  'Vein Curl': V.curl[0],
+  'Breath': V.breath[0],
+  Pattern: cap(patternType),
+  Palette: cap(paletteScheme),
+  Ground: BG > 128 ? 'Light' : 'Dark'
+});
+alea.ready();
+
+// ---- after capture: keep breathing ------------------------------------------
+// Each breath runs peak -> low -> peak. Across that breath the vein network
+// morphs A -> B (smoothstep, so it starts and ends at rest on the peaks). At
+// the next peak the sets rotate and C, built in the background, becomes the
+// new target. No seam, no return to the grid.
+var running = true, flowReroll = true, morphing = true;
+var cIndex = 0, cBuilding = false, cReady = false, cFlow = null;
+var lastCycle = 0;
+
+function startC() { cFlow = rollFlow(anim); cIndex = 0; cBuilding = true; cReady = false; }
+function stepC() {
+  var end = Math.min(cIndex + PATHS_PER_FRAME, COUNT);
+  buildPaths(cFlow, CX, CY, cIndex, end);
+  cIndex = end;
+  if (cIndex >= COUNT) { cBuilding = false; cReady = true; }
+}
+function finishC() { if (cBuilding) { buildPaths(cFlow, CX, CY, cIndex, COUNT); cBuilding = false; cReady = true; } }
+startC();
+
+function onPeak() {
+  var tx, ty;
+  if (flowReroll) {
+    finishC();                                   // normally already done
+    if (morphing) {                              // A <- B <- C, recycle A
+      tx = AX; ty = AY; AX = BX; AY = BY; BX = CX; BY = CY; CX = tx; CY = ty;
+    } else {                                     // resuming: A stays, B <- C
+      tx = BX; ty = BY; BX = CX; BY = CY; CX = tx; CY = ty;
+    }
+    morphing = true;
+    startC();
+  } else if (morphing) {                         // freezing: settle on B
+    tx = AX; ty = AY; AX = BX; AY = BY; BX = tx; BY = ty;
+    morphing = false;
+  }
+}
+
+function frame() {
+  if (!running) { return; }
+  t += SPEED;
+  if (cBuilding) { stepC(); }
+  var cyc = Math.floor((t - Math.PI) / TAU);     // counts peaks
+  if (cyc !== lastCycle) { lastCycle = cyc; onPeak(); }
+  drawFrame(ctx, RES / S, breath(t), morphing ? smooth(((t - Math.PI) / TAU) - cyc) : 0);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---- exports ----------------------------------------------------------------
+//   s        PNG of the current frame at 8000 x 8000 (falls back to 4000 where a
+//            device can't hold a canvas that size, e.g. iPhone Safari)
+//   v        record 30 s of video      shift+V  record 60 s of video
+//   p        pause / resume            f        freeze / unfreeze the veins
+// Downloads are allowed by Aleatory's viewer (sandbox allows downloads; blob:
+// URLs are permitted by its CSP). Video uses the browser's own MediaRecorder:
+// MP4 where supported (Safari, recent Chrome), otherwise WebM. GIF was ruled
+// out: this piece compresses so badly as GIF that 30 s at 600px is ~100 MB.
+function curMorph() {
+  var cyc = Math.floor((t - Math.PI) / TAU);
+  return morphing ? smooth(((t - Math.PI) / TAU) - cyc) : 0;
+}
+function download(blob, name) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+}
+function saveHiRes(size) {
+  var off = document.createElement('canvas');
+  off.width = off.height = size;
+  var g = off.getContext('2d');
+  if (!g) { if (size > EXPORT_FALLBACK) { saveHiRes(EXPORT_FALLBACK); } return; }
+  drawFrame(g, size / S, breath(t), curMorph());
+  off.toBlob(function (blob) {
+    off.width = off.height = 0;                       // release the memory
+    if (!blob) { if (size > EXPORT_FALLBACK) { saveHiRes(EXPORT_FALLBACK); } return; }
+    download(blob, 'living-breathing-mesh_' + size + 'px.png');
+  }, 'image/png');
+}
+
+var recording = false;
+function videoType() {
+  if (!window.MediaRecorder || !canvas.captureStream) { return null; }
+  // H.264 MP4 first (plays everywhere); WebM next; bare MP4 last, because
+  // some browsers put VP9 inside it, which QuickTime and Instagram reject.
+  var c = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'];
+  for (var i = 0; i < c.length; i++) { if (MediaRecorder.isTypeSupported(c[i])) { return c[i]; } }
+  return null;
+}
+function record(seconds) {
+  var type = videoType();
+  if (recording || !type) { return; }
+  var stream = canvas.captureStream(60);
+  var rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16000000 });
+  var chunks = [], left = seconds;
+
+  // On-screen countdown. It's a DOM overlay, not on the canvas, so it is
+  // never in the recording or the capture.
+  var badge = document.createElement('div');
+  badge.style.cssText = 'position:fixed;top:12px;right:12px;padding:4px 10px;border-radius:12px;' +
+    'font:12px/1.4 system-ui,sans-serif;color:#fff;background:rgba(200,30,30,.85);pointer-events:none';
+  badge.textContent = '● REC ' + left + 's';
+  document.body.appendChild(badge);
+  var tick = setInterval(function () { left--; badge.textContent = '● REC ' + Math.max(left, 0) + 's'; }, 1000);
+
+  rec.ondataavailable = function (e) { if (e.data && e.data.size) { chunks.push(e.data); } };
+  rec.onstop = function () {
+    clearInterval(tick); badge.remove();
+    stream.getTracks().forEach(function (tr) { tr.stop(); });
+    var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+    download(new Blob(chunks, { type: type.split(';')[0] }), 'living-breathing-mesh_' + seconds + 's.' + ext);
+    recording = false;
+    refreshMenu();
+  };
+  recording = true;
+  if (!running) { running = true; requestAnimationFrame(frame); }
+  refreshMenu();
+  rec.start(1000);
+  setTimeout(function () { rec.stop(); }, seconds * 1000);
+}
+
+function togglePause() { running = !running; if (running) { requestAnimationFrame(frame); } refreshMenu(); }
+function toggleFreeze() { flowReroll = !flowReroll; refreshMenu(); }
+
+addEventListener('keydown', function (e) {
+  if (e.key === 'V') { record(60); return; }
+  var k = e.key.toLowerCase();
+  if (k === 'v') { record(30); }
+  else if (k === 's') { saveHiRes(EXPORT_SIZE); }
+  else if (k === 'p') { togglePause(); }
+  else if (k === 'f') { toggleFreeze(); }
+});
+
+// ---- tap menu ---------------------------------------------------------------
+// DOM overlay, never drawn on the canvas, so it is never in the captured image
+// or a recording. Hidden until the viewer moves the pointer or taps, then
+// fades out after a few idle seconds (stays while the menu is open).
+var ink = BG > 128 ? '22,22,22' : '245,245,245', paper = BG > 128 ? '251,251,251' : '22,22,22';
+var menuCss = document.createElement('style');
+menuCss.textContent =
+  '#lbm{position:fixed;right:14px;bottom:14px;z-index:9;font:13px/1.2 system-ui,-apple-system,sans-serif;' +
+  'opacity:0;transition:opacity .35s;pointer-events:none;-webkit-user-select:none;user-select:none}' +
+  '#lbm.on{opacity:1;pointer-events:auto}' +
+  '#lbm>button{width:40px;height:40px;border-radius:20px;border:1px solid rgba(' + ink + ',.25);' +
+  'background:rgba(' + paper + ',.8);color:rgb(' + ink + ');font-size:18px;letter-spacing:1px;cursor:pointer;' +
+  '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+  '#lbm ul{list-style:none;margin:0 0 8px;padding:6px;position:absolute;right:0;bottom:44px;min-width:190px;' +
+  'border-radius:12px;border:1px solid rgba(' + ink + ',.2);background:rgba(' + paper + ',.92);display:none;' +
+  '-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}' +
+  '#lbm.open ul{display:block}' +
+  '#lbm li button{display:block;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;' +
+  'background:none;color:rgb(' + ink + ');font:inherit;cursor:pointer}' +
+  '#lbm li button:hover{background:rgba(' + ink + ',.08)}' +
+  '#lbm li button:disabled{opacity:.4;cursor:default}' +
+  '#lbm kbd{float:right;opacity:.5;font:11px ui-monospace,monospace}';
+document.head.appendChild(menuCss);
+
+var menu = document.createElement('div');
+menu.id = 'lbm';
+menu.innerHTML = '<ul>' +
+  '<li><button data-a="png">Save image · 8000px<kbd>S</kbd></button></li>' +
+  '<li><button data-a="v30">Record video · 30s<kbd>V</kbd></button></li>' +
+  '<li><button data-a="v60">Record video · 60s<kbd>⇧V</kbd></button></li>' +
+  '<li><button data-a="pause"></button></li>' +
+  '<li><button data-a="freeze"></button></li>' +
+  '</ul><button aria-label="Menu">•••</button>';
+document.body.appendChild(menu);
+var menuBtn = menu.lastChild, hideTimer = 0;
+
+function refreshMenu() {
+  if (!menu) { return; }
+  menu.querySelector('[data-a=pause]').innerHTML = (running ? 'Pause' : 'Play') + '<kbd>P</kbd>';
+  menu.querySelector('[data-a=freeze]').innerHTML = (flowReroll ? 'Freeze veins' : 'Unfreeze veins') + '<kbd>F</kbd>';
+  var canRec = !recording && !!videoType();
+  menu.querySelector('[data-a=v30]').disabled = !canRec;
+  menu.querySelector('[data-a=v60]').disabled = !canRec;
+}
+function wake() {
+  menu.classList.add('on');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(function () {
+    if (!menu.classList.contains('open')) { menu.classList.remove('on'); }
+  }, 3000);
+}
+menuBtn.addEventListener('click', function (e) {
+  e.stopPropagation();
+  menu.classList.toggle('open');
+  refreshMenu(); wake();
+});
+menu.querySelector('ul').addEventListener('click', function (e) {
+  e.stopPropagation();
+  var b = e.target.closest('button'); if (!b || b.disabled) { return; }
+  var a = b.getAttribute('data-a');
+  if (a === 'png') { saveHiRes(EXPORT_SIZE); }
+  else if (a === 'v30') { record(30); }
+  else if (a === 'v60') { record(60); }
+  else if (a === 'pause') { togglePause(); }
+  else if (a === 'freeze') { toggleFreeze(); }
+  menu.classList.remove('open'); wake();
+});
+addEventListener('pointermove', wake);
+addEventListener('pointerdown', function (e) { if (!menu.contains(e.target)) { menu.classList.remove('open'); } wake(); });
+refreshMenu();
+</script>
+</body>
+</html>

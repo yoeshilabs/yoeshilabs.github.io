@@ -1,0 +1,536 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"oo2Tc3aJr9ihPSbwWb8JE58VmWXxxoszErxU2fE9Nn9kmCCDkey","params":{"petals":8,"layers":2,"bloom":0.65,"palette":1,"motion":0.35},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromatic Bloom</title><meta name="alea:params" content='[{"id":"petals","label":"Petals","type":"int","min":7,"max":18,"step":1,"default":8},{"id":"layers","label":"Layers","type":"int","min":2,"max":5,"step":1,"default":2},{"id":"bloom","label":"Bloom","type":"number","min":0.2,"max":1,"step":0.05,"default":0.65},{"id":"palette","label":"Palette","type":"int","min":1,"max":7,"step":1,"default":1},{"id":"motion","label":"Motion","type":"number","min":0,"max":1.5,"step":0.05,"default":0.35}]'><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0047ab}canvas{display:block;width:100%;height:100%}
+.brand{position:fixed;top:28px;left:26px;color:#fff;z-index:2;font:500 13px Arial,Helvetica,sans-serif;letter-spacing:2px;text-shadow:0 1px 6px #18204466;pointer-events:none;opacity:0;transition:opacity .22s}
+@media(hover:hover){body:hover .brand{opacity:1}}
+.exports{position:fixed;top:20px;right:22px;display:flex;gap:8px;align-items:center;z-index:3;opacity:0;transform:translateY(-5px);transition:opacity .22s,transform .22s;pointer-events:none}
+body:hover .exports,.exports:focus-within,.exports.busy{opacity:1;transform:none;pointer-events:auto}
+.exports button{font:11px ui-monospace,monospace;letter-spacing:1px;color:white;background:#17203b55;border:1px solid #ffffff66;border-radius:6px;padding:11px 13px;cursor:pointer;backdrop-filter:blur(12px)}
+.exports button:hover,.exports button:focus-visible{background:#17203b99;outline:1px solid white}.exports button:disabled{cursor:progress;opacity:.7}
+.export-status{position:fixed;right:24px;top:68px;font:11px ui-monospace,monospace;color:white;text-shadow:0 1px 5px #182044;max-width:240px;text-align:right}
+@media(hover:none){.exports{opacity:1;transform:none;pointer-events:auto}}@media(max-width:480px){.brand{left:16px;top:23px;width:112px}.exports{right:12px;gap:5px}.exports button{padding:10px 8px;font-size:10px}}
+</style></head><body><canvas aria-label="Chromatic Bloom generative sculpture"></canvas><div class="brand">RIEVSUX</div><div class="exports" aria-label="Save artwork"><button id="save-gif" type="button">SAVE GIF · 5s</button><button id="save-png" type="button">SAVE PNG</button></div><div class="export-status" role="status" aria-live="polite"></div><script>
+'use strict';
+// Five mint parameters. Everything else derives only from the platform seed.
+const schema=JSON.parse(document.querySelector('meta[name="alea:params"]').content);
+const alea=window.$alea||null,query=new URLSearchParams(location.search);
+let state=2166136261;for(const c of String(alea?.seed||query.get('seed')||'chromatic-bloom-preview')){state=Math.imul(state^c.charCodeAt(0),16777619)>>>0}
+function localRandom(){state+=0x6D2B79F5;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}
+const random=alea&&typeof alea.random==='function'?()=>alea.random():localRandom;
+function read(id){const def=schema.find(p=>p.id===id);let raw=alea&&typeof alea.param==='function'?alea.param(id,def.default):query.get('p.'+id)??def.default;if(def.type==='select')return def.options.includes(raw)?raw:def.default;let n=Number(raw);if(!Number.isFinite(n)||raw===null||raw==='')n=def.default;n=Math.min(def.max,Math.max(def.min,n));n=def.min+Math.round((n-def.min)/def.step)*def.step;return Math.min(def.max,Number(n.toFixed(6)))}
+const paletteNames=["Pearl satin", "Prismatic silk", "Holographic silver", "Acid candy", "Ultraviolet", "Solar bloom", "Liquid chrome"];
+const petals=read('petals'),layers=read('layers'),bloom=read('bloom'),palette=read('palette'),motion=read('motion');
+const seed=random(),complexity=.16+random()*.10,filaments=12+Math.floor(random()*5),phase=random()*6.283185,turn=random()*6.283185;
+const form=Math.floor(random()*5),shapeA=random(),shapeB=random();
+const backgroundPack=Math.floor(random()*3);
+const backgroundNames=['Three — blue gold coral','Five — pastel lilac sky','Nine — cobalt cream orange'];
+const formNames=['Satin fans','Folded silk','Spiral iris','Cupped satin','Ruffled orchid'];
+const canvas=document.querySelector('canvas');
+const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,preserveDrawingBuffer:false,powerPreference:'low-power'});
+if(!gl)throw Error('WebGL is required for Chromatic Bloom');
+const vs=`precision highp float;
+attribute vec2 q;attribute vec4 a;
+uniform float aspect,yaw,tilt,zoom,clock,seed,detail,bloom,form,shapeA,shapeB;
+varying vec3 normal,pos;varying float material;varying vec2 uv;
+const float PI=3.14159265359;const float TAU=6.28318530718;
+float stemY(float u){return mix(-max(18.,zoom*2.4),.6,u);}
+float stemX(float u,float t){return .2*sin(t*.7)*u*u+.19*sin(u*4.+t*.7)*(1.-u);}
+vec3 filament(float u,float k,float total,float t){float angle=k*2.399963+.25*sin(k*7.+seed)+u*(1.3+detail+.5*sin(k*3.))+t*.17;float radius=.12+.36*sqrt(k/max(1.,total))+u*.21;float len=.25+.60*(.5+.5*sin(k*1.8+seed));return vec3(.2*sin(t*.7)+cos(angle)*radius,1.+u*len+.045*sin(t+k+u*4.)*u,sin(angle)*radius);}
+vec3 point(vec2 st,vec4 data){float u=st.x,v=st.y,kind=data.x,k=data.y,angle=data.z,t=clock,sway=.2*sin(t*.7);vec3 outp;
+if(kind<.5){float r=.085+.035*u;return vec3(stemX(u,t)+r*cos(v*TAU),stemY(u),r*sin(v*TAU));}
+if(kind<1.5){float layer=k,f=u*PI,ring=v*TAU,env=sin(f),ph=data.w+seed*TAU;
+// Smooth seed-dependent families: broad continuous folds, never jagged noise.
+float variation=.86+.28*(.5+.5*sin(ph*2.1+seed*13.));
+float len=(2.08-layer*.25)*variation;
+float curl=(1.-bloom)*.85+.07*sin(t*.3+ph);
+float profile=pow(max(0.,sin(PI*pow(clamp(u,0.,1.),1.5))),.72);
+float spiral=.16*sin(ph*2.7)+.06*sin(t*.2+ph);
+float widthScale=1.,cup=.12,twistAmount=.22,liftScale=.16,waveAmount=.055;
+if(form>.5&&form<1.5){widthScale=.60;twistAmount=1.5+shapeA;liftScale=.38;}
+else if(form>1.5&&form<2.5){spiral+=1.0+shapeA*.65;widthScale=.83;twistAmount=.55;liftScale=.26;}
+else if(form>2.5&&form<3.5){cup=.9+shapeA*.5;widthScale=1.18;liftScale=.52;len*=.82;}
+else if(form>3.5){widthScale=1.08;twistAmount=.65;waveAmount=.20+shapeA*.12;liftScale=.42;}
+angle+=.13*sin(ph*3.1)+t*.022+spiral*u*u;
+float r=.12+len*u*(1.-cup*.38*u);
+float across=cos(ring);
+float scallop=1.+.075*sin(u*PI*4.+ph)+.04*sin(u*PI*7.+ph*.6);
+float width=(.78-layer*.065)*profile*widthScale*scallop*(.87+.22*(.5+.5*sin(ph*4.3)));
+float twist=twistAmount*sin(u*PI*.8+ph*.7+t*.12)*u;
+// Thin closed sheet: folds fan outward from the pinched base.
+float fold=.10*sin(across*PI*2.5+u*2.+ph*.25)*profile;
+float edgeLift=.22*pow(abs(across),3.)*profile*sin(u*PI*2.5+ph);
+float sheet=fold+edgeLift+.018*profile*sin(ring);
+float side=width*across*cos(twist)-sheet*sin(twist);
+float h=width*across*sin(twist)+sheet*cos(twist);
+float lift=.04+layer*.14+.12*env+(curl+cup+liftScale*sin(ph*2.1))*u*u;
+h+=waveAmount*sin(u*PI*(2.+shapeB)+ph+t*.2)*env;
+
+return vec3(sway+cos(angle)*r-sin(angle)*side,.6+lift+h,sin(angle)*r+cos(angle)*side);}
+if(kind<2.5){vec3 c=filament(u,k,data.w,t);float r=.013*(1.-.35*u);return c+vec3(r*cos(v*TAU),0.,r*sin(v*TAU));}
+if(kind<3.5){float r=.48*sqrt(k/36.);angle=k*2.399963+t*.14;outp=vec3(sway+cos(angle)*r,.91+.3*(1.-r/.5),sin(angle)*r);}
+else if(kind<4.5){outp=filament(1.,k,data.w,t);}
+else if(kind<5.5){float ph=u*TAU*3.+k*TAU/3.+t*.15,r=.10+.03*u+.015*cos(v*TAU);return vec3(stemX(u,t)+r*cos(ph),stemY(u)+.015*sin(v*TAU),r*sin(ph));}
+else if(kind<6.5){
+float base=clamp((-3.8+4.4*(.30+k*.17)+max(18.,zoom*2.4))/(max(18.,zoom*2.4)+.6),0.,1.);
+float profile=pow(max(0.,sin(PI*pow(clamp(u,0.,1.),1.35))),.8);
+angle=k*2.4+t*.025;float across=cos(v*TAU);
+float side=.46*profile*across*(1.+.07*sin(u*PI*5.+k));
+float r=u*(1.35-k*.15);
+float folds=.08*profile*sin(across*PI*2.+u*3.)+.12*profile*across*across*sin(u*5.+k);
+return vec3(stemX(base,t)+cos(angle)*r-sin(angle)*side,stemY(base)+u*.65+folds+.012*profile*sin(v*TAU),sin(angle)*r+cos(angle)*side);}
+
+else{angle=k*2.399963+t*.16;float r=2.3+.13*sin(k+t*.5);outp=vec3(sway+cos(angle)*r,.75+.5*sin(angle*2.+t*.3),sin(angle)*r);}
+float r=data.z;return outp+vec3(r*sin(u*PI)*cos(v*TAU),r*cos(u*PI),r*sin(u*PI)*sin(v*TAU));}
+vec3 rotate(vec3 p){float c=cos(yaw),s=sin(yaw);p=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);c=cos(tilt);s=sin(tilt);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
+void main(){vec3 p=point(q,a);vec3 du=point(q+vec2(.002,0.),a)-point(q-vec2(.002,0.),a);vec3 dv=point(q+vec2(0.,.002),a)-point(q-vec2(0.,.002),a);normal=rotate(normalize(cross(du,dv)+vec3(.00000001)));vec3 camera=rotate(p);camera.y-=.05;gl_Position=vec4(camera.x/(zoom*aspect),camera.y/zoom,-camera.z/12.,1.);pos=p;uv=q;material=(a.x<.5?0.:(a.x<1.5?1.:(a.x<2.5?2.:(a.x<4.5?3.:(a.x<5.5?2.:(a.x<6.5?1.:3.))))));}`;
+const fs=`precision highp float;varying vec3 normal,pos;varying float material;varying vec2 uv;uniform float clock,flow,pal,seed,detail;vec3 palette(float t){if(pal<.5){float x=fract(t)*5.;vec3 lilac=vec3(.48,.24,.83),pink=vec3(.98,.37,.65),peach=vec3(1.,.65,.27),ice=vec3(.23,.72,.98),pearl=vec3(.81,.73,.94);if(x<1.)return mix(lilac,pink,smoothstep(0.,1.,x));if(x<2.)return mix(pink,peach,smoothstep(1.,2.,x));if(x<3.)return mix(peach,pearl,smoothstep(2.,3.,x));if(x<4.)return mix(pearl,ice,smoothstep(3.,4.,x));return mix(ice,lilac,smoothstep(4.,5.,x));}t=fract(t);float legacyPal=pal-1.;vec3 a,b,c,d;if(legacyPal<.5){a=vec3(.055,.025,.25);b=vec3(.10,.42,.92);c=vec3(.68,.13,.75);d=vec3(1.,.32,.30);}else if(legacyPal<1.5){a=vec3(.25,.29,.34);b=vec3(.62,.87,.89);c=vec3(.98,.72,.83);d=vec3(1.,.87,.61);}else if(legacyPal<2.5){a=vec3(.035,.065,.58);b=vec3(.25,.31,1.);c=vec3(.98,.94,.7);d=vec3(.28,.65,.025);}else if(legacyPal<3.5){a=vec3(.11,.015,.31);b=vec3(.62,.14,.9);c=vec3(1.,.68,.89);d=vec3(.05,.85,.88);}else if(legacyPal<4.5){a=vec3(.38,.025,.06);b=vec3(.99,.15,.07);c=vec3(1.,.88,.3);d=vec3(.92,.32,.66);}else{a=vec3(.08,.12,.19);b=vec3(.38,.48,.61);c=vec3(.93,.97,1.);d=vec3(.3,.53,.56);}float k=t*5.;if(k<1.)return mix(a,b,smoothstep(0.,1.,k));if(k<2.)return mix(b,c,smoothstep(1.,2.,k));if(k<3.)return mix(c,d,smoothstep(2.,3.,k));if(k<4.)return mix(d,(legacyPal<.5?vec3(1.,.76,.24):(legacyPal<1.5?vec3(.88,.92,.94):vec3(.98,.045,.35))),smoothstep(3.,4.,k));return mix((legacyPal<.5?vec3(1.,.76,.24):(legacyPal<1.5?vec3(.88,.92,.94):vec3(.98,.045,.35))),a,smoothstep(4.,5.,k));}void main(){vec3 N=normalize(normal+vec3(.00001));if(!gl_FrontFacing)N=-N;float radius=length(pos.xz);float angle=atan(pos.z,pos.x);float wave=sin(uv.x*24.-clock*.6+sin(uv.y*18.))*detail;
+float band=radius*.17+pos.y*.13+N.x*.16+N.y*.10-clock*flow*.025+seed+wave*.012;
+vec3 color=palette(band);float vein=pow(.5+.5*sin(uv.x*90.+sin(uv.y*24.)*4.),12.);float ribs=pow(.5+.5*cos(uv.y*75.+uv.x*16.),18.);
+if(material>.5&&material<1.5){color=mix(color,palette(band+.22),vein*detail*.28);color*=1.-ribs*detail*.13;float edge=pow(abs(cos(uv.y*6.283185)),14.);color+=palette(band+.16)*edge*detail*.14;}
+if(material>1.5&&material<2.5){color=mix(palette(band+.25),vec3(1.,.91,.69),.27);}
+if(material>2.5){color=palette(band+.17)*1.12;}
+if(pal>1.5&&pal<2.5){float iridescence=.5+.5*sin(band*12.+N.x*2.5+N.y*1.8);color=mix(vec3(.70,.75,.77),palette(band+N.x*.13+N.y*.09),.30+.35*iridescence);}
+float diffuse=max(dot(N,normalize(vec3(-.5,.9,1.4))),0.);float spec=pow(max(dot(reflect(-normalize(vec3(-.5,.9,1.4)),N),vec3(0.,0.,1.)),0.),22.);float rim=pow(1.-abs(N.z),3.);color=color*(.58+.42*diffuse)+spec*(pal<.5?.36:(pal<2.5?.60:.3))+palette(band+.15)*rim*.18;if(pal<.5){
+// Richer satin pigments retain hue beneath the pearl reflections.
+float luminance=dot(color,vec3(.2126,.7152,.0722));
+color=max(vec3(0.),mix(vec3(luminance),color,1.18));
+float pearlGlow=pow(max(dot(N,normalize(vec3(.55,.35,1.))),0.),12.);
+color+=vec3(.70,.86,1.)*pearlGlow*.09;
+}
+// Ordered 4x4 Bayer stipple locked to the surface UVs, so highlights do not flicker.
+vec2 stipple=floor(uv*vec2(320.,112.));
+vec2 lo=mod(stipple,2.);vec2 hi=mod(floor(stipple*.5),2.);
+float b0=mod(2.*lo.x+3.*lo.y,4.);
+float b1=mod(2.*hi.x+3.*hi.y,4.);
+float threshold=(4.*b0+b1+.5)/16.;
+float gleam=clamp(spec*.78+rim*.30+pow(diffuse,6.)*.22,0.,1.);
+float spark=step(threshold,gleam*.62)*smoothstep(.10,.60,gleam);
+color+=vec3(.77,.91,1.)*spark*.42;
+color+=(threshold-.5)*.025;
+gl_FragColor=vec4(pow(max(color,vec3(0.)),vec3(.95)),1.);}`;
+
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+// Indexed parametric mesh: allocated and uploaded once, animated entirely on GPU.
+let vertices=[],indices=[];
+function surface(U,V,data){const start=vertices.length/6;for(let i=0;i<=U;i++)for(let j=0;j<=V;j++)vertices.push(i/U,j/V,...data);for(let i=0;i<U;i++)for(let j=0;j<V;j++){const k=start+i*(V+1)+j;indices.push(k,k+V+1,k+1,k+1,k+V+1,k+V+2)}}
+surface(32,10,[0,0,0,0]);
+for(let l=0;l<layers;l++)for(let k=0;k<petals;k++)surface(30,18,[1,l,k/petals*Math.PI*2+l*2.399963,k*.7+l]);
+for(let k=0;k<36;k++)surface(6,8,[3,k,.038+.015*Math.sin(k*2+seed),0]);
+for(let k=0;k<filaments;k++){surface(14,6,[2,k,0,filaments]);surface(6,8,[4,k,.047,filaments]);}
+for(let k=0;k<3;k++){surface(44,6,[5,k,0,0]);surface(30,18,[6,k,0,0]);}
+for(let k=0;k<14;k++)surface(5,6,[7,k,.017+(k%3)*.009,0]);
+if(vertices.length/6>65535)throw Error('Mesh exceeds 16-bit index limit');
+const indexCount=indices.length;
+const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+for(const [name,size,offset] of [['q',2,0],['a',4,8]]){const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,24,offset)}
+const ibo=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);vertices=null;indices=null;
+const uniforms={};for(const name of ['aspect','yaw','tilt','zoom','clock','seed','detail','bloom','flow','pal','form','shapeA','shapeB'])uniforms[name]=gl.getUniformLocation(program,name);
+// The HUD grid is drawn inside the artwork canvas so it survives NFT capture.
+const gridProgram=gl.createProgram();
+gl.attachShader(gridProgram,shader(gl.VERTEX_SHADER,`attribute vec2 b;void main(){gl_Position=vec4(b,0.,1.);}`));
+gl.attachShader(gridProgram,shader(gl.FRAGMENT_SHADER,`precision highp float;uniform vec2 resolution;uniform float bgPack;
+void main(){float cell=min(resolution.x,resolution.y)/4.;vec2 p=gl_FragCoord.xy;vec2 q=mod(p+cell*.5,cell)-cell*.5;
+float aa=.8;float thin=1.-smoothstep(.35,.35+aa,min(abs(q.x),abs(q.y)));
+float gap=1.-smoothstep(cell*.43,cell*.48,max(abs(q.x),abs(q.y)));
+float crossH=(1.-smoothstep(1.,1.+aa,abs(q.y)))*(1.-smoothstep(5.,6.+aa,abs(q.x)));
+float crossV=(1.-smoothstep(1.,1.+aa,abs(q.x)))*(1.-smoothstep(5.,6.+aa,abs(q.y)));
+float diagonal=1.-smoothstep(.25,.8,min(abs(q.x-q.y),abs(q.x+q.y))*.7071);
+float dash=step(.62,fract((q.x+cell*.5)/15.));
+float brightness=thin*gap*.025+max(crossH,crossV)*.18;
+vec2 st=p/resolution;
+vec3 color;
+if(bgPack<.5){
+  // Blue at left, warm gold above, coral at lower right.
+  float warm=smoothstep(.12,.80,st.x+.10*sin(st.y*3.));
+  vec3 cool=mix(vec3(.72,.83,.88),vec3(.22,.49,.67),smoothstep(.18,1.,st.y));
+  vec3 hot=mix(vec3(.86,.29,.23),vec3(.94,.69,.33),smoothstep(.04,.97,st.y));
+  color=mix(cool,hot,warm);
+}else if(bgPack<1.5){
+  // Powder pink, lilac and a soft blue corner.
+  color=mix(vec3(.95,.86,.94),vec3(.76,.51,.81),smoothstep(.10,.96,st.x));
+  float sky=exp(-dot((st-vec2(.12,.10))*vec2(1.6,1.7),(st-vec2(.12,.10))*vec2(1.6,1.7))*2.5);
+  color=mix(color,vec3(.58,.76,.84),sky*.87);
+  color=mix(color,vec3(.98,.89,.95),smoothstep(.30,1.,st.y)*.40);
+}else{
+  // Cobalt field with a sweeping cream-to-orange corner.
+  float diagonal=st.x*.78+(1.-st.y)*.64;
+  color=mix(vec3(.08,.32,.63),vec3(.26,.53,.72),smoothstep(.08,.70,diagonal));
+  color=mix(color,vec3(.85,.81,.73),smoothstep(.48,.89,diagonal));
+  color=mix(color,vec3(1.,.36,.10),smoothstep(.78,1.22,diagonal));
+}
+float grain=fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453)-.5;
+color+=grain*.024+vec3(.65,.72,.82)*brightness*.25;
+gl_FragColor=vec4(color,1.);}`));
+gl.linkProgram(gridProgram);if(!gl.getProgramParameter(gridProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(gridProgram));
+const gridBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,gridBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const flowerAttributes=[['q',2,0],['a',4,8]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
+const gridAttribute=gl.getAttribLocation(gridProgram,'b'),gridResolution=gl.getUniformLocation(gridProgram,'resolution');
+const gridPack=gl.getUniformLocation(gridProgram,'bgPack');
+function drawGrid(){gl.useProgram(gridProgram);gl.disable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,gridBuffer);gl.enableVertexAttribArray(gridAttribute);gl.vertexAttribPointer(gridAttribute,2,gl.FLOAT,false,0,0);gl.uniform2f(gridResolution,canvas.width,canvas.height);gl.uniform1f(gridPack,backgroundPack);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(gridAttribute);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);for(const [loc,size,offset] of flowerAttributes){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,24,offset)}}
+gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(0.,.278,.671,1);
+gl.uniform1f(uniforms.form,form);gl.uniform1f(uniforms.shapeA,shapeA);gl.uniform1f(uniforms.shapeB,shapeB);gl.uniform1f(uniforms.seed,seed);gl.uniform1f(uniforms.detail,complexity);gl.uniform1f(uniforms.bloom,bloom);gl.uniform1f(uniforms.flow,.65);gl.uniform1f(uniforms.pal,palette-1);
+let sizeDirty=true,start=0,frame=0,exporting=false;
+function resize(){const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);const scale=Math.min(devicePixelRatio||1,1.35,Math.sqrt(1300000/(w*h)));canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));gl.viewport(0,0,canvas.width,canvas.height);const aspect=canvas.width/canvas.height;gl.uniform1f(uniforms.aspect,aspect);gl.uniform1f(uniforms.zoom,Math.max(3.6,3.05/aspect));sizeDirty=false;}
+function draw(t){if(sizeDirty)resize();gl.uniform1f(uniforms.clock,t);gl.uniform1f(uniforms.yaw,turn+.22+.035*Math.sin(t*.19));gl.uniform1f(uniforms.tilt,.9+.025*Math.sin(t*.23));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawGrid();gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_SHORT,0);}
+function tick(){frame=0;if(document.hidden||exporting)return;draw(phase+(performance.now()-start)*.001*motion);if(motion>0)frame=requestAnimationFrame(tick);}
+window.addEventListener('resize',()=>{sizeDirty=true;if(!frame)frame=requestAnimationFrame(tick)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;}else if(!frame)frame=requestAnimationFrame(tick)});
+if(alea&&typeof alea.features==='function')alea.features({Petals:petals,Layers:layers,Bloom:bloom,Palette:paletteNames[palette-1],Motion:motion,Filaments:filaments,Form:formNames[form],Background:backgroundNames[backgroundPack]});
+// Canonical first image is independent of frame rate and capture timing.
+draw(phase);gl.finish();if(alea&&typeof alea.ready==='function')alea.ready();start=performance.now();if(motion>0)frame=requestAnimationFrame(tick);
+
+// Self-contained GIF89a encoder. Fixed-width literal blocks reset the LZW
+// dictionary before it grows: portable decoding without external scripts/workers.
+function gifFrame(indices){
+ const bytes=[];let bits=0,count=0;
+ function code(n){bits|=n<<count;count+=9;while(count>=8){bytes.push(bits&255);bits>>>=8;count-=8;}}
+ for(let i=0;i<indices.length;i+=200){code(256);for(let j=i;j<Math.min(i+200,indices.length);j++)code(indices[j]);}
+ code(257);if(count)bytes.push(bits&255);
+ const blocks=[8];for(let i=0;i<bytes.length;i+=255){let n=Math.min(255,bytes.length-i);blocks.push(n,...bytes.slice(i,i+n));}blocks.push(0);return new Uint8Array(blocks);
+}
+function gifHeader(w,h){
+ const bytes=[];const word=n=>bytes.push(n&255,n>>8&255);
+ for(const c of 'GIF89a')bytes.push(c.charCodeAt(0));word(w);word(h);bytes.push(247,0,0);
+ for(let i=0;i<256;i++){const j=Math.min(i,251);bytes.push(Math.round(Math.floor(j/42)*255/5),Math.round(Math.floor(j%42/6)*255/6),Math.round(j%6*255/5));}
+ bytes.push(33,255,11);for(const c of 'NETSCAPE2.0')bytes.push(c.charCodeAt(0));bytes.push(3,1,0,0,0);return new Uint8Array(bytes);
+}
+function quantize(data){const out=new Uint8Array(data.length/4);const dither=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];for(let i=0;i<out.length;i++){const x=i%exportWidth,y=Math.floor(i/exportWidth),d=(dither[(y%4)*4+x%4]/16-.5)*.65;const r=Math.max(0,Math.min(5,Math.round(data[i*4]*5/255+d))),g=Math.max(0,Math.min(6,Math.round(data[i*4+1]*6/255+d))),b=Math.max(0,Math.min(5,Math.round(data[i*4+2]*5/255+d)));out[i]=r*42+g*6+b;}return out;}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+const pngButton=document.querySelector('#save-png'),gifButton=document.querySelector('#save-gif'),exportUI=document.querySelector('.exports'),exportStatus=document.querySelector('.export-status');let exportWidth=0;
+pngButton.addEventListener('click',()=>{try{draw(phase+(performance.now()-start)*.001*motion);canvas.toBlob(blob=>{if(blob)download(blob,'rievsux-chromatic-bloom.png');else exportStatus.textContent='PNG export failed. Please try again.';},'image/png');}catch(e){exportStatus.textContent='PNG export failed. Please try again.';}});
+gifButton.addEventListener('click',async()=>{
+ if(exporting)return;exporting=true;if(frame)cancelAnimationFrame(frame);frame=0;
+ pngButton.disabled=gifButton.disabled=true;exportUI.classList.add('busy');
+ const began=performance.now(),base=phase+(began-start)*.001*motion;
+ try{
+  if(sizeDirty)resize();const w=canvas.width,h=canvas.height,scale=Math.min(1,480/Math.max(w,h));
+  const capture=document.createElement('canvas');capture.width=Math.max(1,Math.round(w*scale));capture.height=Math.max(1,Math.round(h*scale));exportWidth=capture.width;
+  const ctx=capture.getContext('2d',{willReadFrequently:true}),parts=[gifHeader(capture.width,capture.height)];
+  for(let i=0;i<50;i++){
+   if(canvas.width!==w||canvas.height!==h)throw Error('Window resized');
+   draw(base+i*.1*motion);ctx.drawImage(canvas,0,0,capture.width,capture.height);
+   const pixels=quantize(ctx.getImageData(0,0,capture.width,capture.height).data);
+   // 50 frames, each exactly 10 centiseconds = five seconds.
+   parts.push(new Uint8Array([33,249,4,4,10,0,0,0,44,0,0,0,0,capture.width&255,capture.width>>8,capture.height&255,capture.height>>8,0]),gifFrame(pixels));
+   exportStatus.textContent='Creating GIF '+Math.round((i+1)*2)+'%';await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  parts.push(new Uint8Array([59]));download(new Blob(parts,{type:'image/gif'}),'rievsux-chromatic-bloom-5s.gif');exportStatus.textContent='GIF saved · 5 seconds';
+ }catch(e){exportStatus.textContent=e.message==='Window resized'?'Window resized. Please export again.':'GIF export failed. Please try again.';}
+ finally{start+=performance.now()-began;exporting=false;pngButton.disabled=gifButton.disabled=false;exportUI.classList.remove('busy');draw(base);if(motion>0&&!document.hidden&&!frame)frame=requestAnimationFrame(tick);}
+});
+
+</script></body></html>

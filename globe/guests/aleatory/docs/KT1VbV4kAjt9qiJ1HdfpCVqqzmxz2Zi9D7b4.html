@@ -1,0 +1,624 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"oosMcv36j4Q73FLHH1EXXxcGELVu99mGs3Ah69e1HTGswDUYwsp","params":{},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+<meta charset="utf-8">
+<title>Relief</title>
+<style>html,body{margin:0;height:100%;background:#efe8dc;overflow:hidden}canvas{display:block}</style>
+<script>
+if (!window.$alea) {
+  var q = new URLSearchParams(location.search);
+  var seed = q.get("seed") || Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    return function () { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return h >>> 0; };
+  }
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); d = (d + 1) | 0; t = (t + d) | 0; c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+  var s = xmur3(seed), rand = sfc32(s(), s(), s(), s());
+  Math.random = rand;
+  window.$alea = {
+    seed: seed, hash: seed, params: {}, rand: rand, random: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: function (n, f) { return f; },
+    features: function (o) { console.log("features", o); return o; },
+    ready: function () { console.log("ready"); }
+  };
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+var alea = window.$alea;
+var SIZE = 1000;
+var c = document.getElementById("c");
+c.width = c.height = SIZE;
+function fit() {
+  var side = Math.min(innerWidth, innerHeight);
+  c.style.width = c.style.height = side + "px";
+  c.style.margin = ((innerHeight - side) / 2) + "px auto";
+}
+fit();
+addEventListener("resize", fit);
+var ctx = c.getContext("2d");
+
+var times = [
+  { name: "Dawn", sky: "#f6d2be", land: "#f8efe6", ink: "#2c221c", shade: "#e08a72", tree: "#2a3830", skyInk: "#8a4a3a" },
+  { name: "Day", sky: "#f7f4ee", land: "#fbf8f3", ink: "#1c1c1c", shade: "#cfc6b8", tree: "#1c1c1c", skyInk: "#1c1c1c" },
+  { name: "Dusk", sky: "#e7b08e", land: "#f0d4c0", ink: "#2c1a22", shade: "#c4545c", tree: "#241820", skyInk: "#6a2430" },
+  { name: "Night", sky: "#172033", land: "#243044", ink: "#e7eef6", shade: "#3d5f8a", tree: "#d5e4f2", skyInk: "#e7eef6" }
+];
+var heights = [
+  { name: "Low", w: 20, h: 170 },
+  { name: "Mid", w: 46, h: 280 },
+  { name: "High", w: 34, h: 400 }
+];
+var names = ["MUTEZ RANGE", "BAKER'S RIDGE", "OXFORD SPIRE", "CYCLE CREST", "GHOST PASS", "ROLL SUMMIT", "MERIDIAN TEETH", "ENDORSEMENT PEAK", "GHOSTNET WALL", "QUORUM HORNS"];
+var time = alea.pick(times);
+var height = weighted(heights);
+var peaks = alea.randInt(3, 8);
+var trees = alea.randInt(6, 32);
+var shadeName = alea.pick(["Open", "Hatched", "Split", "Contour"]);
+var skyKind = time.name === "Night" ? alea.pick(["Stars", "Moon", "Stars and Moon"]) : alea.pick(["Clear", "Sun", "Clouds", "Sun and Clouds"]);
+var rangeName = alea.pick(names);
+var base = 700;
+
+ctx.fillStyle = time.sky;
+ctx.fillRect(0, 0, SIZE, SIZE);
+sky();
+var range = buildRange();
+ground(range);
+drawRange(range);
+forests();
+horizon();
+frame();
+tezSeal();
+caption();
+
+alea.features({
+  Range: rangeName,
+  Height: height.name,
+  Peaks: String(peaks),
+  Trees: String(trees),
+  Time: time.name,
+  Shade: shadeName,
+  Sky: skyKind
+});
+alea.ready();
+
+function weighted(table) {
+  var total = 0, i, acc = 0, r;
+  for (i = 0; i < table.length; i++) total += table[i].w;
+  r = alea.rand() * total;
+  for (i = 0; i < table.length; i++) { acc += table[i].w; if (r <= acc) return table[i]; }
+  return table[table.length - 1];
+}
+function sky() {
+  if (skyKind.indexOf("Stars") >= 0) {
+    ctx.fillStyle = time.skyInk;
+    for (var i = 0; i < alea.randInt(28, 70); i++) {
+      var x = 80 + alea.rand() * 840, y = 80 + alea.rand() * 360;
+      ctx.globalAlpha = 0.4 + alea.rand() * 0.6;
+      ctx.fillRect(x, y, alea.chance(0.2) ? 2.4 : 1.4, 1.4);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (skyKind.indexOf("Moon") >= 0) moon(160 + alea.rand() * 640, 120 + alea.rand() * 160);
+  if (skyKind.indexOf("Sun") >= 0) sun(180 + alea.rand() * 620, 130 + alea.rand() * 150);
+  if (skyKind.indexOf("Clouds") >= 0) {
+    var n = alea.randInt(2, 5);
+    for (var cix = 0; cix < n; cix++) cloud(120 + alea.rand() * 700, 110 + alea.rand() * 180);
+  }
+}
+function moon(x, y) {
+  ctx.strokeStyle = time.skyInk;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 28, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + 10, y - 4, 22, 0, Math.PI * 2);
+  ctx.fillStyle = time.sky;
+  ctx.fill();
+}
+function sun(x, y) {
+  ctx.strokeStyle = time.skyInk;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  for (var i = 0; i < 10; i++) {
+    var a = i / 10 * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30);
+    ctx.lineTo(x + Math.cos(a) * 42, y + Math.sin(a) * 42);
+    ctx.stroke();
+  }
+}
+function cloud(x, y) {
+  ctx.strokeStyle = time.skyInk;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 16, Math.PI, 0);
+  ctx.arc(x + 22, y - 6, 20, Math.PI, 0);
+  ctx.arc(x + 46, y, 14, Math.PI, 0);
+  ctx.stroke();
+}
+function buildRange() {
+  var pts = [{ x: 70, y: base }];
+  var main = alea.randInt(1, Math.max(1, peaks - 2));
+  for (var i = 0; i < peaks; i++) {
+    var x = 90 + ((i + 0.45) / peaks) * 800 + alea.randBetween(-36, 36);
+    var h = height.h * (i === main ? 1 : alea.randBetween(0.32, 0.8));
+    if (alea.chance(0.18)) h *= 0.55;
+    pts.push({ x: x, y: base - h, peak: true, main: i === main });
+    if (i < peaks - 1) pts.push({ x: x + alea.randBetween(36, 100), y: base - h * alea.randBetween(0.18, 0.58), peak: false });
+  }
+  pts.push({ x: 930, y: base });
+  return pts;
+}
+function ground(pts) {
+  ctx.fillStyle = time.land;
+  ctx.beginPath();
+  ctx.moveTo(60, 900);
+  pts.forEach(function (p) { ctx.lineTo(p.x, p.y); });
+  ctx.lineTo(940, 900);
+  ctx.fill();
+}
+function drawRange(pts) {
+  ctx.strokeStyle = time.ink;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+  pts.forEach(function (p, i) {
+    if (!p.peak) return;
+    var next = pts[Math.min(i + 1, pts.length - 1)];
+    var prev = pts[Math.max(i - 1, 0)];
+    if (p.main) tezPeak(p);
+    if (shadeName !== "Open") hatch(prev, p, next);
+    ridge(p, next);
+  });
+}
+function ridge(a, b) {
+  ctx.strokeStyle = time.ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y + 10);
+  ctx.lineTo(a.x + (b.x - a.x) * 0.42, a.y + (b.y - a.y) * 0.5);
+  ctx.stroke();
+}
+function hatch(prev, peak, next) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(prev.x, prev.y);
+  ctx.lineTo(peak.x, peak.y);
+  ctx.lineTo(next.x, next.y);
+  ctx.closePath();
+  ctx.clip();
+  ctx.strokeStyle = time.shade;
+  ctx.lineWidth = 1.3;
+  var step = shadeName === "Contour" ? 16 : shadeName === "Split" ? 9 : 13;
+  for (var y = peak.y + 12; y < base; y += step) {
+    ctx.beginPath();
+    if (shadeName === "Contour") {
+      ctx.moveTo(peak.x - 180, y);
+      ctx.quadraticCurveTo(peak.x, y + 10, peak.x + 40, y + 28);
+    } else {
+      ctx.moveTo(peak.x - 150, y);
+      ctx.lineTo(peak.x + 24, y + 64);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function tezPeak(p) {
+  ctx.save();
+  ctx.translate(p.x, p.y + 36);
+  ctx.strokeStyle = time.ink;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, -16);
+  ctx.lineTo(12, 8);
+  ctx.lineTo(-12, 8);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+function forests() {
+  var placed = 0;
+  var clusters = alea.randInt(2, 5);
+  for (var cix = 0; cix < clusters && placed < trees; cix++) {
+    var x = 90 + alea.rand() * 760;
+    var n = Math.min(trees - placed, alea.randInt(3, 9));
+    for (var i = 0; i < n; i++) tree(x + i * alea.randBetween(12, 20), base - 4, 14 + alea.rand() * 22, alea.chance(0.35));
+    placed += n;
+  }
+}
+function tree(x, y, h, filled) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - h);
+  ctx.lineTo(x + h * 0.4, y);
+  ctx.lineTo(x - h * 0.4, y);
+  ctx.closePath();
+  ctx.lineWidth = 2;
+  if (filled) { ctx.fillStyle = time.tree; ctx.fill(); }
+  else { ctx.strokeStyle = time.tree; ctx.stroke(); }
+}
+function horizon() {
+  ctx.strokeStyle = time.ink;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(80, base + 26);
+  ctx.quadraticCurveTo(280, base + alea.randBetween(-8, 18), 500, base + 34);
+  ctx.quadraticCurveTo(740, base + 58, 920, base + 22);
+  ctx.stroke();
+}
+function frame() {
+  ctx.strokeStyle = time.ink;
+  ctx.lineWidth = 2.4;
+  ctx.strokeRect(40, 40, SIZE - 80, SIZE - 80);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(54, 54, SIZE - 108, SIZE - 108);
+  ctx.strokeStyle = time.skyInk;
+  [[70, 70], [930, 70], [70, 930], [930, 930]].forEach(function (p) {
+    ctx.beginPath();
+    ctx.moveTo(p[0] - 8, p[1]); ctx.lineTo(p[0] + 8, p[1]);
+    ctx.moveTo(p[0], p[1] - 8); ctx.lineTo(p[0], p[1] + 8);
+    ctx.stroke();
+  });
+}
+function tezSeal() {
+  var x = 860, y = 78;
+  ctx.strokeStyle = time.ink;
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(x, y, 52, 52);
+  ctx.beginPath();
+  ctx.moveTo(x + 26, y + 10);
+  ctx.lineTo(x + 40, y + 36);
+  ctx.lineTo(x + 12, y + 36);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.font = "11px Georgia";
+  ctx.fillStyle = time.ink;
+  ctx.fillText("ꜩ", x + 20, y + 48);
+}
+function caption() {
+  ctx.fillStyle = time.ink;
+  ctx.font = "22px Georgia";
+  ctx.textAlign = "left";
+  ctx.fillText(rangeName, 72, 900);
+  ctx.font = "13px Georgia";
+  ctx.globalAlpha = 0.75;
+  ctx.fillText(time.name.toUpperCase() + "  ·  " + peaks + " PEAKS  ·  " + trees + " TREES  ·  " + shadeName.toUpperCase(), 72, 926);
+  ctx.globalAlpha = 1;
+}
+</script>
+</body>
+</html>

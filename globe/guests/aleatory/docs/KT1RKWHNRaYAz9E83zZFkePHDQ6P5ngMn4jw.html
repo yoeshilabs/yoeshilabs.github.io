@@ -1,0 +1,797 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"ootxhhc1K7rfx6pFgAMJeKv6hxAUdMFDb1ehu5ULybGvoiLZc1G","params":{},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+<meta charset="utf-8">
+<title>The Pull</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{display:block}</style>
+<script>
+if (!window.$alea) {
+  var q = new URLSearchParams(location.search);
+  var seed = q.get("seed") || Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    return function () { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return h >>> 0; };
+  }
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); d = (d + 1) | 0; t = (t + d) | 0; c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+  var s = xmur3(seed), rand = sfc32(s(), s(), s(), s());
+  Math.random = rand;
+  window.$alea = {
+    seed: seed, hash: seed, params: {}, rand: rand, random: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: function (n, f) { return f; },
+    features: function (o) { console.log("features", o); return o; },
+    ready: function () { console.log("ready"); }
+  };
+}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+var alea = window.$alea;
+var SIZE = 1000;
+var c = document.getElementById("c");
+c.width = c.height = SIZE;
+function fit() {
+  var side = Math.min(innerWidth, innerHeight);
+  c.style.width = c.style.height = side + "px";
+  c.style.margin = ((innerHeight - side) / 2) + "px auto";
+}
+fit();
+addEventListener("resize", fit);
+var ctx = c.getContext("2d");
+
+var sets = [
+  { name: "Madder", bg: "#cbb892", field: "#8e2e28", motif: "#f0d7a6", ink: "#3c120e", accent: "#c45a42" },
+  { name: "Indigo", bg: "#c4b49a", field: "#1a3054", motif: "#eadcc6", ink: "#0c1830", accent: "#4a6e9a" },
+  { name: "Saffron", bg: "#e2cca0", field: "#c47a14", motif: "#3a2410", ink: "#4a2c08", accent: "#f0c060" },
+  { name: "Emerald", bg: "#d4c8b0", field: "#1c5e48", motif: "#f2ead4", ink: "#0e2e24", accent: "#3d9474" },
+  { name: "Night", bg: "#7a7268", field: "#14181c", motif: "#e4d4a8", ink: "#080a0c", accent: "#4a5460" },
+  { name: "Tez", bg: "#c5d4d8", field: "#0d54e0", motif: "#f4f8ff", ink: "#061a44", accent: "#6a9aff" }
+];
+var weaves = ["Medallion", "Diamond", "Stripe", "Lattice", "Border"];
+var lines = [
+  ["NOT A RUG", "PROBABLY"],
+  ["THIS IS FINE", "THE RUG IS NOT"],
+  ["TRUST THE", "TEAM"],
+  ["ROADMAP", "TBA"],
+  ["LIQUIDITY", "RELOCATED"],
+  ["WE ARE NOT", "LEAVING"],
+  ["FLOOR PRICE", "IS A FEELING"],
+  ["UTILITY", "COMING SOON"],
+  ["DEV IS", "SLEEPING"],
+  ["COMMUNITY", "IS THE PRODUCT"],
+  ["LAST CHANCE", "TO EXIT"],
+  ["SER", "DOXXED"],
+  ["PULL UP", "A CHAIR"],
+  ["NICE RUG", "WHERE IS IT"],
+  ["HODL", "THE CARPET"],
+  ["WEN", "RUG"],
+  ["TOTALLY", "NOT A PULL"],
+  ["TEAM TOKENS", "UNLOCKED"],
+  ["ART IS", "THE UTILITY"],
+  ["SEE YOU", "ON THE OTHER CHAIN"],
+  ["MINT NOW", "ASK LATER"],
+  ["THE FLOOR", "HAS LEFT"],
+  ["STILL HERE", "TECHNICALLY"],
+  ["NO RUG", "JUST VIBES"],
+  ["GOT GOATED", "THEN GHOSTED"],
+  ["DEV GOT", "GOATED"],
+  ["TEAM", "GHOSTED"],
+  ["NOT GOATED", "JUST GHOSTED"],
+  ["GOATED UNTIL", "GHOSTED"],
+  ["WEN GOATED", "THEN GHOSTED"]
+];
+var ends = [
+  "the rug dissolved",
+  "nothing to see here",
+  "liquidity has left",
+  "the floor remains",
+  "team unavailable",
+  "utility not found",
+  "this page is a rug",
+  "gone, like the roadmap",
+  "please hold",
+  "error: trust not found",
+  "got goated, then ghosted",
+  "the team ghosted",
+  "goated, briefly",
+  "ghosted by the floor"
+];
+var floors = ["Boards", "Parquet", "Tile", "Concrete", "Stone"];
+var floorKind = alea.pick(floors);
+var endLine = alea.pick(ends);
+var set = alea.pick(sets);
+var weave = alea.pick(weaves);
+var line = alea.pick(lines);
+var knots = alea.randInt(8, 16);
+
+var rugCache = document.createElement("canvas");
+rugCache.width = rugCache.height = SIZE;
+var rctx = rugCache.getContext("2d");
+var off = document.createElement("canvas");
+off.width = off.height = SIZE;
+var octx = off.getContext("2d");
+var cached = false;
+
+function render(p) {
+  boards();
+  var rugP = Math.min(1, p / 0.62);
+  if (rugP < 1) {
+    if (!cached) {
+      var main = ctx;
+      ctx = rctx;
+      rug();
+      ctx = main;
+      cached = true;
+    }
+    octx.clearRect(0, 0, SIZE, SIZE);
+    octx.drawImage(rugCache, 0, 0);
+    if (rugP > 0) punch(rugP);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - rugP * 0.35);
+    ctx.drawImage(off, 0, 0);
+    ctx.restore();
+  }
+  if (p > 0.74 && endLine) plaque((p - 0.74) / 0.26);
+}
+function punch(rugP) {
+  var img = octx.getImageData(40, 48, 920, 870);
+  var d = img.data, w = 920, h = 870, kill = Math.min(1, rugP);
+  for (var y = 0; y < h; y += 4) {
+    for (var x = 0; x < w; x += 4) {
+      if (hash(x, y) >= kill) continue;
+      for (var dy = 0; dy < 4 && y + dy < h; dy++) {
+        var row = (y + dy) * w;
+        for (var dx = 0; dx < 4 && x + dx < w; dx++) d[(row + x + dx) * 4 + 3] = 0;
+      }
+    }
+  }
+  octx.putImageData(img, 40, 48);
+}
+function hash(x, y) {
+  var h = Math.imul(x * 374761393 + y * 668265263, 1274126177);
+  h = (h ^ (h >>> 13)) >>> 0;
+  return (h % 1000) / 1000;
+}
+function boards() {
+  if (floorKind === "Boards") woodBoards();
+  else if (floorKind === "Parquet") parquet();
+  else if (floorKind === "Tile") tile();
+  else if (floorKind === "Concrete") concrete();
+  else stone();
+}
+function woodBoards() {
+  for (var i = 0; i < 16; i++) {
+    var g = ctx.createLinearGradient(0, i * 64, 0, i * 64 + 64);
+    g.addColorStop(0, shade(set.bg, 18));
+    g.addColorStop(0.5, set.bg);
+    g.addColorStop(1, shade(set.bg, -20));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, i * 64, SIZE, 62);
+    ctx.fillStyle = "rgba(0,0,0,0.14)";
+    ctx.fillRect(0, i * 64 + 60, SIZE, 2);
+  }
+}
+function parquet() {
+  ctx.fillStyle = shade(set.bg, -8);
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.strokeStyle = "rgba(0,0,0,0.18)";
+  ctx.lineWidth = 1;
+  for (var y = 0; y < SIZE; y += 80) {
+    for (var x = 0; x < SIZE; x += 80) {
+      ctx.save();
+      ctx.translate(x + 40, y + 40);
+      ctx.rotate(((x + y) / 80) % 2 ? 0.8 : -0.8);
+      ctx.fillStyle = (x + y) % 160 < 80 ? shade(set.bg, 12) : shade(set.bg, -14);
+      ctx.fillRect(-36, -14, 72, 28);
+      ctx.strokeRect(-36, -14, 72, 28);
+      ctx.restore();
+    }
+  }
+}
+function tile() {
+  for (var y = 0; y < SIZE; y += 100) {
+    for (var x = 0; x < SIZE; x += 100) {
+      ctx.fillStyle = (x + y) % 200 < 100 ? shade(set.bg, 10) : shade(set.bg, -12);
+      ctx.fillRect(x + 2, y + 2, 96, 96);
+    }
+  }
+}
+function concrete() {
+  var g = ctx.createLinearGradient(0, 0, 0, SIZE);
+  g.addColorStop(0, shade(set.bg, 6));
+  g.addColorStop(1, shade(set.bg, -16));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillStyle = "rgba(0,0,0,0.08)";
+  for (var i = 0; i < 180; i++) ctx.fillRect((i * 137) % SIZE, (i * 89) % SIZE, 2, 2);
+  ctx.strokeStyle = "rgba(0,0,0,0.15)";
+  ctx.beginPath();
+  ctx.moveTo(0, 480); ctx.lineTo(SIZE, 500);
+  ctx.moveTo(500, 0); ctx.lineTo(520, SIZE);
+  ctx.stroke();
+}
+function stone() {
+  ctx.fillStyle = shade(set.bg, -6);
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  for (var i = 0; i < 40; i++) {
+    var x = (i * 173) % 960, y = (i * 211) % 960;
+    ctx.fillStyle = i % 2 ? shade(set.bg, 14) : shade(set.bg, -18);
+    ctx.beginPath();
+    ctx.ellipse(x + 40, y + 30, 50 + (i % 5) * 8, 28 + (i % 3) * 6, i * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+function rug() {
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath();
+  ctx.ellipse(512, 936, 410, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  var body = ctx.createLinearGradient(48, 58, 940, 890);
+  body.addColorStop(0, shade(set.field, 30));
+  body.addColorStop(0.4, set.field);
+  body.addColorStop(1, shade(set.field, -26));
+  ctx.fillStyle = set.ink;
+  ctx.fillRect(48, 58, 904, 844);
+  ctx.fillStyle = body;
+  ctx.fillRect(64, 74, 872, 812);
+  bands();
+  fringe();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(128, 150, 744, 680);
+  ctx.clip();
+  ctx.fillStyle = body;
+  ctx.fillRect(128, 150, 744, 680);
+  pile();
+  if (weave === "Medallion") medallion();
+  else if (weave === "Diamond") diamond();
+  else if (weave === "Stripe") stripe();
+  else if (weave === "Lattice") lattice();
+  else borderOnly();
+  corners();
+  slogan();
+  vignette();
+  ctx.restore();
+}
+function pile() {
+  ctx.strokeStyle = shade(set.field, 34);
+  ctx.globalAlpha = 0.2;
+  ctx.lineWidth = 1;
+  for (var y = 155; y < 820; y += 3) {
+    ctx.beginPath();
+    ctx.moveTo(132, y);
+    ctx.lineTo(868, y + 1);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function fringe() {
+  ctx.strokeStyle = shade(set.motif, -8);
+  ctx.lineWidth = 1;
+  for (var x = 80; x < 920; x += 4) {
+    ctx.beginPath();
+    ctx.moveTo(x, 74);
+    ctx.lineTo(x + (x % 8) - 3, 50);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, 886);
+    ctx.lineTo(x + (x % 6) - 2, 914);
+    ctx.stroke();
+  }
+}
+function vignette() {
+  var g = ctx.createRadialGradient(500, 480, 160, 500, 480, 440);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,0.24)");
+  ctx.fillStyle = g;
+  ctx.fillRect(128, 150, 744, 680);
+}
+function bands() {
+  ctx.fillStyle = set.motif;
+  ctx.fillRect(78, 88, 844, 16);
+  ctx.fillRect(78, 856, 844, 16);
+  ctx.fillRect(78, 88, 16, 784);
+  ctx.fillRect(906, 88, 16, 784);
+  ctx.fillStyle = set.accent;
+  ctx.globalAlpha = 0.7;
+  ctx.fillRect(98, 108, 804, 8);
+  ctx.fillRect(98, 844, 804, 8);
+  ctx.globalAlpha = 1;
+}
+function medallion() {
+  var cx = 500, cy = 490;
+  ctx.strokeStyle = set.motif;
+  ctx.lineWidth = 2;
+  for (var r = 28; r <= 150; r += 16) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 0.68, r, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = set.motif;
+  ctx.beginPath(); ctx.ellipse(cx, cy, 110, 145, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = set.field;
+  ctx.beginPath(); ctx.ellipse(cx, cy, 72, 95, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = set.accent;
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(cx, cy, 72, 95, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = set.accent;
+  ctx.beginPath(); ctx.ellipse(cx, cy, 32, 42, 0, 0, Math.PI * 2); ctx.fill();
+  for (var i = 0; i < 16; i++) {
+    var a = i / 16 * Math.PI * 2;
+    petal(cx + Math.cos(a) * 165, cy + Math.sin(a) * 200, a);
+    if (i % 2 === 0) petal(cx + Math.cos(a) * 120, cy + Math.sin(a) * 145, a);
+  }
+}
+function petal(x, y, a) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14, 30, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+function diamond() {
+  ctx.lineWidth = 1.5;
+  for (var y = 200; y < 770; y += 36) {
+    for (var x = 178; x < 825; x += 36) {
+      ctx.strokeStyle = set.motif;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 13); ctx.lineTo(x + 13, y); ctx.lineTo(x, y + 13); ctx.lineTo(x - 13, y);
+      ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle = set.accent;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y);
+      ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = (x + y) % 72 < 36 ? set.accent : set.motif;
+      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+function stripe() {
+  for (var i = 0; i < 24; i++) {
+    ctx.fillStyle = i % 2 ? set.motif : set.accent;
+    ctx.globalAlpha = 0.3 + (i % 3) * 0.22;
+    ctx.fillRect(150, 185 + i * 24, 700, i % 2 ? 7 : 13);
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = set.ink;
+  ctx.lineWidth = 1.2;
+  for (var j = 0; j < 12; j++) {
+    ctx.beginPath();
+    ctx.moveTo(165, 200 + j * 46);
+    ctx.bezierCurveTo(300, 178 + j * 46, 700, 222 + j * 46, 835, 200 + j * 46);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(500, 200 + j * 46, 6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+function lattice() {
+  ctx.strokeStyle = set.motif;
+  ctx.lineWidth = 1.3;
+  ctx.globalAlpha = 0.65;
+  for (var i = -12; i < 24; i++) {
+    ctx.beginPath();
+    ctx.moveTo(155 + i * 30, 175);
+    ctx.lineTo(155 + i * 30 + 380, 780);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(155 + i * 30, 780);
+    ctx.lineTo(155 + i * 30 + 380, 175);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (var k = 0; k < 80; k++) {
+    var x = 175 + (k * 83) % 650;
+    var y = 195 + (k * 41) % 550;
+    ctx.strokeStyle = set.accent;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = set.motif;
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function borderOnly() {
+  ctx.strokeStyle = set.motif;
+  for (var n = 0; n < 6; n++) {
+    ctx.lineWidth = n % 2 ? 2 : 4;
+    ctx.strokeRect(155 + n * 14, 180 + n * 14, 690 - n * 28, 600 - n * 28);
+  }
+  ctx.lineWidth = 1.3;
+  for (var i = 0; i < 22; i++) {
+    ctx.beginPath(); ctx.arc(175 + i * 29, 205, 4.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(175 + i * 29, 755, 4.5, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+function corners() {
+  ctx.strokeStyle = set.motif;
+  ctx.lineWidth = 2;
+  [[160, 175], [840, 175], [160, 785], [840, 785]].forEach(function (p) {
+    ctx.beginPath(); ctx.arc(p[0], p[1], 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, Math.PI * 2);
+    ctx.fillStyle = set.accent; ctx.fill();
+  });
+}
+function slogan() {
+  ctx.fillStyle = "#f6f1e6";
+  ctx.fillRect(180, 400, 640, 190);
+  ctx.strokeStyle = set.ink;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(180, 400, 640, 190);
+  ctx.fillStyle = "#1a1614";
+  ctx.textAlign = "center";
+  ctx.font = "bold 52px Georgia";
+  ctx.fillText(line[0], 500, 470);
+  ctx.font = "bold 40px Georgia";
+  ctx.fillText(line[1], 500, 530);
+}
+function plaque(a) {
+  ctx.globalAlpha = Math.max(0, Math.min(1, a));
+  ctx.fillStyle = "#f6f1e6";
+  ctx.fillRect(220, 400, 560, 150);
+  ctx.fillStyle = "#1a1614";
+  ctx.textAlign = "center";
+  ctx.font = "22px Georgia";
+  ctx.fillText(endLine, 500, 455);
+  ctx.font = "15px Georgia";
+  ctx.fillText(weave.toUpperCase() + "  ·  " + set.name.toUpperCase() + "  ·  " + floorKind.toUpperCase(), 500, 498);
+  ctx.globalAlpha = 1;
+}
+function shade(hex, amt) {
+  var n = parseInt(hex.slice(1), 16);
+  var r = Math.max(0, Math.min(255, (n >> 16) + amt));
+  var g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+  var b = Math.max(0, Math.min(255, (n & 255) + amt));
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+var p = 0;
+render(0);
+alea.features({
+  Weave: weave,
+  Palette: set.name,
+  Floor: floorKind,
+  Line: line[0] + " " + line[1],
+  End: endLine
+});
+alea.ready();
+
+var start = null;
+function loop(now) {
+  if (!start) start = now + 1600;
+  p = Math.min(1, Math.max(0, now - start) / 6500);
+  render(p);
+  if (p < 1) requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

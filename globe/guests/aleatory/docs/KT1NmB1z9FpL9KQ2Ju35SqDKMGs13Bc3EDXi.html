@@ -1,0 +1,919 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"ooaqPKRU3SMC1feA45hvJck6LzE2zd6CmmiujRYTQfRgdh64yHs","params":{},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+  <meta charset="utf-8">
+  <title>tezzard in the forest</title>
+  <style>html,body{margin:0;height:100%;background:#bdbdbb;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<script>
+(function () {
+    // alea:harness:start
+    if (!window.$alea) {
+      var query = new URLSearchParams(location.search);
+      var q = query.get("seed");
+      var seed = q || Array.from(crypto.getRandomValues(new Uint8Array(32)))
+        .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      // alea:harness-core:start
+      function xmur3(str) {
+        var h = 1779033703 ^ str.length;
+        for (var i = 0; i < str.length; i++) {
+          h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+          h = (h << 13) | (h >>> 19);
+        }
+        return function () {
+          h = Math.imul(h ^ (h >>> 16), 2246822507);
+          h = Math.imul(h ^ (h >>> 13), 3266489909);
+          h ^= h >>> 16;
+          return h >>> 0;
+        };
+      }
+      function sfc32(a, b, c, d) {
+        return function () {
+          a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+          var t = (a + b) | 0;
+          a = b ^ (b >>> 9);
+          b = (c + (c << 3)) | 0;
+          c = (c << 21) | (c >>> 11);
+          d = (d + 1) | 0;
+          t = (t + d) | 0;
+          c = (c + t) | 0;
+          return (t >>> 0) / 4294967296;
+        };
+      }
+      // alea:harness-core:end
+      var s = xmur3(seed);
+      var rand = sfc32(s(), s(), s(), s());
+      Math.random = rand;
+      window.$alea = {
+        seed: seed, hash: seed, params: {}, rand: rand, random: rand,
+        randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+        randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+        pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+        chance: function (p) { return rand() < p; },
+        param: function (n, f) {
+          var v = query.get("p." + n);
+          if (v === null) return f;
+          if (v === "true") return true;
+          if (v === "false") return false;
+          return v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+        },
+        features: function (o) { console.log("features", o); return o; },
+        ready: function () { console.log("ready, captured here"); }
+      };
+      var booted = false;
+      var devBoot = function () {
+        if (booted) return;
+        booted = true;
+        var main = window.ALEA_MAIN;
+        if (!main) return;
+        try {
+          if (typeof main.boot === "function") main.boot(window.$alea);
+          if (typeof main.render === "function") main.render(window.$alea);
+        } catch (err) {
+          console.error("[alea] lifecycle threw:", err);
+          return;
+        }
+        if (typeof main.resize === "function") {
+          window.addEventListener("resize", function () {
+            main.resize(window.innerWidth, window.innerHeight);
+          });
+        }
+      };
+      var devBootWhenLaidOut = function () {
+        requestAnimationFrame(devBoot);
+        setTimeout(devBoot, 250);
+      };
+      if (document.readyState === "complete") devBootWhenLaidOut();
+      else window.addEventListener("load", devBootWhenLaidOut);
+    }
+    // alea:harness:end
+
+  var alea = window.$alea, R = alea.rand, PI = Math.PI, PI2 = PI * 2;
+  var BG = "#d8d8d6", INK = "#111";
+  var WOB = alea.param("wobble", 0.6), DEN = alea.param("density", 0.4), EPI = alea.param("epiphytes", 0.5);
+  var canvas = document.createElement("canvas");
+  document.body.appendChild(canvas);
+  var ctx = canvas.getContext("2d");
+  function r(a, b) { return a + R() * (b - a); }
+
+  // ---------- pen-only scene graph: objects with hull (occluder) + strokes ----------
+  var objs = [];
+  function O(d, hull) { var o = { d: d, hull: hull, s: [] }; objs.push(o); return o; }
+  function St(o, p, dbl, inn) { o.s.push({ p: p, dbl: dbl, inn: inn }); }
+  function spl(p, closed, n) {
+    var out = [], m = p.length, i, t, a, b, c, d, e = closed ? m : m - 1;
+    function g(k) { return closed ? p[(k + m) % m] : p[Math.max(0, Math.min(m - 1, k))]; }
+    for (i = 0; i < e; i++) {
+      a = g(i - 1); b = g(i); c = g(i + 1); d = g(i + 2);
+      for (t = 0; t < n; t++) {
+        var u = t / n, u2 = u * u, u3 = u2 * u;
+        out.push([.5 * (2 * b[0] + (-a[0] + c[0]) * u + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * u2 + (-a[0] + 3 * b[0] - 3 * c[0] + d[0]) * u3),
+                  .5 * (2 * b[1] + (-a[1] + c[1]) * u + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * u2 + (-a[1] + 3 * b[1] - 3 * c[1] + d[1]) * u3)]);
+      }
+    }
+    if (!closed) out.push(p[m - 1]); else out.push(out[0]);
+    return out;
+  }
+  function ellp(cx, cy, rx, ry, rot, n) {
+    var p = [], i, a, x, y; n = n || 16;
+    for (i = 0; i < n; i++) { a = PI2 * i / n; x = Math.cos(a) * rx; y = Math.sin(a) * ry; p.push([cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]); }
+    return p;
+  }
+  function hatch(poly, ang, gap) {
+    var x0 = 9, x1 = -9, y0 = 9, y1 = -9, i, cx, cy, e, c = Math.cos(ang), s = Math.sin(ang), out = [];
+    poly.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; e = Math.hypot(x1 - x0, y1 - y0) / 2 + .005;
+    for (i = -e; i < e; i += gap) out.push([[cx - s * i - c * e, cy + c * i - s * e], [cx - s * i + c * e, cy + c * i + s * e]]);
+    return out;
+  }
+  // tp = how much the tube narrows toward its end (oil palm trunks barely taper)
+  function tube(pts, w, d, tp) {
+    var c = spl(pts, false, 6), L = [], Rr = [], i, a, b, nx, ny, l;
+    tp = tp == null ? .6 : tp;
+    for (i = 0; i < c.length; i++) {
+      a = c[Math.max(0, i - 1)]; b = c[Math.min(c.length - 1, i + 1)];
+      nx = -(b[1] - a[1]); ny = b[0] - a[0]; l = Math.hypot(nx, ny) || 1;
+      var ww = w * (1 - tp * i / c.length) / 2;
+      L.push([c[i][0] + nx / l * ww, c[i][1] + ny / l * ww]); Rr.push([c[i][0] - nx / l * ww, c[i][1] - ny / l * ww]);
+    }
+    var o = O(d, L.concat(Rr.slice().reverse()));
+    St(o, L); St(o, Rr); return o;
+  }
+  function blob(cx, cy, rx, ry, rot, d, rings) {
+    var p = ellp(cx, cy, rx, ry, rot, 14), o = O(d, p); St(o, p.concat([p[0]]), 1);
+    if (rings) { St(o, ellp(cx, cy, rx * .55, ry * .55, rot, 10).concat([[cx + rx * .55 * Math.cos(rot), cy + rx * .55 * Math.sin(rot)]])); }
+    return o;
+  }
+
+  // ---------- composition choices ----------
+  var hz = r(.38, .46), ph = r(0, 6);
+  function hor(x) { return hz + .035 * Math.sin(x * 5 + ph) + .015 * Math.sin(x * 13 + ph * 2); }
+  var logMode = ["none", "few", "many"][R() * 3 | 0], canopyMode = ["open", "mixed", "dense"][R() * 3 | 0];
+
+  var nSk = R() < .5 ? 1 : 2, sk = [], i, j, x, y;
+  var th = nSk == 1 ? r(.5, .6) : r(.4, .46);
+  for (i = 0; i < nSk; i++) {
+    var cxk = nSk == 1 ? r(.35, .65) : (i ? r(.7, .78) : r(.22, .3));
+    sk.push({ x: cxk, y: r(.84, .92) - i * .02, s: th * .7, ht: th, fl: 1, rot: r(-.18, .18) });
+    sk[i].ht = th * (sk[i].y - hz) / (sk[0].y - hz); sk[i].s = sk[i].ht * .7;
+  }
+  // everything is sized against the Tezzard: pers(y) = how tall a Tezzard would stand at depth y
+  function pers(y) { return sk[0].ht * .4 * (.5 + .5 * Math.max(0, (y - hz) / (sk[0].y - hz))); }
+  function blocked(x, y, hw, h) {
+    return sk.some(function (k) { return y > k.y && x + hw > k.x - .6 * k.s && x - hw < k.x + .6 * k.s && y - h < k.y - .3 * k.s; });
+  }
+
+  // ---------- sky + ground ----------
+  var amp = r(.003, .008), fq = r(6, 14), sp = r(0, 6);
+  for (i = 0; i < 92; i++) {
+    var o = O(-1, null), p = [];
+    for (x = 0; x <= 1.0001; x += .02) p.push([x, .012 + i * .0059 + Math.sin(x * fq + i * .09 + sp) * amp * (.4 + i / 70) + Math.sin(x * fq * 2.3 - i * .05) * amp * .35]);
+    St(o, p);
+  }
+  var hp = []; for (x = .0; x <= 1.001; x += .04) hp.push([x, hor(x)]);
+  var ho = O(0, hp.concat([[1, 1.1], [0, 1.1]])); St(ho, spl(hp, false, 4), 1);
+
+  // ---------- pebbles ----------
+  for (i = 0; i < 520; i++) {
+    y = .46 + .52 * Math.pow(R(), .85); x = r(.012, .988); var z = Math.max(.003, pers(y) * .035 * r(.7, 1.3));
+    if (y < hor(x) + .01) continue;
+    var po = blob(x, y, z, z * r(.55, .8), r(-.4, .4), y - .002);
+    if (R() < .4) hatch(po.hull, r(0, 3), z * .5).forEach(function (h) { St(po, h, 0, po.hull); });
+  }
+
+  // ---------- natural forest: mixed broadleaf trees, no rows, no planting grid ----------
+  var cMul = [.7, 1, 1.4][["open", "mixed", "dense"].indexOf(canopyMode)];
+  function TZ(y) { return sk[0].ht * Math.max(.1, (y - hz) / (sk[0].y - hz)); }
+
+  // Fern / frond: one long arching rachis with a dense row of leaflets on both sides.
+  //   cx,cy = base   a = start heading   L = length   nl = leaflets per side
+  //   g = gravity (how strongly the rachis arches over; ~0.3 flat on ground, ~2 drooping)
+  function frond(cx, cy, a, L, d, nl, g) {
+    var n = 14, st = L / n, hx = Math.cos(a), hy = Math.sin(a), px = cx, py = cy, c = [[cx, cy]], T = [], i, k, t, l, sd;
+    g = g == null ? 1.6 : g;
+    for (i = 0; i < n; i++) {
+      T.push([hx, hy]); px += hx * st; py += hy * st; c.push([px, py]);
+      hy += g / n; l = Math.hypot(hx, hy); hx /= l; hy /= l;
+    }
+    T.push(T[n - 1]);
+    var dr = Math.min(.5, .12 + g * .2), o, hl = [], hr = [], tips;
+    o = O(d, null);
+    St(o, spl(c, false, 2));
+    var strokes = [];
+    for (i = 1; i <= nl; i++) {
+      t = .08 + .9 * i / nl; k = Math.min(n - 1, Math.round(t * n));
+      var q = c[k], tv = T[k], len = L * .17 * Math.pow(Math.sin(PI * (.05 + .85 * t)), .7), f = .3 + .55 * t;
+      for (sd = -1; sd <= 1; sd += 2) {
+        var dx = tv[0] * f - tv[1] * sd * .8, dy = tv[1] * f + tv[0] * sd * .8 + dr, dl = Math.hypot(dx, dy) || 1;
+        dx /= dl; dy /= dl;
+        var mid = [q[0] + dx * len * .5, q[1] + dy * len * .5], tip = [mid[0] + dx * len * .5, mid[1] + dy * len * .5 + len * dr * .5];
+        St(o, [q, mid, tip]);
+        (sd < 0 ? hl : hr).push(tip);
+      }
+    }
+    o.hull = [c[0]].concat(hl, [c[n]], hr.reverse());
+    return o;
+  }
+
+  // ---------- leaf masses: 5 outline shapes x 6 wavy-ish hatchings x 5 leaf glyphs, picked per tree ----------
+  var SHAPES = ["scallop", "serrated", "lobed", "drooping", "plume"], HATCHES = ["wavy", "crosswavy", "zigzag", "contour", "loops", "arcs"], GLYPHS = ["chevron", "leaf", "fan", "tuft", "round"];
+  function mkStyle() { return { shape: SHAPES[R() * 5 | 0], hatch: HATCHES[R() * 6 | 0], glyph: GLYPHS[R() * 5 | 0], ph: r(0, 6), m: 5 + (R() * 4 | 0), ang: r(-.6, .6) }; }
+  // a hatch line turned into a wavy (or zigzag when tri) pen line
+  function wavy(a, b, amp, wl, tri) {
+    var L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6, n = Math.max(2, Math.ceil(L / (wl / 4))), dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, ph = r(0, 6), out = [], i, t, w;
+    for (i = 0; i <= n; i++) { t = i / n; w = Math.sin(t * L / wl * PI2 + ph); if (tri) w = Math.asin(w) * 2 / PI; out.push([a[0] + dx * L * t - dy * w * amp, a[1] + dy * L * t + dx * w * amp]); }
+    return out;
+  }
+  function leafRadius(shape, a, m, ph) {
+    if (shape === "serrated") return .76 + .3 * ((((a * m / PI2 + ph) % 1) + 1) % 1);
+    if (shape === "lobed") return .84 + .18 * Math.sin(a * (m - 2) + ph);
+    if (shape === "drooping") return Math.sin(a) > 0 ? .8 + .3 * Math.pow(Math.abs(Math.sin(a * m * 1.5 + ph)), .6) : .86 + .06 * Math.sin(a * 3 + ph);
+    if (shape === "plume") return .9 + .08 * Math.sin(a * m * 2 + ph) + .05 * Math.sin(a * 3 + ph);
+    return .86 + .2 * Math.abs(Math.sin(a * m / 2 + ph));
+  }
+  function glyph(g, o, p, x, y, s, ga) {
+    var c = Math.cos(ga), sn = Math.sin(ga);
+    function T(u, v) { return [x + u * s * c - v * s * sn, y + u * s * sn + v * s * c]; }
+    if (g === "leaf") { St(o, [T(-1, 0), T(-.3, -.5), T(.6, -.35), T(1, 0), T(.6, .35), T(-.3, .5), T(-1, 0)], 0, p); St(o, [T(-1, 0), T(.8, 0)], 0, p); }
+    else if (g === "fan") [-.9, -.45, 0, .45, .9].forEach(function (aa) { St(o, [T(0, 0), T(Math.cos(aa) * 1.2, Math.sin(aa) * 1.2)], 0, p); });
+    else if (g === "tuft") [-.4, 0, .4].forEach(function (aa) { St(o, [T(0, .6), T(Math.sin(aa) * 1.4, -Math.cos(aa) * 1.4)], 0, p); });
+    else if (g === "round") { var e = ellp(x, y, s * .6, s * .6, 0, 8); e.push(e[0]); St(o, e, 0, p); }
+    else St(o, [T(-1, .3), T(0, -.35), T(1, .3)], 0, p);
+  }
+  function leafblob(cx, cy, rx, ry, d, st) {
+    st = st || mkStyle();
+    var n = st.shape === "serrated" || st.shape === "drooping" ? 56 : 40, p = [], k, a, q;
+    for (k = 0; k < n; k++) { a = PI2 * k / n; q = leafRadius(st.shape, a, st.m, st.ph); p.push([cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q]); }
+    var o = O(d, p); St(o, p.concat([p[0]]), 1);
+    if (rx > .012) {
+      var gap = Math.max(.0042, rx * .2), w = gap * .45, wl = gap * 3.2, yy, xx, u, pts, row;
+      function wv(h) { St(o, wavy(h[0], h[1], w, wl), 0, p); }
+      if (st.hatch === "wavy") hatch(p, st.ang + .5, gap).forEach(wv);
+      else if (st.hatch === "crosswavy") { hatch(p, st.ang + .5, gap * 1.5).forEach(wv); hatch(p, st.ang - 1, gap * 1.5).forEach(wv); }
+      else if (st.hatch === "zigzag") hatch(p, st.ang, gap * 1.3).forEach(function (h) { St(o, wavy(h[0], h[1], w * 1.1, wl * .8, 1), 0, p); });
+      else if (st.hatch === "contour") [.78, .56, .34].forEach(function (sc) {
+        var sp2 = p.map(function (q2) { return [cx + (q2[0] - cx) * sc, cy + (q2[1] - cy) * sc]; }); St(o, sp2.concat([sp2[0]]), 0, p);
+      });
+      else if (st.hatch === "loops") {
+        for (row = 0, yy = cy - ry; yy < cy + ry; yy += gap * 2.2, row++) {
+          pts = []; for (u = 0; u < 2 * rx / (gap * .5) + 3; u += .6) pts.push([cx - rx + gap * .5 * u - gap * .9 * Math.sin(u), yy - gap * .9 * Math.cos(u)]);
+          St(o, pts, 0, p);
+        }
+      } else {
+        for (row = 0, yy = cy - ry; yy < cy + ry; yy += gap * 1.6, row++)
+          for (xx = cx - rx + (row % 2) * gap * .9; xx < cx + rx; xx += gap * 1.8) St(o, [[xx - gap * .8, yy], [xx, yy + gap * .7], [xx + gap * .8, yy]], 0, p);
+      }
+      var nm = Math.min(22, rx * 260 | 0), t2, v2, lx, ly, s2 = rx * .17;
+      for (t2 = 0; t2 < nm; t2++) {
+        u = R() * PI2; v2 = Math.sqrt(R()) * .8; lx = cx + Math.cos(u) * v2 * rx; ly = cy + Math.sin(u) * v2 * ry;
+        glyph(st.glyph, o, p, lx, ly, s2, r(-PI, PI));
+      }
+    }
+    return o;
+  }
+
+  function tree(x, y) {
+    var Tz = TZ(y), H = Tz * r(4.2, 7.5), wb = Tz * r(.12, .3), ln = r(-.07, .07) * H, bend = r(-.03, .03) * H;
+    var hh = Math.min(H, y + .15), kk = hh / H, j, a, sd, f, top = [x + ln, y - H];
+    var pts = [[x, y], [x + ln * kk * .4 + bend, y - hh * .5], [x + ln * kk, y - hh]];
+    var tr = tube(pts, wb, y, .3), c = spl(pts, false, 6);
+    var st = mkStyle(), trh = ["diag", "cross", "wavyvert", "bands", "none"][R() * 5 | 0], tg = Math.max(.0028, wb * .16);
+    // trunk hatching differs per tree
+    if (Tz > .05 && trh !== "none") {
+      var a0 = r(.5, 1.3) * (R() < .5 ? 1 : -1);
+      if (trh === "diag" || trh === "cross") hatch(tr.hull, a0, tg).forEach(function (h) { St(tr, h, 0, tr.hull); });
+      if (trh === "cross") hatch(tr.hull, -a0, tg * 1.2).forEach(function (h) { St(tr, h, 0, tr.hull); });
+      if (trh === "wavyvert") hatch(tr.hull, PI / 2 + r(-.1, .1), tg * 1.4).forEach(function (h) { St(tr, wavy(h[0], h[1], tg * .45, tg * 5), 0, tr.hull); });
+      if (trh === "bands") hatch(tr.hull, r(-.12, .12), tg * 2.2).forEach(function (h) { St(tr, wavy(h[0], h[1], tg * .5, tg * 4), 0, tr.hull); });
+    }
+    // bark furrows: broken lines running along the trunk
+    var nfur = Tz > .03 ? 3 + (R() * (Tz > .12 ? 8 : 3) | 0) : 0, u, i0, i1, ii, p1, p2, nx, ny, l, seg, ww;
+    for (f = 0; f < nfur; f++) {
+      u = r(-.38, .38); i0 = r(0, .7) * c.length | 0; i1 = Math.min(c.length - 1, i0 + 2 + (R() * c.length * .5 | 0)); seg = [];
+      for (ii = i0; ii <= i1; ii++) {
+        p1 = c[Math.max(0, ii - 1)]; p2 = c[Math.min(c.length - 1, ii + 1)];
+        nx = -(p2[1] - p1[1]); ny = p2[0] - p1[0]; l = Math.hypot(nx, ny) || 1;
+        ww = wb * (1 - .3 * ii / c.length) / 2 * u * 2;
+        seg.push([c[ii][0] + nx / l * ww + Math.sin(ii * 1.7 + f) * wb * .03, c[ii][1] + ny / l * ww]);
+      }
+      if (seg.length > 1) St(tr, spl(seg, false, 3), 0, tr.hull);
+    }
+    // buttress roots flaring out at the foot of big trunks
+    if (Tz > .09) for (j = 0; j < 3; j++) {
+      sd = j % 2 ? 1 : -1;
+      St(tr, spl([[x + sd * wb * .42, y - Tz * r(.6, 1.1)], [x + sd * wb * .65, y - Tz * .2], [x + sd * wb * r(.8, 1.4), y + .002]], false, 4));
+    }
+    // ferns and creepers climbing the trunk
+    if (Tz > .07) {
+      var ne = Math.round(EPI * r(2, 7)), t, ex, ey, wd, ak;
+      for (j = 0; j < ne; j++) {
+        t = r(.08, .88); sd = R() < .5 ? -1 : 1;
+        ex = x + ln * kk * t; ey = y - hh * t; wd = wb * (1 - .3 * t) / 2;
+        for (ak = 0; ak < 3 + (R() * 2 | 0); ak++)
+          frond(ex + sd * wd * .7, ey, sd > 0 ? -r(.1, 1.2) : -PI + r(.1, 1.2), Tz * r(.22, .5), y + .0002 + (j * 5 + ak) * 1e-7, 6, 1.0);
+      }
+    }
+    // crown: a few limbs, then overlapping leaf masses, then hanging lianas
+    if (top[1] > -.12) {
+      var cr = H * r(.16, .27) * cMul, nbb = 6 + (R() * 5 | 0), bx, by, d0 = y + .0003, ccy = top[1] - cr * .3;
+      for (j = 0; j < 3; j++) {
+        var bs = j % 2 ? 1 : -1, t3 = r(.55, .85), sx = x + ln * kk * t3, sy = y - hh * t3;
+        tube([[sx, sy], [sx + bs * cr * .3, sy - cr * .1], [sx + bs * cr * r(.5, 1), sy - cr * r(.3, .7)]], wb * .45, y + .0002, .8);
+      }
+      for (j = 0; j < nbb; j++) {
+        bx = top[0] + r(-1, 1) * cr * 1.1; by = ccy + r(-.5, .4) * cr;
+        leafblob(bx, by, cr * r(.45, .8), cr * r(.35, .6), d0 + (by - ccy + cr) * 1e-3, st);
+      }
+      if (Tz > .04) for (j = 0; j < 2; j++) {
+        var lx0 = top[0] + r(-.8, .8) * cr, ly0 = ccy + cr * .3, Ll = cr * r(.8, 2.4), lo = O(y + .0004, null);
+        St(lo, spl([[lx0, ly0], [lx0 + r(-.012, .012), ly0 + Ll * .5], [lx0 + r(-.02, .02), ly0 + Ll]], false, 4));
+      }
+    }
+  }
+  // canopy ceiling across the top of the frame, with gaps where light comes through
+  for (x = -.06; x < 1.06; x += .07 / cMul) if (R() < .55 * cMul) leafblob(x + r(-.03, .03), r(-.03, .09), r(.05, .1) * cMul, r(.03, .06) * cMul, 2 + x * 1e-3);
+  for (i = 0; i < 3 + (cMul * 3 | 0); i++) {
+    x = r(.05, .95); var lo2 = O(r(.5, .8), null), l0 = r(.1, .35);
+    St(lo2, spl([[x, .06], [x + r(-.015, .015), .06 + l0 * .5], [x + r(-.025, .025), .06 + l0]], false, 5));
+  }
+  // trees scattered at random depths, many far, few near
+  var NT = 70 + (cMul * 60 | 0);
+  for (i = 0; i < NT; i++) {
+    x = r(-.05, 1.05); y = hor(x) + .012 + (.98 - hor(x)) * Math.pow(R(), 2.1);
+    var Tz0 = TZ(y);
+    if (blocked(x, y, Tz0 * .35, Tz0 * 7)) continue;
+    tree(x, y);
+  }
+  // ground cover
+  function blade(x, y, h, w, b, dd) {
+    var L = [], Rt = [];
+    [0, .25, .5, .75].forEach(function (t) {
+      var cx = x + b * h * t * t, cy = y - h * t, wd = w * Math.sin((1 - t * .85) * PI / 2) * (1 + .5 * Math.sin(t * PI));
+      L.push([cx - wd, cy]); Rt.unshift([cx + wd, cy]);
+    });
+    var tip = [x + b * h, y - h], pts = spl(L.concat([tip], Rt), true, 3), o = O(dd == null ? y : dd, pts);
+    St(o, pts); St(o, [[x, y - h * .04], [x + b * h * .08, y - h * .5], tip]);
+  }
+  function strand(x, y, h, b, dd) { var o = O(dd == null ? y : dd, null); St(o, spl([[x, y], [x + b * h * .1, y - h * .5], [x + b * h, y - h]], false, 5)); }
+  var NG = 500 + DEN * 900 | 0;
+  for (i = 0; i < NG; i++) {
+    x = r(0, 1); y = hor(x) + .005 + (1.04 - hor(x)) * Math.pow(R(), .8);
+    var h = pers(y) * (.08 + .42 * R() * R()), b = r(-.5, .5) * (x < .5 ? -1 : 1) * .6 + r(-.2, .2), w = pers(y) * (.01 + .022 * R());
+    if (blocked(x + b * h / 2, y, .03 + Math.abs(b) * h / 2 + w, h)) continue;
+    if (R() < .6) blade(x, y, h, w, b); else strand(x, y, h * 1.1, b);
+  }
+  // forest floor: fern clusters, saplings, fallen logs
+  var nfern = 30 + DEN * 90 | 0;
+  for (i = 0; i < nfern; i++) {
+    x = r(0, 1); y = hor(x) + .02 + (1.0 - hor(x)) * Math.pow(R(), .9);
+    var tz = TZ(y), nfr = 5 + (R() * 5 | 0), jj;
+    if (blocked(x, y, tz * .5, tz * .5)) continue;
+    for (jj = 0; jj < nfr; jj++) frond(x + r(-.1, .1) * tz, y, -PI / 2 + r(-1.25, 1.25), tz * r(.3, .6), y + .0004 + jj * 1e-6, 10, .9);
+  }
+  var nsap = 6 + DEN * 18 | 0;
+  for (i = 0; i < nsap; i++) {
+    x = r(0, 1); y = hor(x) + .03 + (.97 - hor(x)) * Math.pow(R(), .8);
+    var tz3 = TZ(y), sh = tz3 * r(1, 2.2), sx2 = x + r(-.02, .02) * sh, q2;
+    if (blocked(x, y, tz3 * .5, sh)) continue;
+    tube([[x, y], [x + (sx2 - x) * .4, y - sh * .5], [sx2, y - sh]], tz3 * .05, y, .5);
+    for (q2 = 0; q2 < 4; q2++) frond(sx2, y - sh * r(.5, 1), R() < .5 ? -r(.2, 1.2) : -PI + r(.2, 1.2), tz3 * r(.35, .6), y + .0003 + q2 * 1e-6, 6, .7);
+  }
+  var nlog = [0, 1, 3][["none", "few", "many"].indexOf(logMode)];
+  for (i = 0; i < nlog; i++) {
+    y = r(hz + .12, .93); x = r(.1, .8);
+    var tz2 = TZ(y), LL = tz2 * r(1.6, 3), lw2 = tz2 * r(.16, .26), sl = r(-.06, .06) * LL, k3, ex2, ey2;
+    if (blocked(x, y, LL * .5, lw2 * 2)) continue;
+    ex2 = x + LL; ey2 = y + sl;
+    var lg = tube([[x, y], [x + LL * .5, y + sl * .5 + r(-.004, .004)], [ex2, ey2]], lw2, y, .1);
+    [-.25, 0, .25].forEach(function (uu) { St(lg, [[x + LL * .1, y + uu * lw2], [x + LL * .5, y + sl * .5 + uu * lw2], [x + LL * .9, y + sl * .9 + uu * lw2]], 0, lg.hull); });
+    St(lg, ellp(ex2, ey2, lw2 * .16, lw2 * .46, 0, 12).concat([[ex2 + lw2 * .16, ey2]]));
+    St(lg, ellp(ex2, ey2, lw2 * .08, lw2 * .22, 0, 10).concat([[ex2 + lw2 * .08, ey2]]));
+    for (k3 = 0; k3 < 3; k3++) frond(x + LL * r(.2, .8), y - lw2 * .45, -PI / 2 + r(-1, 1), tz2 * r(.2, .4), y + .0004 + k3 * 1e-6, 6, .8);
+  }
+
+  // ---------- Tezzard generator (from tezz-art): returns strokes in a 200x200 space ----------
+  function tezzGen(O){const X=O.rand,q=Math.hypot,Y=t=>()=>{t|=0,t=t+1831565813|0;let s=Math.imul(t^t>>>15,1|t);return s=s+Math.imul(s^s>>>7,61|s)^s,((s^s>>>14)>>>0)/4294967296},B=()=>Y(X()*4294967296),R=B(),Z=B(),xt=B(),D=B(),G=B(),Et=X()*4294967296|0,P=(t,s)=>{let e=0,n;for(const o in s)e+=s[o];n=t()*e;for(const o in s)if((n-=s[o])<0)return o;return Object.keys(s)[0]},_=(t,s,e)=>t+(s-t)*e,C=(t,s)=>q(t[0]-s[0],t[1]-s[1]),Pt=t=>t.reduce((s,e,n)=>n?s+C(e,t[n-1]):0,0),j=(t,s)=>Array.from({length:s+1},(e,n)=>{const o=n/s,a=1-o,r=[a*a*a,3*a*a*o,3*a*o*o,o*o*o];return[0,1].map(l=>r.reduce((i,h,f)=>i+h*t[f][l],0))}),b=t=>s=>{const e=s*(t.length-1),n=Math.min(t.length-2,e|0);return _(t[n],t[n+1],e-n)},T=(t,s)=>{const e=[],n=[];return t.forEach((o,a)=>{const r=t[Math.min(a+1,t.length-1)],l=t[Math.max(a-1,0)],i=r[0]-l[0],h=r[1]-l[1],f=q(i,h)||1,g=s(a/(t.length-1))/2;e.push([o[0]-h/f*g,o[1]+i/f*g]),n.push([o[0]+h/f*g,o[1]-i/f*g])}),{c:t,L:e,R:n,poly:e.concat(n.slice().reverse())}},w=(t,s=2)=>{for(;s--;){const e=[],n=t.length;for(let o=0;o<n;o++){const a=t[o],r=t[(o+1)%n];e.push([.75*a[0]+.25*r[0],.75*a[1]+.25*r[1]],[.25*a[0]+.75*r[0],.25*a[1]+.75*r[1]])}t=e}return t},tt=(t,s)=>{let e=0;for(let n=0,o=s.length-1;n<s.length;o=n++){const a=s[n],r=s[o];a[1]>t[1]!=r[1]>t[1]&&t[0]<(r[0]-a[0])*(t[1]-a[1])/(r[1]-a[1])+a[0]&&(e=!e)}return e},vt=t=>{const s=t.map(n=>n[0]),e=t.map(n=>n[1]);return{x0:Math.min(...s),y0:Math.min(...e),x1:Math.max(...s),y1:Math.max(...e)}},et=(t,s)=>{const e=[];for(let n=0;n<t.length-1;n++){const o=t[n],a=t[n+1],r=Math.max(1,Math.ceil(C(o,a)/s));for(let l=0;l<r;l++)e.push([_(o[0],a[0],l/r),_(o[1],a[1],l/r)])}return e.push(t[t.length-1]),e},st=(t,s)=>{const e=[];let n=[];for(const o of t)s(o)?n.push(o):(n.length>1&&e.push(n),n=[]);return n.length>1&&e.push(n),e},v=(t,s,e,n=8)=>Array.from({length:n+1},(o,a)=>[t+Math.cos(a*2*Math.PI/n)*e,s+Math.sin(a*2*Math.PI/n)*e]),wt=(t,s,e)=>Array.from({length:25},(n,o)=>{const a=o*Math.PI/12;return[t+e*Math.sin(a)**3,s-e*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16]}),At=(t,s,e,n=e*.45)=>Array.from({length:11},(o,a)=>{const r=-Math.PI/2+a*Math.PI/5,l=a%2?n:e;return[t+Math.cos(r)*l,s+Math.sin(r)*l]}),nt=(t,s,e,n,o,a=14)=>Array.from({length:a+1},(r,l)=>{const i=_(n,o,l/a);return[t+Math.cos(i)*e,s+Math.sin(i)*e]}),ot={scales:(t,s,e)=>{const n=[];let o=0;for(let a=t.y0;a<t.y1+e;a+=e*.7,o++)for(let r=t.x0-e+o%2*e/2;r<t.x1+e;r+=e)n.push(Array.from({length:9},(l,i)=>{const h=Math.PI*i/8;return[r+Math.cos(h)*e*.4,a+Math.sin(h)*e*.35]}));return n},dots:(t,s,e)=>{const n=[];for(let o=t.y0;o<t.y1;o+=e)for(let a=t.x0;a<t.x1;a+=e)n.push(v(a+s()*e*.5,o+s()*e*.5,e*(.12+s()*.12)));return n},stripes:(t,s,e,n)=>{const o=[],a=.15+s()*.2,r=s()*6,l=n.flat?0:1+s()*1.5;for(let i=t.x0;i<t.x1;i+=e){let h=[],f=1,g=n.flat?1e9:4+s()*14;for(let L=t.y0;L<t.y1;L+=.8)f&&h.push([i+Math.sin(L*a+r)*l,L]),(g-=.8)<0&&(f&&h.length>1&&o.push(h),h=[],f=!f,g=f?4+s()*14:2+s()*5);f&&h.length>1&&o.push(h)}return o},zigzag:(t,s,e)=>{const n=[];for(let o=t.y0;o<t.y1;o+=e){const a=[];let r=0;for(let l=t.x0;l<t.x1+e;l+=e*.6,r++)a.push([l,o+(r%2?e*.3:-e*.3)]);n.push(a)}return n},checks:(t,s,e)=>{const n=[];for(let o=t.x0;o<t.x1;o+=e)n.push([[o,t.y0],[o,t.y1]]);for(let o=t.y0;o<t.y1;o+=e)n.push([[t.x0,o],[t.x1,o]]);return n},confetti:(t,s,e)=>{const n=[],o=(t.x1-t.x0)*(t.y1-t.y0)/(e*e*1.8)|0;for(let a=0;a<o;a++){const r=t.x0+s()*(t.x1-t.x0),l=t.y0+s()*(t.y1-t.y0),i=s()*5|0,h=e*(.25+s()*.25);let f;i?i==1?f=v(r,l,h):i==2?f=Array.from({length:11},(g,L)=>[r+L*h*.3-h*1.5,l+Math.sin(L*.9)*h*.5]):i==3?(n.push([[r-h,l],[r+h,l]]),f=[[r,l-h],[r,l+h]]):f=[[r,l-h],[r+h,l],[r,l+h],[r-h,l],[r,l-h]]:f=[[r-h,l+h],[r,l-h],[r+h,l+h],[r-h,l+h]],n.push(f)}return n}},c={skin:P(R,{scales:1,stripes:1,dots:1,zigzag:1}),legs:P(R,{stripes:1,scales:1,dots:1,checks:1}),shirt:P(R,{tee:1,open:1,jacket:1,none:1,fuk:1,puff:1}),pat:P(R,{confetti:1,stripes:1,dots:1,zigzag:1,checks:1}),hat:P(R,{none:1,cap:1,beanie:1,sombrero:1,balaclava:1,crown:1,backcap:1}),glasses:P(R,{none:1,round:1,heart:1,shades:1,cartoon:1,star:1}),mouth:P(R,{none:1,wave:1,short:1,lit:1,unlit:1}),necklace:P(R,{none:1,chain:1,dollar:1}),spikes:P(R,{few:1,many:1,none:1})};c.shirt="tee",c.pat="none",c.hat="none",c.glasses="none",c.necklace="none";c.tongue=c.mouth=="wave"||c.mouth=="short"?c.mouth:"none",c.cig=c.mouth=="lit"||c.mouth=="unlit"?c.mouth:"none",c.shirt=="none"&&(c.pat="none"),(c.shirt=="fuk"||c.shirt=="puff")&&(c.pat="none");const N={};["line","skin","legs","shirt","sleeves","hat","glasses","tongue","necklace","spikes","cig"].forEach(t=>N[t]=+P(Z,t=="line"?{0:6,1:2,2:2}:{0:1,1:1,2:1}));const W=(t,s)=>t+(s-t)*G(),p=t=>(xt()-.5)*2*t,lt=(t,s,e)=>{const n=[];for(;t<=s;t+=e)n.push(t);return n},zt=W(4,6),ct=W(5.5,8),It=W(4,6.5),A={jacket:152,puff:150,open:146,fuk:156}[c.shirt]||138,S=c.shirt=="puff",_t=c.shirt=="tee"||c.shirt=="fuk",jt=c.shirt=="jacket"||S;S&&(N.sleeves=N.shirt);const z=[],E=t=>(z.push({poly:0,occ:1,out:1,layer:"line",open:[],...t}),z[z.length-1]),u=(t,s)=>E({open:[t],layer:s,occ:0,out:0}),J={n:c.skin,s:zt,layer:"skin"},ht=(t,s,e,n)=>{const o=t.L.reduce((a,r)=>a+r[0],0)<t.R.reduce((a,r)=>a+r[0],0)?t.L:t.R;s.forEach(a=>{const r=o[a],l=o[a+1],i=[(r[0]+l[0])/2,(r[1]+l[1])/2],h=t.c[a],f=C(i,h)||1,g=e*(.7+G()*.7);u([r,[i[0]+(i[0]-h[0])/f*g+p(.8),i[1]+(i[1]-h[1])/f*g+p(.8)],l],n)})},it=T(j([[94,150],[60+p(10),162+p(6)],[32+p(12),130+p(14)],[44+p(12),84+p(12)]],20),t=>_(20,3,t));E({poly:w(it.poly,1),pat:J}),c.spikes!="none"&&ht(it,c.spikes=="few"?[7,11,15]:lt(4,18,2),W(4,7),"spikes"),[88,118].forEach(t=>{const s=p(5),e=T(j([[t,156],[t+s*.3,170],[t+s,184],[t+s,200]],10),()=>25);E({poly:e.poly,out:0,open:[e.L,e.R],pat:{n:c.legs,s:It,layer:"legs"}})});const ft=[j([[80,102],[66+p(6),112+p(4)],[58+p(10),130+p(8)],[54+p(10),155+p(8)]],14),j([[124,102],[138+p(6),112+p(4)],[146+p(10),130+p(8)],[150+p(10),155+p(8)]],14)].map(t=>T(t,s=>_(13,9,s)));ft.forEach(t=>{E({poly:w(t.poly,1),pat:J});const s=t.c[14];for(let e=-1;e<=1;e++){const n=s[0]+e*3.2,o=s[1]-1;u([[n-1.2,o],[n+e*1.2+p(1),o+9+G()*3],[n+1.2,o]],"line")}}),E({poly:w([[82,92],[122,92],[134,125],[134,165],[72,165],[70,125]],3),pat:J});const M=T(j([[102,118],[96+p(6),76+p(6)],[98+p(8),44+p(6)],[134+p(6),45+p(7)]],30),b([28,18,21,20,7]));E({poly:M.poly,out:0,open:[M.L.filter(t=>t[1]<98),M.R.filter(t=>t[1]<98),[M.L[30],M.R[30]]],pat:J}),c.spikes!="none"&&ht(M,c.spikes=="few"?[8,13,18]:lt(5,21,2),W(3.5,6),"spikes");const m=[M.c[26][0]-1,M.c[26][1]+.5],F=M.c[30],k=c.glasses,pt=()=>[[m[0]+3.5,m[1]],[m[0]-2.5,m[1]-.5]].forEach(t=>E({poly:v(t[0],t[1],1.1),occ:0}));k=="none"&&pt();const yt={n:c.pat,s:ct,layer:"shirt"};if(c.shirt!="none"){if(c.shirt=="open"){const s=[[82,92],[98,92],[98,A],[67,A],[68,122]];[s,s.map(e=>[204-e[0],e[1]])].forEach(e=>E({poly:w(e,1),pat:yt,layer:"shirt"})),u([[98,92],[91,104],[98,101]],"shirt"),u([[106,92],[113,104],[106,101]],"shirt")}else E({poly:w(S?[[80,92],[102,95],[124,92],[140,122],[142,A],[102,A+3],[62,A],[64,122]]:[[82,92],[89,93],[96,105],[102,108],[108,105],[115,93],[122,92],[136,122],[138,A],[102,A+2],[66,A],[68,122]],2),pat:yt,layer:"shirt"}),_t?0:(u([[102,100],[102,A]],"shirt"),u([[88,93],[96,103],[102,100]],"shirt"),u([[116,93],[108,103],[102,100]],"shirt")),S||_t||u(Array.from({length:21},(s,e)=>[70+e*3.2,A-5+Math.sin(e)*.6]),"shirt"),S&&[104,114,124,134,144].forEach(s=>{const e=s<112?26:s<120?31:36;u(j([[102-e,s],[102-e*.4,s+3],[102+e*.4,s+3],[102+e,s]],12),"shirt")}),c.shirt=="fuk"&&[[[0,0],[0,5.2]],[[0,0],[3.5,0]],[[0,2.6],[2.5,2.6]],[[5.5,0],[5.5,3.8],[6.4,5.2],[7.9,5.2],[8.8,3.8],[8.8,0]],[[10.8,0],[10.8,5.2]],[[14,0],[10.8,2.8],[14,5.2]]].forEach(s=>u(s.map(e=>[95+e[0],121+e[1]]),"shirt"));const t=jt?12:7;ft.forEach(s=>{const e=T(s.c.slice(0,t+1),n=>S?_(22,18,n):_(17,13,n));E({poly:w(e.poly,1),layer:"sleeves",pat:{n:c.pat,s:ct,layer:"sleeves"}}),S&&[3,6,9].forEach(n=>u([e.L[n],e.R[n]],"sleeves"))})}if(c.necklace!="none"){const t=c.necklace=="dollar"?108:120,s=j([[89,95],[92,t],[112,t],[115,95]],14);if(u(s,"necklace"),c.necklace=="dollar"){const e=s[7][0],n=s[7][1],o=2.3,a=n+10,r=Math.PI;u([[e,n],[e,a+2*o+1.6]],"necklace"),u(nt(e,a-o,o,-r/6,-1.5*r),"necklace"),u(nt(e,a+o,o,-r/2,5*r/6),"necklace")}}const ut=M.L[26][1]<M.R[26][1]?M.L[26]:M.R[26],y=ut[0]+2,d=ut[1]+3.5,K=(t,s)=>Array.from({length:17},(e,n)=>{const o=Math.PI+n*Math.PI/16;return[y+t*Math.cos(o),d+s*Math.sin(o)]}),$={n:P(G,{dots:3,zigzag:2,stripes:2}),s:3.2,layer:"hat"},x=t=>E({layer:"hat",...t});if(c.hat=="cap"&&(x({poly:K(15,12),pat:$}),x({poly:w([[y+4,d-1],[y+34,d-2],[y+35,d+3],[y+4,d+3]],1)})),c.hat=="beanie"&&(x({poly:K(13,15),pat:{n:"stripes",s:2.4,layer:"hat",flat:1}}),x({poly:w([[y-14,d-2],[y+14,d-2],[y+14,d+3],[y-14,d+3]],1)}),x({poly:v(y,d-18,3.5)})),c.hat=="sombrero"&&(x({poly:K(11,13).map(s=>[s[0],s[1]-6]),pat:$}),x({poly:v(y,d+1-6,32,28).map(s=>[s[0],d+1-6+(s[1]-d-1+6)*.16])})),c.hat=="backcap"&&(x({poly:K(15,12),pat:$}),x({poly:w([[y-4,d-1],[y-34,d-2],[y-35,d+3],[y-4,d+3]],1)}),x({poly:v(y,d-12,1.4,6),occ:0})),c.hat=="crown"){const t=d-3,s=[[y-12,t-15],[y,t-17],[y+12,t-15]];x({poly:[[y-11,t+1],[y+11,t+1],[y+12,t-15],[y+6,t-8],[y,t-17],[y-6,t-8],[y-12,t-15]],pat:{n:"stripes",s:1.8,flat:1,layer:"hat"}}),s.forEach(e=>x({poly:v(e[0],e[1],1.5,6)})),x({poly:v(y,t-3,1.6,6)})}if(c.hat=="balaclava"){const t=b([28,18,21,20,7]),s=T(M.c.slice(14,29),n=>t((14+14*n)/30)+5),e=m[0]+2.5;x({poly:w(s.poly,1),pat:{n:"zigzag",s:2.2,layer:"hat"}}),x({poly:Array.from({length:17},(n,o)=>[e+7*Math.cos(o*Math.PI/8),m[1]+3*Math.sin(o*Math.PI/8)])}),k=="none"&&pt()}if(k!="none"){const t={shades:4.8,cartoon:4.4,heart:3.4,star:5}[k]||6,s={shades:12,star:12}[k]||9,e=(o,a)=>k=="heart"?wt(o,a,t):k=="star"?At(o,a,t):v(o,a,t,16),n=k=="shades"||k=="heart"||k=="star";[[m[0],m[1]],[m[0]-s,m[1]-.5]].forEach(([o,a])=>{E(n?{poly:e(o,a),layer:"glasses",pat:{n:"stripes",s:k=="heart"?.65:k=="star"?.7:1.2,flat:1,layer:"glasses"}}:{poly:e(o,a),layer:"glasses",occ:0}),k=="cartoon"&&E({poly:v(o+1.3,a+.6,1.5,10),layer:"glasses",occ:0,pat:{n:"stripes",s:.5,flat:1,layer:"glasses"}})}),k=="shades"?u([[m[0]-t,m[1]-.2],[m[0]-s+t,m[1]-.5]],"glasses"):k!="cartoon"&&k!="star"&&u([[m[0]-3,m[1]],[m[0]-6,m[1]-.5]],"glasses"),k!="star"&&u([[m[0]-s-t,m[1]-.5],[m[0]-24,m[1]-1]],"glasses")}if(c.tongue!="none"){const t=c.tongue=="wave",s=t?44:18,e=t?3.2:1.6;u(Array.from({length:s+1},(n,o)=>[F[0]+o*.8,F[1]+3+o*.28+Math.sin(o*.55)*e]),"tongue")}if(c.cig!="none"){const t=[F[0]-M.c[28][0],F[1]-M.c[28][1]],s=q(...t)||1,e=Math.atan2(t[1]/s,t[0]/s)+.3,n=[Math.cos(e),Math.sin(e)],o=[-n[1],n[0]],a=[F[0]-n[0]*1.5,F[1]+2.4],r=16,l=1.4,i=g=>[a[0]+n[0]*g,a[1]+n[1]*g],h=i(r),f=(g,L)=>[g[0]+o[0]*l*L,g[1]+o[1]*l*L];E({poly:[f(a,1),f(h,1),f(h,-1),f(a,-1)],layer:"cig"}),u([f(i(5),1),f(i(5),-1)],"cig"),c.cig!="unlit"&&(u(v(h[0]+n[0]*1.2,h[1]+n[1]*1.2,1,6),"cig"),[0,1].forEach(g=>u(Array.from({length:30},(L,V)=>[h[0]+g*3+Math.sin(V*.4+g*2)*2.6+V*.12,h[1]-3-V*.9]),"cig")))}const St=t=>[Math.sin(t[1]*.23+1.3)*.7+Math.sin(t[0]*.31)*.5,Math.sin(t[0]*.27+.4)*.7+Math.sin(t[1]*.19+2)*.5],Ct=t=>{const s=D()*6.28,e=D()*6.28,n=D()*6.28,o=D()-.5,a=D()-.5;return t.map((r,l)=>{const i=St(r);return[r[0]+i[0]*1.2+Math.sin(l*.12+s)*.6+Math.sin(l*.41+e)*.24+o,Math.min(200,r[1]+i[1]*1.2+Math.cos(l*.1+n)*.6+a)]})},gt=z.map(t=>t.poly&&vt(t.poly)),mt=[[],[],[]];z.forEach((t,s)=>{const e=[];for(let a=s+1;a<z.length;a++)z[a].poly&&z[a].occ&&e.push([z[a].poly,gt[a]]);const n=a=>!e.some(([r,l])=>a[0]>l.x0&&a[0]<l.x1&&a[1]>l.y0&&a[1]<l.y1&&tt(a,r)),o=(a,r)=>st(et(a,.5),n).forEach(l=>mt[N[r]].push(Ct(l)));if(t.poly&&t.out&&o(t.poly.concat([t.poly[0]]),t.layer),t.open.forEach(a=>o(a,t.layer)),t.pat&&ot[t.pat.n]){const a=Y(Et+s*2654435761);ot[t.pat.n](gt[s],a,t.pat.s,t.pat).forEach(r=>st(et(r,.5),l=>tt(l,t.poly)).forEach(l=>o(l,t.pat.layer)))}});return{mt:mt,z:z,c:c}}
+
+
+  // ---------- slogan (one per artwork) + single-stroke pen lettering for the T-shirt ----------
+  var QUOTES = ["WELCOME TO THE JUNGLE", "CTRL-S THE FOREST", "THERE'S NO HOMOGEN JUNGLE", "BURN WEED, NOT FOREST", "BUTTER IS BETTER",
+                "SLICK PROFIT, SICK PLANET", "JUNGLIST", "NO FUTURE WITHOUT NATURE", "UNSUBSCRIBE DEFORESTATION",
+                "MONOCULTURE IS NOT NATURE", "FUK", "KEEP YOUR PALM OUT OF MY SNACK", "NO PALM OIL PLANTATION"];
+  var GO = [[1, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0]];
+  var PB = [[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]];
+  var GLY = {
+    A: [[[0, 6], [2, 0], [4, 6]], [[.8, 4], [3.2, 4]]],
+    B: [PB, [[3, 3], [4, 4], [4, 5], [3, 6], [0, 6]]],
+    C: [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5]]],
+    D: [[[0, 0], [0, 6], [2.5, 6], [4, 4.5], [4, 1.5], [2.5, 0], [0, 0]]],
+    E: [[[4, 0], [0, 0], [0, 6], [4, 6]], [[0, 3], [3, 3]]],
+    F: [[[4, 0], [0, 0], [0, 6]], [[0, 3], [3, 3]]],
+    G: [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 3], [2.5, 3]]],
+    H: [[[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
+    I: [[[1, 0], [3, 0]], [[2, 0], [2, 6]], [[1, 6], [3, 6]]],
+    J: [[[4, 0], [4, 5], [3, 6], [1, 6], [0, 5]]],
+    K: [[[0, 0], [0, 6]], [[4, 0], [0, 3.5]], [[1.5, 2.5], [4, 6]]],
+    L: [[[0, 0], [0, 6], [4, 6]]],
+    M: [[[0, 6], [0, 0], [2, 3.5], [4, 0], [4, 6]]],
+    N: [[[0, 6], [0, 0], [4, 6], [4, 0]]],
+    O: [GO],
+    P: [PB],
+    Q: [GO, [[2.5, 4.5], [4, 6.5]]],
+    R: [PB, [[2, 3], [4, 6]]],
+    S: [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 2], [1, 3], [3, 3], [4, 4], [4, 5], [3, 6], [1, 6], [0, 5]]],
+    T: [[[0, 0], [4, 0]], [[2, 0], [2, 6]]],
+    U: [[[0, 0], [0, 5], [1, 6], [3, 6], [4, 5], [4, 0]]],
+    V: [[[0, 0], [2, 6], [4, 0]]],
+    W: [[[0, 0], [1, 6], [2, 2.5], [3, 6], [4, 0]]],
+    X: [[[0, 0], [4, 6]], [[4, 0], [0, 6]]],
+    Y: [[[0, 0], [2, 3]], [[4, 0], [2, 3], [2, 6]]],
+    Z: [[[0, 0], [4, 0], [0, 6], [4, 6]]],
+    "0": [GO, [[1, 5], [3, 1]]],
+    "4": [[[3, 6], [3, 0], [0, 4], [4, 4]]],
+    "-": [[[.8, 3], [3.2, 3]]],
+    "'": [[[.8, 0], [.8, 1.8]]],
+    ":": [[[.8, 1.8], [.8, 2.2]], [[.8, 4.2], [.8, 4.6]]],
+    ",": [[[.8, 5], [.4, 6.6]]]
+  };
+  var ADV = { " ": 3.6, "'": 2.6, ":": 2.8, ",": 2.8 };
+  function lw(t) { var w = 0, k; for (k = 0; k < t.length; k++) w += ADV[t[k]] || 5.4; return w - 1.4; }
+  function wrap(t, lim) {
+    var L = [], cur = "";
+    t.split(" ").forEach(function (w) { if (cur && cur.length + 1 + w.length <= lim) cur += " " + w; else { if (cur) L.push(cur); cur = w; } });
+    L.push(cur); return L;
+  }
+  function layoutLines(q) {
+    var longest = Math.max.apply(null, q.split(" ").map(function (w) { return w.length; })), lim0 = Math.max(11, longest);
+    var ln = wrap(q, lim0), n0 = ln.length, lim, tl;
+    for (lim = longest; lim <= lim0; lim++) { tl = wrap(q, lim); if (tl.length == n0) { ln = tl; break; } }
+    return ln;
+  }
+  // every Tezzard gets its own slogan: drawn from the pool without replacement
+  var pool = QUOTES.slice();
+  // ?p.slogan=3 picks slogan #3 from the list; ?p.slogan=ANY_TEXT (underscores = spaces) prints your own
+  var sp0 = alea.param("slogan", ""), fixed = null;
+  if (typeof sp0 === "number" && sp0 >= 1 && sp0 <= QUOTES.length) fixed = QUOTES[sp0 - 1];
+  else if (typeof sp0 === "string" && sp0) fixed = sp0.toUpperCase().replace(/_/g, " ");
+  if (fixed && pool.indexOf(fixed) >= 0) pool.splice(pool.indexOf(fixed), 1);
+  sk.forEach(function (k, ki) { k.quote = (ki === 0 && fixed) ? fixed : pool.splice(R() * pool.length | 0, 1)[0]; k.lines = layoutLines(k.quote); });
+
+  // Chaikin corner-cutting: keeps straight runs straight, rounds corners, never overshoots (pen-friendly)
+  function chaikin(p, it, closed) {
+    while (it--) {
+      var o = [], n = p.length, i, a, b, e = closed ? n : n - 1;
+      if (!closed) o.push(p[0]);
+      for (i = 0; i < e; i++) { a = p[i]; b = p[(i + 1) % n]; o.push([.75 * a[0] + .25 * b[0], .75 * a[1] + .25 * b[1]], [.25 * a[0] + .75 * b[0], .25 * a[1] + .75 * b[1]]); }
+      if (!closed) o.push(p[n - 1]);
+      p = o;
+    }
+    return closed ? p.concat([p[0]]) : p;
+  }
+
+  function tez(K) {
+    var g = tezzGen(alea), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    g.mt.forEach(function (L) { L.forEach(function (l) { l.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }); }); });
+    var sc = K.ht / (y1 - y0), cx = (x0 + x1) / 2;
+    function M(p) { var dx = (p[0] - cx) * sc, dy = (p[1] - y1) * sc, c = Math.cos(K.rot), n = Math.sin(K.rot); return [K.x + dx * c - dy * n, K.y + dx * n + dy * c]; }
+    var so = O(K.y, null);
+    g.mt.forEach(function (L) { L.forEach(function (l) { so.s.push({ p: l.map(M), raw: 1 }); }); });
+    // slogan printed small on the chest of the tee (tezz-space: chest centre x=102, y~123)
+    var lines = K.lines, nL = lines.length, LH = 9.9, mW = Math.max.apply(null, lines.map(lw)), ts = Math.min(46 / mW, 21 / (nL * LH - 3.4)) * .93, tH = (nL * LH - 3.4) * ts;
+    // hand-lettered feel without randomness drift: every slogan hashes to its own slant + per-letter size/tilt/bounce
+    var hs = 0, ci; for (ci = 0; ci < K.quote.length; ci++) hs = (hs * 31 + K.quote.charCodeAt(ci)) % 9973;
+    function sr(n) { var v = Math.sin((n + hs) * 12.9898) * 43758.5453; return v - Math.floor(v); }
+    var slant = .12 + .12 * sr(1), gi = 0;
+    lines.forEach(function (ln, li) {
+      var u0 = 102 - lw(ln) * ts / 2, v0 = 123.5 - tH / 2 + li * LH * ts, k;
+      for (k = 0; k < ln.length; k++, gi++) {
+        var gl = GLY[ln[k]], sc = .92 + .2 * sr(gi * 3 + 2), rot = (sr(gi * 3 + 3) - .5) * .2, bob = (sr(gi * 3 + 4) - .5) * 1.4;
+        var cr = Math.cos(rot), sn = Math.sin(rot), curvy = "CGJOQSU0".indexOf(ln[k]) >= 0;
+        if (gl) gl.forEach(function (pl) {
+          var cl = pl.length > 2 && pl[0][0] === pl[pl.length - 1][0] && pl[0][1] === pl[pl.length - 1][1];
+          var cp = pl.map(function (q) {
+            var dx = (q[0] - 2) * sc, dy = (q[1] - 3) * sc, rx2 = dx * cr - dy * sn, ry2 = dx * sn + dy * cr;
+            return [u0 + (2 + rx2 - ry2 * slant) * ts, v0 + (3 + ry2 + bob) * ts];
+          });
+          if (cl) cp.pop();
+          // smooth the strokes, resample evenly, then bend the whole line along a soft chest curve + fabric ripple
+          var sm = dense(chaikin(cp, curvy ? 3 : 2, cl), .4).map(function (P) {
+            return M([P[0], P[1] + Math.pow((P[0] - 102) / 23, 2) * 1.1 + Math.sin(P[0] * .21 + 1) * .3]);
+          });
+          so.s.push({ p: sm, raw: 1 });
+        });
+        u0 += (ADV[ln[k]] || 5.4) * ts;
+      }
+    });
+    g.z.forEach(function (e) { if (e.poly && e.occ) O(K.y, e.poly.map(M)); });
+    K.c = g.c;
+  }
+  sk.forEach(tez);
+
+
+
+  alea.features({ Tezzards: nSk, Outfit: "slogan tee", Slogan: sk.map(function (k) { return k.quote; }).join(" / "), Skin: sk[0].c.skin, Setting: "natural forest", Canopy: canopyMode, FallenLogs: logMode });
+
+  // ---------- hidden-line removal (real geometry, so it can be plotted) ----------
+  var G = 48, grid = []; for (i = 0; i < G * G; i++) grid.push([]);
+  function bbox(h) { var a = 9, b = -9, c = 9, e = -9; h.forEach(function (p) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); e = Math.max(e, p[1]); }); return [a, b, c, e]; }
+  var occ = [];
+  objs.forEach(function (o) {
+    if (!o.hull) return; var b = bbox(o.hull), oc = { o: o, b: b, h: o.hull };
+    for (var gx = Math.max(0, b[0] * G | 0); gx <= Math.min(G - 1, b[1] * G | 0); gx++) for (var gy = Math.max(0, b[2] * G | 0); gy <= Math.min(G - 1, b[3] * G | 0); gy++) grid[gy * G + gx].push(oc);
+  });
+  function pip(p, h) {
+    var c = false, n = h.length, a, b, k2;
+    for (k2 = 0, b = n - 1; k2 < n; b = k2++) { a = h[k2]; if ((a[1] > p[1]) != (h[b][1] > p[1]) && p[0] < (h[b][0] - a[0]) * (p[1] - a[1]) / (h[b][1] - a[1]) + a[0]) c = !c; }
+    return c;
+  }
+  function hidden(p, o) {
+    var gx = p[0] * G | 0, gy = p[1] * G | 0, l, n;
+    if (gx < 0 || gy < 0 || gx >= G || gy >= G) return false;
+    l = grid[gy * G + gx];
+    for (n = 0; n < l.length; n++) { var c = l[n]; if (c.o !== o && c.o.d > o.d && p[0] > c.b[0] && p[0] < c.b[1] && p[1] > c.b[2] && p[1] < c.b[3] && pip(p, c.h)) return true; }
+    return false;
+  }
+  function dense(p, st) {
+    var out = [p[0]], i, a, b, n, t;
+    for (i = 1; i < p.length; i++) { a = p[i - 1]; b = p[i]; n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / st)); for (t = 1; t <= n; t++) out.push([a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n]); }
+    return out;
+  }
+  var pieces = [], f1 = r(0, 6), f2 = r(0, 6), A = .0024 * WOB, TR = .0013 * WOB;
+  objs.forEach(function (o) {
+    o.s.forEach(function (s) {
+      var pts = s.raw ? s.p : dense(s.p, .003), passes = s.dbl ? 2 : 1, ps, cur, off, n, p, q;
+      for (ps = 0; ps < passes; ps++) {
+        off = s.raw ? [0, 0] : [r(-1, 1) * .0016 * WOB * (ps + .4), r(-1, 1) * .0016 * WOB * (ps + .4)]; cur = [];
+        for (n = 0; n <= pts.length; n++) {
+          p = pts[n];
+          if (p && p[0] > .012 && p[0] < .988 && p[1] > .012 && p[1] < .988 && (!s.inn || pip(p, s.inn)) && !hidden(p, o)) {
+            q = [p[0] + A * (Math.sin(p[1] * 31 + f1) + .6 * Math.sin(p[0] * 17 + p[1] * 9 + f2)) + off[0] + (R() - .5) * TR,
+                 p[1] + A * (Math.sin(p[0] * 29 + f2) + .6 * Math.sin(p[1] * 19 - p[0] * 7 + f1)) + off[1] + (R() - .5) * TR];
+            cur.push(s.raw ? p : q);
+          } else { if (cur.length > 1) pieces.push(cur); cur = []; }
+        }
+      }
+    });
+  });
+  var frame = [[[.012, .012], [.988, .012], [.988, .988], [.012, .988], [.012, .012]]];
+  pieces = pieces.concat(frame);
+
+  // ---------- render (pen strokes only, constant width) ----------
+  function draw() {
+    var side = Math.min(window.innerWidth || 0, window.innerHeight || 0) || 1000, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = side * dpr; canvas.height = side * dpr;
+    canvas.style.width = side + "px"; canvas.style.height = side + "px";
+    canvas.style.margin = Math.max(0, (window.innerHeight - side) / 2) + "px auto";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, side, side);
+    ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.lineWidth = .0016 * side;
+    ctx.beginPath();
+    pieces.forEach(function (pc) { ctx.moveTo(pc[0][0] * side, pc[0][1] * side); for (var n = 1; n < pc.length; n++) ctx.lineTo(pc[n][0] * side, pc[n][1] * side); });
+    ctx.stroke();
+  }
+  window.addEventListener("resize", draw);
+  window.addEventListener("keydown", function (e) { // press S: download plottable SVG
+    if (e.key != "s" && e.key != "S") return;
+    var d = pieces.map(function (pc) { return "M" + pc.map(function (p) { return (p[0] * 1000).toFixed(1) + " " + (p[1] * 1000).toFixed(1); }).join("L"); }).join("");
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><path d="' + d + '" fill="none" stroke="#000" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); a.download = "tezzard-garden-" + alea.seed.slice(0, 8) + ".svg"; a.click();
+  });
+
+  var drawn = false;
+  function start() { if (drawn) return; drawn = true; draw(); alea.ready(); }
+  requestAnimationFrame(start);
+  setTimeout(start, 100);
+})();
+</script>
+<script>
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+</body>
+</html>

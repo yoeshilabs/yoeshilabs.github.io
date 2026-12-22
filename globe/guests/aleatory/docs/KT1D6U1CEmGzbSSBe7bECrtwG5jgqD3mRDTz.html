@@ -1,0 +1,453 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"ooAkSwtKoD95nNbVbysvuBPPf8X7Jth47yqeWR3h8rYQV9214gR","params":{"hair":"Buzz / black","clothes":"White tee","bg":"Slate blue","skin":"Medium","glasses":"None"},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pixel Persona</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;display:grid;place-items:center}canvas{display:block;width:100vmin;height:100vmin;image-rendering:pixelated}</style><script>
+'use strict';
+if(!window.$alea||typeof window.$alea.rand!=='function'){
+const q=new URLSearchParams(location.search),seed=q.get('seed')||'2718';let h=2166136261;
+for(let i=0;i<seed.length;i++)h=Math.imul(h^seed.charCodeAt(i),16777619);
+const rand=()=>{h|=0;h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
+window.$alea={seed,rand,random:rand,param:(id,fallback)=>q.get('p.'+id)??fallback,features:o=>{window.$alea.previewFeatures=o},ready:()=>{window.$alea.previewReady=true}};
+}
+const hairTraits=[["None","#171716",-1,0],["Buzz / black","#171716",0,0],["Crop / dark brown","#38281f",1,0],["Side part / chestnut","#66432d",2,0],["Slick back / black","#171b1c",3,0],["Quiff / brown","#4d3020",4,0],["Pompadour / auburn","#784733",5,0],["Curly / black","#20201d",6,0],["Afro / dark brown","#30231d",7,0],["Mohawk / platinum","#c4beb0",8,0],["Fringe / ash brown","#6d6254",9,0],["Bob / black","#202023",10,0],["Long / walnut","#53402e",11,0],["Spikes / sandy blond","#b89967",12,0],["Bun / copper","#985b36",13,0],["Buzz / black + moustache","#171716",0,1],["Crop / dark brown + full beard","#38281f",1,2],["Side part / chestnut + goatee","#66432d",2,3],["Slick back / black + circle beard","#171b1c",3,4],["Quiff / brown + stubble","#4d3020",4,5],["Pompadour / auburn + handlebar moustache","#784733",5,6],["Curly / black + sideburns","#20201d",6,7],["Afro / dark brown + moustache","#30231d",7,1],["Mohawk / platinum + full beard","#c4beb0",8,2],["Fringe / ash brown + goatee","#6d6254",9,3],["Bob / black + circle beard","#202023",10,4],["Long / walnut + stubble","#53402e",11,5],["Spikes / sandy blond + handlebar moustache","#b89967",12,6],["Bun / copper + sideburns","#985b36",13,7]];
+const clothingTraits=[['Black tee','#24272b'],['White tee','#d9d5c9'],['Navy crewneck','#29384d'],['Olive hoodie','#5a6040'],['Grey hoodie','#787b78'],['Denim jacket','#426384'],['Leather jacket','#302b28'],['Bomber jacket','#526056'],['Beige trench','#b5a17e'],['White shirt','#e0ded1'],['Blue polo','#4b728b'],['Burgundy turtleneck','#713c43'],['Black suit','#292d34'],['Cream cardigan','#c4b694'],['Rust workwear','#9c6445']];
+const bgTraits=[['Stone','#aba99d'],['Teal','#00dfbe'],['Sand','#d4bd98'],['Slate blue','#708493'],['Terracotta','#b87960']];
+const skinTraits=[['Light','#dfbba0'],['Medium','#b78059'],['Deep','#6e4935']];
+const glassesTraits=[["Square / black","#202528","#6c8091"],["Round / gold","#c3a15f","#b6a178"],["Aviator / silver","#a5afb5","#7896a0"],["Cat-eye / tortoise","#70452c","#9d7e54"],["Hexagon / gunmetal","#4c5962","#759ca5"],["Oval / burgundy","#713b47","#997789"],["Slim / navy","#2e4567","#7894bc"],["Octagon / copper","#b47751","#b99673"],["Sport / olive","#5d6844","#8a9b5e"],["Visor / ice blue","#67aac4","#74c6e0"],["None","#000000","#000000"]];
+const facialNames=["Clean-shaven","Moustache","Full beard","Goatee","Circle beard","Stubble","Handlebar moustache","Sideburns"];
+const traitSets={hair:hairTraits,clothes:clothingTraits,bg:bgTraits,skin:skinTraits,glasses:glassesTraits};
+const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+window.$alea.paramsSchema = [{"id":"hair","label":"Hair + facial hair · shape + colour","type":"select","options":["Random / seed","None","Buzz / black","Crop / dark brown","Side part / chestnut","Slick back / black","Quiff / brown","Pompadour / auburn","Curly / black","Afro / dark brown","Mohawk / platinum","Fringe / ash brown","Bob / black","Long / walnut","Spikes / sandy blond","Bun / copper","Buzz / black + moustache","Crop / dark brown + full beard","Side part / chestnut + goatee","Slick back / black + circle beard","Quiff / brown + stubble","Pompadour / auburn + handlebar moustache","Curly / black + sideburns","Afro / dark brown + moustache","Mohawk / platinum + full beard","Fringe / ash brown + goatee","Bob / black + circle beard","Long / walnut + stubble","Spikes / sandy blond + handlebar moustache","Bun / copper + sideburns"],"default":"Random / seed"},{"id":"clothes","label":"Clothing","type":"select","options":["Random / seed","Black tee","White tee","Navy crewneck","Olive hoodie","Grey hoodie","Denim jacket","Leather jacket","Bomber jacket","Beige trench","White shirt","Blue polo","Burgundy turtleneck","Black suit","Cream cardigan","Rust workwear"],"default":"Random / seed"},{"id":"bg","label":"Background","type":"select","options":["Random / seed","Stone","Teal","Sand","Slate blue","Terracotta"],"default":"Random / seed"},{"id":"skin","label":"Skin tone","type":"select","options":["Random / seed","Light","Medium","Deep"],"default":"Random / seed"},{"id":"glasses","label":"Glasses · shape + colour","type":"select","options":["Random / seed","None","Square / black","Round / gold","Aviator / silver","Cat-eye / tortoise","Hexagon / gunmetal","Oval / burgundy","Slim / navy","Octagon / copper","Sport / olive","Visor / ice blue"],"default":"Random / seed"}];
+</script></head><body><canvas id="art" width="1024" height="1024" aria-label="Pixel Persona"></canvas><script>
+'use strict';
+const alea=window.$alea,canvas=document.getElementById('art'),ctx=canvas.getContext('2d');
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const mix=(a,b,t)=>a.map((v,i)=>v*(1-t)+b[i]*t);
+function render(){
+const n=24,detail=.55,facets=.35;
+const selected={};for(const [id,options] of Object.entries(traitSets)){const seeded=Math.floor(alea.rand()*options.length),fallback='Random / seed',value=typeof alea.param==='function'?alea.param(id,fallback):fallback,i=options.findIndex(o=>o[0]===value);selected[id]=i<0?seeded:i;}
+const bg=rgb(bgTraits[selected.bg][1]),skin=rgb(skinTraits[selected.skin][1]),hairTrait=hairTraits[selected.hair],hairStyle=hairTrait[2],facial=hairTrait[3],hair=rgb(hairTrait[1]),clothes=selected.clothes,shirt=rgb(clothingTraits[clothes][1]);
+const width=.223,center=.368,height=.285,jaw=.81,nose=.018,eyeGap=.085,angle=55*Math.PI/180;
+const lx=Math.sin(angle)*.8,ly=0,lz=Math.cos(angle)*.85;
+const gauss=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2)*.5);
+// Stretch the head by 10%, then taper the adjustment through the neck.
+const headTop=center-height,headBottom=center+height,headStretch=1.10,newBottom=headTop+(headBottom-headTop)*headStretch,neckEnd=.85;
+const portraitY=y=>y<=headBottom?headTop+(y-headTop)*headStretch:y<neckEnd?newBottom+(y-headBottom)*(neckEnd-newBottom)/(neckEnd-headBottom):y;
+const sourceY=y=>y<=newBottom?headTop+(y-headTop)/headStretch:y<neckEnd?headBottom+(y-newBottom)*(neckEnd-headBottom)/(neckEnd-newBottom):y;
+function sample(x,y){
+y=sourceY(y);
+let color=bg,normal=[0,0,1],part='background',u=(x-.5)/width,v=(y-center)/height,inside=u*u+v*v<1;
+const neck=y>.58&&y<.85&&Math.abs(x-.5)<.099;
+const shoulderWidth=.1+clamp((y-.72)/.22)*.46;
+if(y>.74&&Math.abs(x-.5)<shoulderWidth){part='shirt';color=shirt;normal=[(x-.5)*1.1,-.25,.75];}
+if(neck){part='neck';color=skin;normal=[(x-.5)/.13,.12,.65];}
+if(inside){const limit=v>.2?1-(v-.2)*(1-jaw):1;if(Math.abs(u)<limit){part='face';color=skin;normal=[u*.82,v*.5,Math.sqrt(Math.max(.01,1-u*u-v*v))];}}
+if(y>.31&&y<.49&&Math.abs(Math.abs(x-.5)-width)<.028){part='ear';color=skin;normal=[Math.sign(x-.5)*.65,.1,.4];}
+if(part==='face'){
+const z=normal[2];let brow=gauss(x,y,.5-eyeGap,.35,.042,.014)+gauss(x,y,.5+eyeGap,.35,.042,.014),eyes=gauss(x,y,.5-eyeGap,.379,.039,.021)+gauss(x,y,.5+eyeGap,.379,.039,.021);
+const bridge=gauss(x,y,.492,.438,nose,.056),noseShade=gauss(x,y,.52,.474,.022,.023),mouth=gauss(x,y,.5,.545,.051,.013),chin=gauss(x,y,.5,.591,.05,.024),cheek=gauss(x,y,.5-eyeGap,.454,.04,.04)+gauss(x,y,.5+eyeGap,.454,.04,.04);
+normal[0]+=bridge*.28;normal[2]=z;let feature=1-detail*(brow*.23+eyes*.46+noseShade*.33+mouth*.43)+detail*(bridge*.22+chin*.12+cheek*.08);
+color=color.map(v=>v*feature);
+if(mouth>.45)color=mix(color,[126,70,61],detail*.24);
+}
+if(part==='face'&&facial>0){
+const dx=Math.abs(x-.5),mustache=dx<.071&&y>.499&&y<.535&&!(dx<.018&&y<.512);
+let beard=false;
+switch(facial){
+case 1:beard=mustache;break;
+case 2:beard=(y>.49&&(Math.abs(u)>.52||y>.57))||mustache;break;
+case 3:beard=(dx<.045&&y>.562&&y<.628)||mustache;break;
+case 4:beard=(dx<.081&&y>.506&&y<.623&&(dx>.052||y>.584))||mustache;break;
+case 5:beard=y>.49&&(Math.abs(u)>.53||y>.562||mustache);break;
+case 6:beard=mustache||(dx>.057&&dx<.105&&y>.475&&y<.535);break;
+case 7:beard=Math.abs(u)>.62&&y>.37&&y<.585;break;
+}
+if(beard){const beardColor=hair.map(c=>Math.max(20,Math.min(115,c*.82)));color=facial===5?mix(color,beardColor,.44):beardColor;normal=[u*.7,v*.3,.75];}
+}
+const au=Math.abs(u),top=center-height,cap=u*u+((y-(top+.13))/.15)**2<1.08;
+const side=au>.79&&au<1.13&&y>.19;
+let hm=false;
+switch(hairStyle){
+case 0: hm=inside&&y<top+.10;break;
+case 1: hm=cap&&y<.21+(u>.1?.018:0);break;
+case 2: hm=cap&&y<.23+u*.047;break;
+case 3: hm=cap&&y<.20-Math.abs(u)*.024;break;
+case 4: hm=(cap&&y<.215+u*.028)||(x>.38&&x<.58&&y>top-.03&&y<top+.10);break;
+case 5: hm=(u*u+((y-(top+.08))/.13)**2<1.04&&y<.21);break;
+case 6: hm=(cap&&y<.24+.02*Math.cos(u*15))||(side&&y<.32);break;
+case 7: hm=(u/1.21)**2+((y-(top+.16))/.215)**2<1&&((y<.24)||(au>.82&&y<.41));break;
+case 8: hm=(au<.23&&y>top-.045&&y<.24)||(inside&&y<top+.075);break;
+case 9: hm=(cap&&y<.29+.025*Math.sin(u*4))||(side&&y<.32);break;
+case 10: hm=(cap&&y<.235)||(side&&y<.57);break;
+case 11: hm=(cap&&y<.215)||(side&&y<.77);break;
+case 12: hm=cap&&y<.19&&(y>top-.015+.035*(.5+.5*Math.cos(u*19)));break;
+case 13: hm=(cap&&y<.20)||(((x-.57)/.068)**2+((y-(top+.014))/.052)**2<1);break;
+}
+if(hm){part='hair';color=hair;normal=[u*.45,-.2,.75];if(hairStyle===6||hairStyle===7){color=hair.map(c=>c*(.78+.22*Math.cos(x*120)*Math.cos(y*110)));}}
+if((part==='shirt'||part==='neck')&&y>.73){
+const dx=Math.abs(x-.5),t=y-.73;
+let garment=part==='shirt',col=shirt;
+if([3,4].includes(clothes)&&dx>.065&&dx<.15&&y<.91){garment=true;col=shirt.map(c=>c*.7);}
+if(clothes===11&&y>.72&&dx<.105){garment=true;col=shirt;}
+if([5,6,7,8,9,10,12,13,14].includes(clothes)){
+if(y>.77&&dx>.025&&dx<.10+t*.27){garment=true;col=shirt;}
+if([5,6,8,12,14].includes(clothes)&&y>.82&&dx<.074){garment=true;col=clothes===12?[215,212,199]:[67,68,65];}
+if([5,6,8,12,14].includes(clothes)&&Math.abs(dx-(.10-t*.10))<.025&&y<.97){garment=true;col=shirt.map(c=>c*1.25);}
+if([9,10].includes(clothes)&&y<.87&&dx>.025&&dx<.083){garment=true;col=shirt.map(c=>c*.74);}
+}
+if(garment){part='shirt';color=col;normal=[(x-.5)*1.1,-.25,.75];if(clothes===13&&Math.floor(y*60)%2===0)color=color.map(c=>c*.89);if([5,9,14].includes(clothes)&&dx<.012&&y>.86)color=color.map(c=>c*.65);}
+}
+if(part==='background')return color;
+let illumination=clamp(normal[0]*lx+normal[1]*ly+normal[2]*lz,.02,1);
+if(part==='neck')illumination*=.64;
+const tile=Math.sin(Math.floor(x*13)*127.1+Math.floor(y*17)*311.7+271.8)*43758.5453,noise=(tile-Math.floor(tile)-.5)*facets*.22;
+illumination=clamp(Math.round((illumination+noise)*9)/9);
+let lit=color.map((c,i)=>clamp(c*(.22+illumination*.9)+(i===0?8:i===2?-5:0),0,255));
+return lit;
+}
+ctx.imageSmoothingEnabled=false;
+for(let j=0;j<n;j++)for(let i=0;i<n;i++){let c=sample((i+.5)/n,(j+.5)/n);ctx.fillStyle='rgb('+c.map(v=>Math.round(clamp(v,0,255))).join(',')+')';let x=Math.round(i*1024/n),y=Math.round(j*1024/n);ctx.fillRect(x,y,Math.round((i+1)*1024/n)-x,Math.round((j+1)*1024/n)-y);}
+// Two fixed pixel T glyphs, with the curved lower terminal inspired by Tezos.
+const glyph=['0001000','0001000','1111111','0001000','0001000','0001000','0001000','0001001','0001110'];
+const dot=8,dotY=9,eyeY=Math.round(portraitY(.38)*1024-glyph.length*dotY/2);
+ctx.fillStyle='#151919';
+for(const side of [-1,1]){const eyeX=Math.round((.5+side*eyeGap)*1024-7*dot/2);for(let row=0;row<glyph.length;row++)for(let col=0;col<7;col++)if(glyph[row][col]==='1')ctx.fillRect(eyeX+col*dot,eyeY+row*dotY,dot,dotY);}
+// Pixel frames and translucent lenses preserve the fixed T eyes underneath.
+const gi=selected.glasses;
+if(gi!==10){
+const frame=glassesTraits[gi][1],tint=glassesTraits[gi][2],glassY=portraitY(.38)*1024,cell=8;
+function glassShape(u,v){const x=Math.abs(u),y=Math.abs(v);switch(gi){
+case 0:return x<1&&y<.87&&(x<.84||y<.71);
+case 1:return u*u+v*v<1;
+case 2:return u*u+(v/(v>0?1.12:.78))**2<1&&v<.8-.2*x;
+case 3:return x<1.1&&v>-.67-.38*x&&v<.78-.34*x;
+case 4:return x<1&&y<.9&&x*.65+y<1.2;
+case 5:return u*u+(v/.72)**2<1;
+case 6:return x<1.08&&y<.52;
+case 7:return x<1&&y<.95&&x+y<1.48;
+case 8:return x<1.16&&v>-.66+u*.12&&v<.64-u*.16&&x+y*.25<1.22;
+case 9:return x<1&&y<.86&&(x<.88||y<.62);
+}return false;}
+const glassCenters=gi===9?[.5*1024]:[(.5-eyeGap)*1024,(.5+eyeGap)*1024],gw=gi===9?(.145+eyeGap*.4)*1024:.074*1024,gh=(gi===9?.064:.059)*1024*headStretch;
+ctx.fillStyle=frame;
+if(gi!==9){const bridgeLeft=glassCenters[0]+gw*.82,bridgeRight=glassCenters[1]-gw*.82;ctx.fillRect(Math.round(bridgeLeft),Math.round(glassY-16),Math.round(bridgeRight-bridgeLeft),8);}
+for(const gc of glassCenters){for(let py=Math.floor((glassY-gh*1.25)/cell)*cell;py<glassY+gh*1.25;py+=cell)for(let px=Math.floor((gc-gw*1.25)/cell)*cell;px<gc+gw*1.25;px+=cell){const u=(px+cell/2-gc)/gw,v=(py+cell/2-glassY)/gh;if(!glassShape(u,v))continue;const lens=glassShape(u/.83,v/.81);ctx.globalAlpha=lens?.19:1;ctx.fillStyle=lens?tint:frame;ctx.fillRect(px,py,cell,cell);if(lens&&v<-.33&&u>.15&&u<.65){ctx.globalAlpha=.19;ctx.fillStyle='#ffffff';ctx.fillRect(px,py,cell,cell);}}}
+ctx.globalAlpha=1;
+}
+alea.features({Hair:hairTrait[0],FacialHair:facialNames[facial],Clothing:clothingTraits[selected.clothes][0],Eyes:'Tezos T',Glasses:glassesTraits[selected.glasses][0],Background:bgTraits[selected.bg][0],Skin:skinTraits[selected.skin][0]});
+alea.ready();
+}
+render();
+</script></body></html>

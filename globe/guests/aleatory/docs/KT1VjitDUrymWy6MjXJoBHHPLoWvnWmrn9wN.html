@@ -1,0 +1,474 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"oooJfuSgXD1KaFq2khCWG9WBsWyhUUwn32zG3ZQJwJhJckFVVRH","params":{},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="author" content="RIEVSUX"><meta name="description" content="VOXDOG — deterministic isometric voxel dogs."><title>VOXDOG</title><style>*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:linear-gradient(180deg,#285c92 0%,#347caf 50%,#86c5d7 100%)}body{display:grid;place-items:center}canvas{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}</style></head><body><canvas id="art" width="1600" height="1600" aria-label="VOXDOG isometric voxel dog"></canvas><script>
+(function(){
+    // Dev harness, only used when this file is opened outside the sandbox.
+    // Reload for a new seed, pin one with ?seed=<hex>, and set any declared
+    // parameter with ?p.<name>=<value>, e.g. ?p.density=220.
+    // alea:harness:start
+    if (!window.$alea) {
+      var query = new URLSearchParams(location.search);
+      var q = query.get("seed");
+      var seed = q || Array.from(crypto.getRandomValues(new Uint8Array(32)))
+        .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      // xmur3, the same construction the isolate and the renderer use, so a
+      // seed pinned here draws what it will draw on chain. Never parseInt: a
+      // real seed is a base58 operation hash, base 16 of it is NaN, and NaN
+      // coerced by an unsigned shift is 0, which is a stream of nothing.
+      // alea:harness-core:start
+      function xmur3(str) {
+        var h = 1779033703 ^ str.length;
+        for (var i = 0; i < str.length; i++) {
+          h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+          h = (h << 13) | (h >>> 19);
+        }
+        return function () {
+          h = Math.imul(h ^ (h >>> 16), 2246822507);
+          h = Math.imul(h ^ (h >>> 13), 3266489909);
+          h ^= h >>> 16;
+          return h >>> 0;
+        };
+      }
+      function sfc32(a, b, c, d) {
+        return function () {
+          a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+          var t = (a + b) | 0;
+          a = b ^ (b >>> 9);
+          b = (c + (c << 3)) | 0;
+          c = (c << 21) | (c >>> 11);
+          d = (d + 1) | 0;
+          t = (t + d) | 0;
+          c = (c + t) | 0;
+          return (t >>> 0) / 4294967296;
+        };
+      }
+      // alea:harness-core:end
+      var s = xmur3(seed);
+      var rand = sfc32(s(), s(), s(), s());
+
+      // The same substitutions a conforming renderer makes, so what you draw
+      // here is what a collector gets. Without them a piece calling
+      // Math.random looks random locally and renders deterministically, and
+      // one reading the clock draws differently on a different day. Both would
+      // be found after publishing, which is the wrong time. Matches
+      // isolate/index.html.
+      Math.random = rand;
+      // The clock is left alone, because this is the view a collector gets and
+      // a viewer lets it run. An animated piece needs it to know how far
+      // through it is. What a renderer freezes instead is the capture, so the
+      // still it publishes is the same every time.
+      //
+      // The composition still has to be reproducible. If it reads the date to
+      // decide what to draw rather than how to move, that is a piece which
+      // renders differently on a different day, and the studio's determinism
+      // check is what catches it before publishing.
+      window.$alea = {
+        seed: seed, hash: seed, params: {}, rand: rand, random: rand,
+        randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+        randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+        pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+        chance: function (p) { return rand() < p; },
+        // Declared parameters. In the lab and on chain these come from the
+        // generator's declaration; here they come from the URL, so the local
+        // loop can exercise the same ranges a collector will get.
+        param: function (n, f) {
+          var v = query.get("p." + n);
+          if (v === null) return f;
+          if (v === "true") return true;
+          if (v === "false") return false;
+          return v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+        },
+        features: function (o) { console.log("features", o); return o; },
+        ready: function () { console.log("ready, captured here"); }
+      };
+      window.$alea.paramsSchema = [];
+
+      // A ALEA_MAIN piece is driven by the harness, not by itself, so opened
+      // directly, with no harness present, nothing would ever call it. The dev
+      // harness drives the lifecycle in the same order the real one does, after
+      // layout, so a custom-runtime piece behaves the same in both places.
+      var booted = false;
+      var devBoot = function () {
+        if (booted) return;
+        booted = true;
+        var main = window.ALEA_MAIN;
+        if (!main) return;
+        try {
+          if (typeof main.boot === "function") main.boot(window.$alea);
+          if (typeof main.render === "function") main.render(window.$alea);
+        } catch (err) {
+          console.error("[alea] lifecycle threw:", err);
+          return;
+        }
+        if (typeof main.resize === "function") {
+          window.addEventListener("resize", function () {
+            main.resize(window.innerWidth, window.innerHeight);
+          });
+        }
+      };
+      var devBootWhenLaidOut = function () {
+        // Never wait on requestAnimationFrame alone, it is throttled to nothing in
+        // a background tab, and a piece that only boots when watched is not a piece.
+        requestAnimationFrame(devBoot);
+        setTimeout(devBoot, 250);
+      };
+      if (document.readyState === "complete") devBootWhenLaidOut();
+      else window.addEventListener("load", devBootWhenLaidOut);
+    }
+    // alea:harness:end
+
+  var alea = window.$alea;
+
+const values={palette:'auto',shape:'auto',eyes:'auto',mouth:'auto',pattern:4,asymmetry:4};const $=id=>({value:values[id]});
+const palettes=[['#d7df00','#0064c9','#9cce00','#cf27c6','#ff7000','#00872e','#ae0800','#041d58','#fff5a5','#0bbeb8','#856d3a'],['#edca1a','#1534ab','#e84926','#fcf0ca','#1f887e','#ee563e','#74221b','#15252c','#ffefb6','#a7c0d0','#ac772d'],['#292458','#2d6adf','#a5e21a','#df45b9','#e96c22','#087e7c','#ab1d58','#10152d','#f0ebb1','#6d54b4','#457c84'],['#ae9c59','#325a5c','#b5bf7a','#b66956','#e7a34e','#4e6546','#803c27','#293933','#f0dfad','#789c92','#b68c4d'],['#e4dfd0','#3e4848','#afa993','#d9c6b5','#8c9580','#686b56','#7e5345','#272c28','#f8f2dd','#b3bfb1','#95866e']];
+function generator(seed){let r=seed|0;return()=>{r|=0;r=r+0x6D2B79F5|0;let t=Math.imul(r^r>>>15,1|r);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+function draw(target,seed){const c=target.getContext('2d'),W=target.width,H=target.height;c.clearRect(0,0,W,H);const rand=generator(seed),pick=n=>Math.floor(rand()*n),coats=[['Honey','#d7b779','#825036','#f2e8d4'],['Cocoa','#92654a','#49352c','#eee1c9'],['Midnight','#414458','#272b3c','#d7d4ce'],['Snow','#e0d9c9','#a68a6d','#fcf5e6'],['Rust','#bf7544','#663b2c','#f3debd'],['Silver','#9a9fa2','#535e68','#ece7dc'],['Caramel','#ba865a','#70442f','#f5ddae'],['Ink','#30313b','#181e2a','#e5ddcb'],['Peach','#e9ad94','#ba776a','#fff0d5'],['Lavender','#a99acb','#635887','#eee1f1'],['Mint','#8db8a1','#46786b','#eef2d7'],['Blueberry','#789cc9','#3c527c','#e7e8e4']],coat=coats[pick(coats.length)],[coatName,fur,earColor,cream]=coat,ink='#27232b',noseColor=coatName==='Midnight'?'#151922':'#49302a',collars=['#ca343d','#2d7f82','#d69b26','#5966ba','#8f478c'],collar=collars[pick(collars.length)],spots=pick(8),earStyle=pick(5),tailStyle=pick(3),tongue=rand()<.25,glasses=rand()<.60?0:1+pick(6),hat=rand()<.60?0:1+pick(5),accessory=collars[pick(collars.length)];
+const vox=new Map(),key=(x,y,z)=>`${x},${y},${z}`,put=(x,y,z,color)=>vox.set(key(x,y,z),{x,y,z,color}),has=(x,y,z)=>vox.has(key(x,y,z));function box(x,y,z,w,h,d,color){for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++)for(let k=z;k<z+d;k++)put(i,j,k,typeof color==='function'?color(i,j,k):color)}
+function coatAt(x,y,z){let h=((x+19)*73856093^(y+29)*19349663^(z+31)*83492791)>>>0;if(spots===1&&z<-2&&y>8)return earColor;if(spots===3&&((Math.floor((x+8)/2)+Math.floor(y/2)+Math.floor((z+12)/2))%5===0))return earColor;if(spots===4&&y%4<2)return earColor;if(spots===5&&x<0)return earColor;if(spots===6&&((Math.floor((x+10)/3)*3+Math.floor((z+12)/3)*7+Math.floor(y/3))%7<2))return cream;if(spots===7&&h%11<2)return earColor;return fur}
+// Four paws and separated legs, then the chest and elongated body.
+for(let xx of [-4,2])for(let zz of [-6,2]){box(xx,0,zz-1,3,1,3,cream);box(xx,1,zz,2,5,2,fur);box(xx,1,zz,2,1,2,cream)}
+box(-4,5,-6,8,7,11,coatAt);box(-3,5,4,6,6,1,cream);box(-2,4,4,4,2,1,cream);box(-3,10,0,6,5,5,fur);
+// Collar wraps the neck, with a single brass tag at the front.
+box(-4,12,0,8,1,6,collar);box(-1,11,6,2,2,1,'#ddbd4e');
+// Large cuboid head and blaze down the face.
+box(-5,13,1,10,9,7,coatAt);box(-4,22,2,8,1,5,coatAt);if(spots===0||spots===1||spots===4)box(-1,16,8,2,6,1,cream);if(spots===2)box(-5,17,8,4,5,1,earColor);
+// Floppy ears are attached and stepped at their upper edge.
+if(earStyle===2){box(-6,21,2,2,4,4,earColor);box(4,21,2,2,4,4,earColor);box(-6,24,3,1,1,2,earColor);box(5,24,3,1,1,2,earColor)}else if(earStyle===3){for(let side of [-1,1]){let xx=side<0?-7:5;box(xx,19,2,2,3,4,earColor);box(xx,18,3,2,2,2,earColor)}}else if(earStyle===4){box(-6,21,2,2,2,3,earColor);box(4,21,2,2,2,3,earColor)}else{let length=earStyle===1?8:6;box(-7,22-length,2,2,length,5,earColor);box(5,22-length,2,2,length,5,earColor);box(-6,22,3,2,1,3,earColor);box(4,22,3,2,1,3,earColor)}
+// Eyes are embedded in the front face; a tiny highlight makes them readable.
+box(-4,18,8,2,2,1,ink);box(2,18,8,2,2,1,ink);box(-4,19,8,1,1,1,'#b8a98f');box(2,19,8,1,1,1,'#b8a98f');
+// Broad pale muzzle with a distinct dark nose and lower jaw.
+box(-4,14,8,8,3,3,cream);box(-3,17,8,6,1,2,cream);box(-2,16,11,4,2,1,noseColor);box(-1,14,11,2,1,1,noseColor);box(-3,13,8,6,1,2,cream);if(tongue)box(0,12,10,2,2,1,'#d87e88');
+// Tail leaves the visible rear flank and rises outside the head silhouette.
+box(-5,10,-7,4,2,2,fur);box(-7,11,-8,3,2,2,fur);
+if(tailStyle===0){box(-8,12,-9,2,4,2,fur);box(-8,16,-9,2,2,2,cream)}else if(tailStyle===1){box(-9,12,-10,3,2,2,fur);box(-10,14,-11,2,3,2,cream)}else{box(-8,12,-10,2,4,2,fur);box(-8,16,-9,2,2,2,cream);box(-7,17,-8,2,1,2,cream)}
+// Wearable voxel frames sit in front of the eyes and clear the muzzle.
+function frame(x,y,w,h,color){box(x,y,10,w,1,1,color);box(x,y+h-1,10,w,1,1,color);box(x,y,10,1,h,1,color);box(x+w-1,y,10,1,h,1,color)}
+if(glasses){const gc=glasses===3?'#d9b74f':glasses===4?'#e96b91':glasses===6?'#f1e4c9':ink;box(-5,19,6,1,1,5,gc);box(4,19,6,1,1,5,gc);box(-1,19,10,2,1,1,gc);if(glasses===1){box(-5,17,10,4,4,1,ink);box(1,17,10,4,4,1,ink);box(-4,20,11,2,1,1,'#516b83');box(2,20,11,2,1,1,'#516b83')}else if(glasses===2){frame(-5,17,4,4,gc);frame(1,17,4,4,gc)}else if(glasses===3){for(let xx of [-5,1]){box(xx+1,16,10,2,1,1,gc);box(xx+1,21,10,2,1,1,gc);box(xx,17,10,1,4,1,gc);box(xx+3,17,10,1,4,1,gc)}}else if(glasses===4){for(let xx of [-5,1]){box(xx,19,10,1,2,1,gc);box(xx+3,19,10,1,2,1,gc);box(xx+1,17,10,2,1,1,gc);box(xx+1,18,10,2,1,1,gc);box(xx,20,10,4,1,1,gc)}}else if(glasses===5){box(-5,17,10,10,4,1,'#283b56');box(-4,20,11,8,1,1,'#70c5cf');box(-1,18,11,2,1,1,'#5e8ec5')}else{frame(-5,17,4,4,gc);frame(1,17,4,4,gc);box(-5,20,11,4,1,1,accessory);box(1,20,11,4,1,1,accessory)}}
+// Mini hats occupy the crown without replacing the ears.
+if(hat===1){box(-3,23,2,6,1,5,accessory);box(-2,24,3,4,2,3,accessory);box(-2,23,7,4,1,2,accessory)}else if(hat===2){box(-3,23,2,6,1,5,ink);box(-2,24,3,4,4,3,ink);box(-2,24,6,4,1,1,accessory)}else if(hat===3){box(-3,23,2,6,1,5,accessory);box(-2,24,3,4,2,3,accessory);box(-1,26,4,2,1,1,cream)}else if(hat===4){box(-2,23,3,4,1,4,accessory);box(-1,24,4,2,2,2,accessory);box(0,26,4,1,2,1,'#ebbf4e')}else if(hat===5){box(-3,23,2,6,1,5,'#d8b844');box(-2,24,3,4,1,3,'#d8b844');box(-2,25,3,1,2,1,'#e9cf66');box(1,25,3,1,2,1,'#e9cf66');box(0,25,5,1,2,1,'#e9cf66')}
+const yaw=.57,pitch=.37,cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);function raw(x,y,z){return [x*cs+z*sn,-y*cp+(-x*sn+z*cs)*sp]}let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const v of vox.values())for(let dx=0;dx<=1;dx++)for(let dy=0;dy<=1;dy++)for(let dz=0;dz<=1;dz++){let [px,py]=raw(v.x+dx,v.y+dy,v.z+dz);minX=Math.min(minX,px);maxX=Math.max(maxX,px);minY=Math.min(minY,py);maxY=Math.max(maxY,py)}const unit=Math.min(W*.76/(maxX-minX),H*.74/(maxY-minY)),originX=W*.5-(minX+maxX)*unit/2,originY=H*.47-(minY+maxY)*unit/2;function project(x,y,z){let [px,py]=raw(x,y,z);return [originX+px*unit,originY+py*unit]}function shade(hex,factor){let n=parseInt(hex.slice(1),16),rgb=[n>>16&255,n>>8&255,n&255].map(v=>Math.min(255,Math.round(v*factor)));return `rgb(${rgb.join(',')})`}
+const backdrop=c.createLinearGradient(0,0,0,H);backdrop.addColorStop(0,'#285c92');backdrop.addColorStop(.5,'#347caf');backdrop.addColorStop(1,'#86c5d7');c.fillStyle=backdrop;c.fillRect(0,0,W,H);// Ground shadows are anchored to the actual y=0 foot plane.
+function groundShadow(gx,gz,rx,rz,opacity){c.save();const o=project(gx,0,gz),axisX=[cs*unit,-sn*sp*unit],axisZ=[sn*unit,cs*sp*unit];c.transform(axisX[0]*rx,axisX[1]*rx,axisZ[0]*rz,axisZ[1]*rz,o[0],o[1]);const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(17,29,45,'+opacity+')');g.addColorStop(.35,'rgba(17,29,45,'+(opacity*.75)+')');g.addColorStop(.7,'rgba(17,29,45,'+(opacity*.25)+')');g.addColorStop(1,'rgba(17,29,45,0)');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
+// Soft body occlusion and a subtle directional cast shadow.
+groundShadow(-.5,-1.5,6.5,9,.23);groundShadow(-2,-3,6.5,10,.12);
+// Dense contact cores sit directly under each paw, with a softer outer falloff.
+for(const px of [-4,2])for(const pz of [-6,2]){groundShadow(px+1.5,pz+.5,2.4,2.5,.34);groundShadow(px+1.5,pz+.5,1.65,1.65,.45)}
+const faces=[];let specs=[{d:[0,0,1],corners:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],shade:.96},{d:[0,1,0],corners:[[0,1,0],[0,1,1],[1,1,1],[1,1,0]],shade:1.13},{d:[yaw>=0?-1:1,0,0],corners:yaw>=0?[[0,0,0],[0,0,1],[0,1,1],[0,1,0]]:[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],shade:.65}];for(let v of vox.values())for(let f of specs){let [dx,dy,dz]=f.d;if(has(v.x+dx,v.y+dy,v.z+dz))continue;let points=f.corners.map(([a,b,c])=>[v.x+a,v.y+b,v.z+c]),center=points.reduce((acc,p)=>acc.map((n,i)=>n+p[i]/4),[0,0,0]),depth=(-center[0]*sn+center[2]*cs)*cp+center[1]*sp;faces.push({points,depth,color:shade(v.color,f.shade)})}faces.sort((a,b)=>a.depth-b.depth);for(let f of faces){c.beginPath();f.points.forEach((p,i)=>{let q=project(...p);i?c.lineTo(...q):c.moveTo(...q)});c.closePath();c.fillStyle=f.color;c.fill();c.strokeStyle='#10151c13';c.lineWidth=W/1600*.6;c.stroke()}
+if(typeof alea.features==='function')alea.features({Coat:coatName,Ears:['Floppy','Long','Upright','Folded','Button'][earStyle],Tail:['Raised','Angled','Curled'][tailStyle],Markings:['Blaze','Saddle','Eye patch','Spots','Brindle','Split','Piebald','Speckled'][spots],Glasses:['None','Shades','Square','Round','Hearts','Visor','Retro'][glasses],Hat:['None','Mini cap','Top hat','Beanie','Party hat','Crown'][hat],Collar:collar,Tongue:tongue?'Out':'Hidden'});
+}
+const renderSeed=Math.floor(alea.rand()*4294967296)>>>0;draw(document.getElementById('art'),renderSeed);alea.ready();
+})();
+</script></body></html>

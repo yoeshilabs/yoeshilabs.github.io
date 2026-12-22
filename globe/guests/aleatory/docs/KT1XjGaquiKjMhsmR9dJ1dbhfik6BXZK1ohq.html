@@ -1,0 +1,2755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"onz3K5kcskhRF4Y3JaE5uJsQaiUt5XFaiXRUMNAiujeBAmDW9f4","params":{"tectonic_regime":"Seed Determined","relic_scale":"Seed Determined","site_typology":"Seed Determined","surface_erosion":"Seed Determined","hydrogeology":"Seed Determined"},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+<meta charset="utf-8">
+<title>Disconformity: Lithic Section</title>
+<style>html,body{margin:0;height:100%;background:#060709;overflow:hidden}canvas{display:block}</style>
+<script>
+// Dev harness. The real one replaces this before your code runs.
+if (!window.$alea) {
+  var q = new URLSearchParams(location.search);
+  var s = q.get("seed") || String(Math.random());
+  var h = 1779033703 ^ s.length;
+  for (var i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  var r = function () { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  window.$alea = {
+    seed: s, random: r, rand: r,
+    randInt: function (a, b) { return a + Math.floor(r() * (b - a + 1)); },
+    randBetween: function (a, b) { return a + r() * (b - a); },
+    pick: function (a) { return a[Math.floor(r() * a.length)]; },
+    chance: function (p) { return r() < p; },
+    params: {},
+    param: function (n, f) { var v = q.get("p." + n); return v === null ? f : (isNaN(Number(v)) ? v : Number(v)); },
+    features: function (o) { console.log("features", o); return o; },
+    ready: function () { console.log("ready"); }
+  };
+}
+window.$alea.paramsSchema = [
+  { id: "tectonic_regime", label: "Tectonic Regime", type: "select", options: ["Seed Determined", "Pristine Craton", "Folded Orogeny", "Step Graben", "Erosional Disconformity", "Angular Unconformity", "Basaltic Complex"], default: "Seed Determined", hint: "Crustal block folding, normal fault scarps, and unconformities." },
+  { id: "relic_scale", label: "Relic Scale", type: "select", options: ["Seed Determined", "Colossus", "Monolith", "Necropolis"], default: "Seed Determined", hint: "Structural mass and compositional density of the Kenotaphia." },
+  { id: "site_typology", label: "Site Typology", type: "select", options: ["Seed Determined", "Stepped Poly-Ziggurat", "Tiered Tholos Rotunda", "Cyclopean Pylon Citadel", "Horseshoe Amphitheater", "Cantilever Sky Citadel", "Cruciform Mastaba Sanctuary", "Telescoping Spire Campanile", "Twin Sentinel Needles", "Hypostyle Necropolis Grid"], default: "Seed Determined", hint: "Architectural morphology preserved from Kenotaphos." },
+  { id: "surface_erosion", label: "Surface Erosion", type: "select", options: ["Seed Determined", "Aeolian Deflation", "Shattered Regolith", "Fluvial Denudation", "Pristine Peneplain"], default: "Seed Determined", hint: "Atmospheric weathering, sand drifts, and tumbled megaliths." },
+  { id: "hydrogeology", label: "Hydrogeology", type: "select", options: ["Seed Determined", "Dry Basement", "Phreatic Table", "Subterranean Karst", "Fault Scarp Spring"], default: "Seed Determined", hint: "Groundwater saturation, subterranean karst pools, and artesian springs." },
+  { id: "strata_density", label: "Strata Density", type: "select", options: ["Seed Determined", "Micro-Laminated", "Standard Bedding", "Massive Strata"], default: "Seed Determined", hint: "Frequency and thickness of sedimentary beds." },
+  { id: "mineral_system", label: "Mineral System", type: "select", options: ["Seed Determined", "Banded Iron", "Lapis & Dolomite", "Malachite Rift", "Ochre Sediments", "Obsidian & Kaolin"], default: "Seed Determined", hint: "Archival paper substrate and mineral ink palette." }
+];
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+var alea = window.$alea;
+
+// Fixed coordinate space, scaled responsively via CSS
+var WIDTH = 2000;
+var HEIGHT = 2600;
+var c = document.getElementById("c");
+c.width = WIDTH;
+c.height = HEIGHT;
+function fit() {
+  var s = Math.min(innerWidth / WIDTH, innerHeight / HEIGHT);
+  c.style.width = Math.round(WIDTH * s) + "px";
+  c.style.height = Math.round(HEIGHT * s) + "px";
+  c.style.margin = Math.round((innerHeight - HEIGHT * s) / 2) + "px auto";
+}
+fit();
+addEventListener("resize", fit);
+
+var ctx = c.getContext("2d");
+
+// 1. SEEDED NOISE ENGINE
+var perm = new Uint8Array(512);
+(function initNoise() {
+  var p = [];
+  for (var i = 0; i < 256; i++) p[i] = i;
+  for (var j = 255; j > 0; j--) {
+    var k = Math.floor(alea.rand() * (j + 1));
+    var tmp = p[j]; p[j] = p[k]; p[k] = tmp;
+  }
+  for (var n = 0; n < 512; n++) perm[n] = p[n & 255];
+})();
+
+function noise2D(x, y) {
+  var X = Math.floor(x) & 255, Y = Math.floor(y) & 255;
+  var xf = x - Math.floor(x), yf = y - Math.floor(y);
+  var u = xf * xf * (3.0 - 2.0 * xf);
+  var v = yf * yf * (3.0 - 2.0 * yf);
+  var a = perm[X] + Y, b = perm[X + 1] + Y;
+  var a1 = perm[a], a2 = perm[a + 1], b1 = perm[b], b2 = perm[b + 1];
+  var x1 = (a1 & 1 ? 1 : -1) * xf + (a1 & 2 ? 1 : -1) * yf;
+  var x2 = (b1 & 1 ? 1 : -1) * (xf - 1) + (b1 & 2 ? 1 : -1) * yf;
+  var y1 = (a2 & 1 ? 1 : -1) * xf + (a2 & 2 ? 1 : -1) * (yf - 1);
+  var y2 = (b2 & 1 ? 1 : -1) * (xf - 1) + (b2 & 2 ? 1 : -1) * (yf - 1);
+  return x1 + u * (x2 - x1) + v * ((y1 + u * (y2 - y1)) - (x1 + u * (x2 - x1)));
+}
+
+// 2. CHROMATIC MINERAL SYSTEMS
+var PALETTES = {
+  "Banded Iron": {
+    name: "Banded Iron",
+    paper: "#f5eee3",
+    plateTone: "rgba(60, 24, 18, 0.045)",
+    deep: { r: 38, g: 15, b: 18 },
+    mid:  { r: 135, g: 42, b: 35 },
+    light:{ r: 196, g: 110, b: 80 },
+    accent: { r: 224, g: 158, b: 46 },
+    water: { r: 55, g: 95, b: 145 },
+    shadow: "rgba(22, 8, 10, 0.74)",
+    inverted: false
+  },
+  "Lapis & Dolomite": {
+    name: "Lapis & Dolomite",
+    paper: "#eef2f7",
+    plateTone: "rgba(18, 36, 60, 0.045)",
+    deep: { r: 15, g: 28, b: 54 },
+    mid:  { r: 34, g: 74, b: 134 },
+    light:{ r: 105, g: 148, b: 196 },
+    accent: { r: 228, g: 172, b: 46 },
+    water: { r: 40, g: 120, b: 195 },
+    shadow: "rgba(8, 18, 36, 0.74)",
+    inverted: false
+  },
+  "Malachite Rift": {
+    name: "Malachite Rift",
+    paper: "#ecf4ee",
+    plateTone: "rgba(20, 48, 36, 0.045)",
+    deep: { r: 13, g: 40, b: 30 },
+    mid:  { r: 34, g: 98, b: 72 },
+    light:{ r: 88, g: 160, b: 128 },
+    accent: { r: 28, g: 80, b: 164 },
+    water: { r: 35, g: 115, b: 135 },
+    shadow: "rgba(6, 22, 16, 0.74)",
+    inverted: false
+  },
+  "Ochre Sediments": {
+    name: "Ochre Sediments",
+    paper: "#f7efe2",
+    plateTone: "rgba(75, 45, 20, 0.05)",
+    deep: { r: 48, g: 25, b: 15 },
+    mid:  { r: 138, g: 65, b: 30 },
+    light:{ r: 200, g: 128, b: 78 },
+    accent: { r: 180, g: 38, b: 30 },
+    water: { r: 45, g: 90, b: 140 },
+    shadow: "rgba(26, 12, 8, 0.74)",
+    inverted: false
+  },
+  "Obsidian & Kaolin": {
+    name: "Obsidian & Kaolin",
+    paper: "#08090c",
+    plateTone: "rgba(255, 255, 255, 0.025)",
+    deep: { r: 245, g: 240, b: 230 },
+    mid:  { r: 218, g: 212, b: 200 },
+    light:{ r: 176, g: 168, b: 156 },
+    accent: { r: 232, g: 180, b: 48 },
+    water: { r: 130, g: 185, b: 240 },
+    shadow: "rgba(0, 0, 0, 0.86)",
+    inverted: true
+  }
+};
+
+// Parameter resolution with calibrated natural rarity distributions
+var regParam = alea.param("tectonic_regime", "Seed Determined");
+var tectonicRegime;
+if (regParam === "Seed Determined") {
+  var rRoll = alea.rand();
+  if (rRoll < 0.34) tectonicRegime = "Pristine Craton";
+  else if (rRoll < 0.56) tectonicRegime = "Step Graben";
+  else if (rRoll < 0.76) tectonicRegime = "Folded Orogeny";
+  else if (rRoll < 0.88) tectonicRegime = "Erosional Disconformity";
+  else if (rRoll < 0.94) tectonicRegime = "Angular Unconformity";
+  else tectonicRegime = "Basaltic Complex";
+} else {
+  tectonicRegime = regParam;
+}
+
+// Relic Scale Parameter (Kenotaphia mass & density - continuity with p1)
+var scaleParam = alea.param("relic_scale", "Seed Determined");
+var relicScale;
+if (scaleParam === "Seed Determined") {
+  var sRoll = alea.rand();
+  if (sRoll < 0.44) relicScale = "Colossus";
+  else if (sRoll < 0.78) relicScale = "Monolith";
+  else relicScale = "Necropolis";
+} else {
+  relicScale = scaleParam;
+}
+
+// Site Typology Parameter (direct continuity with p1 macro-typologies)
+var typParam = alea.param("site_typology", "Seed Determined");
+var siteTypology;
+if (typParam === "Seed Determined") {
+  if (relicScale === "Colossus") {
+    siteTypology = alea.pick([
+      "Stepped Poly-Ziggurat",
+      "Cyclopean Pylon Citadel",
+      "Cantilever Sky Citadel",
+      "Tiered Tholos Rotunda",
+      "Horseshoe Amphitheater",
+      "Cruciform Mastaba Sanctuary"
+    ]);
+  } else if (relicScale === "Monolith") {
+    siteTypology = alea.pick([
+      "Telescoping Spire Campanile",
+      "Twin Sentinel Needles",
+      "Cantilever Sky Citadel",
+      "Stepped Poly-Ziggurat"
+    ]);
+  } else {
+    siteTypology = alea.pick([
+      "Hypostyle Necropolis Grid",
+      "Tiered Tholos Rotunda",
+      "Horseshoe Amphitheater",
+      "Cruciform Mastaba Sanctuary"
+    ]);
+  }
+} else {
+  siteTypology = typParam;
+}
+
+// Atmospheric Surface Weathering Parameter
+var eroParam = alea.param("surface_erosion", "Seed Determined");
+var surfaceErosion;
+if (eroParam === "Seed Determined") {
+  var eRoll = alea.rand();
+  if (eRoll < 0.36) surfaceErosion = "Aeolian Deflation";
+  else if (eRoll < 0.65) surfaceErosion = "Shattered Regolith";
+  else if (eRoll < 0.86) surfaceErosion = "Fluvial Denudation";
+  else surfaceErosion = "Pristine Peneplain";
+} else {
+  surfaceErosion = eroParam;
+}
+
+var denParam = alea.param("strata_density", "Seed Determined");
+var strataDensity = (denParam === "Seed Determined")
+  ? (alea.chance(0.20) ? "Massive Strata" : (alea.chance(0.35) ? "Micro-Laminated" : "Standard Bedding"))
+  : denParam;
+
+var minParam = alea.param("mineral_system", "Seed Determined");
+var mineralSystem;
+if (minParam === "Seed Determined") {
+  var mRoll = alea.rand();
+  if (mRoll < 0.32) mineralSystem = "Banded Iron";
+  else if (mRoll < 0.58) mineralSystem = "Ochre Sediments";
+  else if (mRoll < 0.80) mineralSystem = "Lapis & Dolomite";
+  else if (mRoll < 0.92) mineralSystem = "Malachite Rift";
+  else mineralSystem = "Obsidian & Kaolin";
+} else {
+  mineralSystem = minParam;
+}
+
+var palette = PALETTES[mineralSystem] || PALETTES["Banded Iron"];
+
+function getInk(type, alpha) {
+  var c;
+  if (type === 0) c = palette.deep;
+  else if (type === 1) c = palette.mid;
+  else if (type === 2) c = palette.light;
+  else if (type === 3) c = palette.accent;
+  else c = palette.water;
+  return "rgba(" + c.r + "," + c.g + "," + c.b + "," + alpha + ")";
+}
+
+function hexToRgb(hex) {
+  var bigint = parseInt(hex.slice(1), 16);
+  return {
+    r: (bigint >> 16) & 255,
+    g: (bigint >> 8) & 255,
+    b: bigint & 255
+  };
+}
+var paperRgb = hexToRgb(palette.paper);
+
+function getOpaqueStone(type, blendWeight) {
+  var c;
+  if (type === 0) c = palette.deep;
+  else if (type === 1) c = palette.mid;
+  else if (type === 2) c = palette.light;
+  else if (type === 3) c = palette.accent;
+  else c = palette.water;
+
+  var w = Math.max(0, Math.min(1, blendWeight));
+  var r = Math.round(paperRgb.r * (1 - w) + c.r * w);
+  var g = Math.round(paperRgb.g * (1 - w) + c.g * w);
+  var b = Math.round(paperRgb.b * (1 - w) + c.b * w);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+// 3. WATERTIGHT 3D OBLIQUE PROJECTION GEOMETRY
+var PX0 = 120, PY0 = 130, PW = WIDTH - 240, PH = HEIGHT - 260;
+
+var OBLIQUE_ANG = 32 * Math.PI / 180;
+var COS_A = Math.cos(OBLIQUE_ANG);
+var SIN_A = Math.sin(OBLIQUE_ANG);
+var DEPTH_SCALE = 0.52;
+
+var BW = 1240; // width of crustal block
+var BD = 620;  // depth of block receding
+var BH = 1140; // vertical height of crustal section (flat base at z = BH)
+var BX0 = 270; // front-left origin
+var BY0 = 850; // front-left top reference
+
+function proj(u, v, z) {
+  return {
+    x: BX0 + u + v * COS_A * DEPTH_SCALE,
+    y: BY0 - v * SIN_A * DEPTH_SCALE + z
+  };
+}
+
+// 4. TECTONIC GEOMETRY & FAULT MECHANICS
+var hasFault = (tectonicRegime === "Step Graben");
+var faultU0 = BW * alea.randBetween(0.44, 0.54);
+var faultStrikeTan = alea.randBetween(-0.05, 0.12);
+var faultDipCot = alea.randBetween(0.18, 0.28);
+var faultSlip = hasFault ? alea.randBetween(140, 195) : 0;
+var dragW = alea.randBetween(80, 130);
+
+function fU_Z(z) { return faultU0 + z * faultDipCot; }
+function fU_V(v) { return faultU0 + v * faultStrikeTan; }
+
+function rollover(u, z) {
+  if (!hasFault) return 0;
+  var fz = fU_Z(z);
+  if (u <= fz) return 0;
+  var normDist = (u - fz) / (BW - fz);
+  return -faultSlip * 0.12 * Math.sin(normDist * Math.PI * 0.7);
+}
+
+// Orogenic Folding Harmonics
+var isFolded = (tectonicRegime === "Folded Orogeny");
+var foldFreq = alea.randBetween(0.0035, 0.0075);
+var foldAmp = isFolded ? alea.randBetween(80, 135) : (tectonicRegime === "Pristine Craton" ? 0 : alea.randBetween(8, 20));
+var isChevron = isFolded && alea.chance(0.35);
+
+function foldOffset(u, z) {
+  if (foldAmp === 0) return 0;
+  var arg = u * foldFreq;
+  var fVal = isChevron
+    ? (2 * Math.abs(2 * ((arg / Math.PI * 0.5) - Math.floor((arg / Math.PI * 0.5) + 0.5))) - 1)
+    : Math.sin(arg);
+  return fVal * foldAmp;
+}
+
+// Unconformity Systems
+var isAngularUnconf = (tectonicRegime === "Angular Unconformity");
+var isDisconformity = (tectonicRegime === "Erosional Disconformity");
+var hasUnconformity = isAngularUnconf || isDisconformity;
+
+var unconfZ = hasUnconformity ? BH * alea.randBetween(0.44, 0.56) : -9999;
+var unconfTilt = isAngularUnconf ? alea.randBetween(0.24, 0.38) * (alea.chance(0.5) ? 1 : -1) : 0;
+
+var channelCenterU = BW * alea.randBetween(0.30, 0.70);
+var channelWidth = alea.randBetween(180, 290);
+var channelDepth = alea.randBetween(35, 60);
+
+function unconfOffset(u, z) {
+  if (!hasUnconformity || z <= unconfZ) return 0;
+  if (isAngularUnconf) {
+    return (u - BW * 0.5) * Math.tan(unconfTilt);
+  }
+  return 0;
+}
+
+function paleotopography(u) {
+  if (!isDisconformity) return 0;
+  var dU = Math.abs(u - channelCenterU);
+  if (dU < channelWidth * 0.5) {
+    var cNorm = dU / (channelWidth * 0.5);
+    return Math.cos(cNorm * Math.PI * 0.5) * channelDepth;
+  }
+  return Math.sin(u * 0.015) * 5.0;
+}
+
+// Igneous Complex
+var hasDyke = (tectonicRegime === "Basaltic Complex");
+var dykeU0 = BW * alea.randBetween(0.25, 0.75);
+if (hasFault && Math.abs(dykeU0 - faultU0) < 110) {
+  dykeU0 = (dykeU0 < faultU0) ? (faultU0 - 130) : (faultU0 + 130);
+}
+var dykeW = alea.randBetween(38, 56);
+var dykeTilt = alea.randBetween(-0.07, 0.07);
+
+var hasSill = hasDyke && alea.chance(0.70);
+var sillZ = BH * alea.randBetween(0.58, 0.75);
+var sillH = alea.randBetween(24, 38);
+var sillW = alea.randBetween(280, 460);
+var sillDir = (dykeU0 > BW * 0.5) ? -1 : 1;
+
+var hasVein = alea.chance(0.15);
+var veinU = hasFault ? (faultU0 + alea.randBetween(-35, 35)) : (BW * alea.randBetween(0.3, 0.7));
+
+var dipTransverse = alea.randBetween(0.04, 0.08);
+
+// 5. HYDROGEOLOGY & GROUNDWATER SYSTEMS
+var gwParam = alea.param("hydrogeology", "Seed Determined");
+var hydrogeology;
+if (gwParam === "Seed Determined") {
+  var gRoll = alea.rand();
+  if (gRoll < 0.68) hydrogeology = "Dry Basement";
+  else if (gRoll < 0.86) hydrogeology = "Phreatic Table";
+  else if (gRoll < 0.94) hydrogeology = (hasFault ? "Fault Scarp Spring" : "Phreatic Table");
+  else hydrogeology = "Subterranean Karst";
+} else {
+  hydrogeology = gwParam;
+}
+
+var hasWaterTable = (hydrogeology !== "Dry Basement");
+var waterTableZ = BH * alea.randBetween(0.42, 0.62);
+
+function wtZ(u) {
+  var base = waterTableZ + (isFolded ? foldOffset(u, waterTableZ) * 0.20 : 0) + Math.sin(u * 0.007) * 8.0;
+  if (hasFault && u > fU_Z(base)) {
+    base += faultSlip * 0.45;
+  }
+  return base;
+}
+
+// 6. EXTENDED STRATA GENERATION (SOLID BASE GUARANTEE)
+var avgThick = (strataDensity === "Micro-Laminated") ? 14 : ((strataDensity === "Massive Strata") ? 55 : 28);
+var strata = [];
+var curZ = -500;
+var maxZ = BH + 650;
+var sCount = 0;
+
+while (curZ < maxZ) {
+  var fRoll = alea.rand();
+  var facies, thick;
+  if (fRoll < 0.28) {
+    facies = "Ribbon Chert";
+    thick = Math.max(8, avgThick * 0.45);
+  } else if (fRoll < 0.55) {
+    facies = "Massive Sandstone";
+    thick = Math.max(30, avgThick * 1.8);
+  } else if (fRoll < 0.78) {
+    facies = "Dolomitic Limestone";
+    thick = Math.max(22, avgThick * 1.3);
+  } else {
+    facies = "Laminated Shale";
+    thick = Math.max(12, avgThick * 0.85);
+  }
+  strata.push({
+    z0: curZ,
+    z1: curZ + thick,
+    h: thick,
+    facies: facies,
+    colorType: sCount % 4
+  });
+  curZ += thick;
+  sCount++;
+}
+
+// 7. RENDER INTAGLIO PLATE & PAPER SUBSTRATE
+ctx.fillStyle = palette.paper;
+ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+(function drawPlate() {
+  ctx.save();
+  ctx.fillStyle = palette.plateTone;
+  ctx.fillRect(PX0, PY0, PW, PH);
+
+  var isDark = palette.inverted;
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.015)" : "rgba(" + palette.deep.r + "," + palette.deep.g + "," + palette.deep.b + ", 0.02)";
+  ctx.lineWidth = 0.6;
+  for (var w = 0; w < 160; w++) {
+    var wy = PY0 + alea.rand() * PH;
+    ctx.beginPath();
+    ctx.moveTo(PX0 + 10, wy);
+    ctx.lineTo(PX0 + PW - 10, wy + alea.randBetween(-2, 2));
+    ctx.stroke();
+  }
+
+  // Embossed Bevel edge
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.70)";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(PX0, PY0 + PH);
+  ctx.lineTo(PX0, PY0);
+  ctx.lineTo(PX0 + PW, PY0);
+  ctx.stroke();
+
+  ctx.strokeStyle = isDark ? "rgba(0,0,0,0.45)" : "rgba(0,0,0,0.22)";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(PX0 + PW, PY0);
+  ctx.lineTo(PX0 + PW, PY0 + PH);
+  ctx.lineTo(PX0, PY0 + PH);
+  ctx.stroke();
+
+  // Corner survey alignment crosses
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.25)" : getInk(0, 0.35);
+  ctx.lineWidth = 0.8;
+  var cOffsets = [
+    [PX0 + 24, PY0 + 24],
+    [PX0 + PW - 24, PY0 + 24],
+    [PX0 + 24, PY0 + PH - 24],
+    [PX0 + PW - 24, PY0 + PH - 24]
+  ];
+  for (var co = 0; co < 4; co++) {
+    var cx = cOffsets[co][0], cy = cOffsets[co][1];
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy);
+    ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7);
+    ctx.stroke();
+  }
+  ctx.restore();
+})();
+
+// 8. CLEAN, GEOMETRICALLY ANCHORED GROUND SHADOW
+(function drawGroundShadow() {
+  ctx.save();
+  var baseFrontRight = proj(BW, 0, BH);
+  var baseBackRight = proj(BW, BD, BH);
+  var baseFrontLeft = proj(0, 0, BH);
+
+  var shOffsetU = 160;
+  var shOffsetV = 90;
+  var shFront = proj(BW + shOffsetU, shOffsetV, BH);
+  var shBack = proj(BW + shOffsetU, BD + shOffsetV, BH);
+
+  var shadowPolygon = [
+    baseFrontRight,
+    shFront,
+    shBack,
+    baseBackRight
+  ];
+
+  ctx.fillStyle = palette.inverted ? "rgba(0,0,0,0.50)" : "rgba(0,0,0,0.14)";
+  ctx.beginPath();
+  ctx.moveTo(shadowPolygon[0].x, shadowPolygon[0].y);
+  for (var i = 1; i < shadowPolygon.length; i++) ctx.lineTo(shadowPolygon[i].x, shadowPolygon[i].y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = palette.inverted ? "rgba(0,0,0,0.60)" : "rgba(0,0,0,0.20)";
+  ctx.lineWidth = 3.0;
+  ctx.beginPath();
+  ctx.moveTo(baseFrontLeft.x, baseFrontLeft.y + 1);
+  ctx.lineTo(baseFrontRight.x, baseFrontRight.y + 1);
+  ctx.stroke();
+
+  ctx.restore();
+})();
+
+// 9. RENDER 3D CRUSTAL BLOCK
+
+// A. SIDE FACE
+(function drawSideFace() {
+  ctx.save();
+  var hwShift = hasFault ? faultSlip : 0;
+  var sTopLeft = proj(BW, 0, hwShift + foldOffset(BW, 0));
+  var sTopRight = proj(BW, BD, hwShift + foldOffset(BW, 0) + BD * dipTransverse);
+  var sBotRight = proj(BW, BD, BH);
+  var sBotLeft = proj(BW, 0, BH);
+
+  ctx.beginPath();
+  ctx.moveTo(sTopLeft.x, sTopLeft.y);
+  ctx.lineTo(sTopRight.x, sTopRight.y);
+  ctx.lineTo(sBotRight.x, sBotRight.y);
+  ctx.lineTo(sBotLeft.x, sBotLeft.y);
+  ctx.closePath();
+  ctx.clip();
+
+  for (var s = 0; s < strata.length; s++) {
+    var st = strata[s];
+    var z0_c = st.z0 + hwShift + foldOffset(BW, st.z0) + unconfOffset(BW, st.z0);
+    var z1_c = st.z1 + hwShift + foldOffset(BW, st.z1) + unconfOffset(BW, st.z1);
+
+    var p1 = proj(BW, 0, z0_c);
+    var p2 = proj(BW, BD, z0_c + BD * dipTransverse);
+    var p3 = proj(BW, BD, z1_c + BD * dipTransverse);
+    var p4 = proj(BW, 0, z1_c);
+
+    ctx.fillStyle = getInk(st.colorType, palette.inverted ? 0.30 : 0.36);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.lineTo(p3.x, p3.y);
+    ctx.lineTo(p4.x, p4.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = getInk(0, 0.65);
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = palette.shadow;
+  ctx.beginPath();
+  ctx.moveTo(sTopLeft.x, sTopLeft.y);
+  ctx.lineTo(sTopRight.x, sTopRight.y);
+  ctx.lineTo(sBotRight.x, sBotRight.y);
+  ctx.lineTo(sBotLeft.x, sBotLeft.y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = getInk(0, palette.inverted ? 0.35 : 0.45);
+  ctx.lineWidth = 0.7;
+  for (var hy = 0; hy < BH; hy += 16) {
+    var hA = proj(BW, 0, hy + hwShift + foldOffset(BW, hy));
+    var hB = proj(BW, BD, hy + hwShift + foldOffset(BW, hy) + BD * dipTransverse);
+    ctx.beginPath();
+    ctx.moveTo(hA.x, hA.y);
+    ctx.lineTo(hB.x, hB.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+})();
+
+// HELPER: LITHOLOGICAL INTAGLIO PATTERNS
+function renderLithologyPattern(facies, ptsUp, ptsLo, numU, colorType) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(ptsUp[0].x, ptsUp[0].y);
+  for (var k = 1; k < numU; k++) ctx.lineTo(ptsUp[k].x, ptsUp[k].y);
+  for (var m = numU - 1; m >= 0; m--) ctx.lineTo(ptsLo[m].x, ptsLo[m].y);
+  ctx.closePath();
+  ctx.clip();
+
+  var isDark = palette.inverted;
+  var minX = 9999, maxX = -9999, minY = 9999, maxY = -9999;
+  for (var p = 0; p < numU; p++) {
+    if (ptsUp[p].x < minX) minX = ptsUp[p].x;
+    if (ptsUp[p].x > maxX) maxX = ptsUp[p].x;
+    if (ptsLo[p].x < minX) minX = ptsLo[p].x;
+    if (ptsLo[p].x > maxX) maxX = ptsLo[p].x;
+    if (ptsUp[p].y < minY) minY = ptsUp[p].y;
+    if (ptsUp[p].y > maxY) maxY = ptsUp[p].y;
+    if (ptsLo[p].y < minY) minY = ptsLo[p].y;
+    if (ptsLo[p].y > maxY) maxY = ptsLo[p].y;
+  }
+
+  if (facies === "Dolomitic Limestone") {
+    ctx.strokeStyle = getInk(0, isDark ? 0.55 : 0.60);
+    ctx.lineWidth = 0.8;
+    var rowH = 12;
+    var colW = 28;
+    var ySteps = Math.ceil((maxY - minY) / rowH) + 2;
+    for (var ry = 0; ry < ySteps; ry++) {
+      var curY = minY + ry * rowH;
+      ctx.beginPath();
+      ctx.moveTo(minX - 10, curY);
+      ctx.lineTo(maxX + 10, curY);
+      ctx.stroke();
+
+      var xOffset = (ry % 2 === 0) ? 0 : (colW * 0.5);
+      var xSteps = Math.ceil((maxX - minX) / colW) + 2;
+      for (var rx = 0; rx < xSteps; rx++) {
+        var curX = minX + rx * colW + xOffset;
+        ctx.beginPath();
+        ctx.moveTo(curX, curY);
+        ctx.lineTo(curX, curY + rowH);
+        ctx.stroke();
+      }
+    }
+  } else if (facies === "Massive Sandstone") {
+    ctx.fillStyle = getInk(colorType, isDark ? 0.40 : 0.45);
+    var area = (maxX - minX) * (maxY - minY);
+    var dots = Math.min(260, Math.floor(area * 0.007));
+    for (var d = 0; d < dots; d++) {
+      var sx = minX + alea.rand() * (maxX - minX);
+      var sy = minY + alea.rand() * (maxY - minY);
+      ctx.fillRect(sx, sy, 1.3, 1.3);
+    }
+    ctx.strokeStyle = getInk(0, isDark ? 0.28 : 0.32);
+    ctx.lineWidth = 0.7;
+    for (var cb = 0; cb < 2; cb++) {
+      var cbX = minX + alea.rand() * (maxX - minX);
+      ctx.beginPath();
+      ctx.moveTo(cbX - 35, maxY);
+      ctx.quadraticCurveTo(cbX, minY + (maxY - minY) * 0.4, cbX + 45, minY);
+      ctx.stroke();
+    }
+  } else if (facies === "Ribbon Chert") {
+    ctx.strokeStyle = getInk(colorType, isDark ? 0.70 : 0.75);
+    ctx.lineWidth = 1.6;
+    for (var cy = minY; cy < maxY; cy += 6) {
+      ctx.beginPath();
+      ctx.moveTo(minX - 10, cy);
+      ctx.lineTo(maxX + 10, cy);
+      ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = getInk(colorType, isDark ? 0.50 : 0.54);
+    ctx.lineWidth = 0.75;
+    for (var syLine = minY; syLine < maxY; syLine += 7) {
+      var curXSh = minX - 10;
+      while (curXSh < maxX + 10) {
+        var dashL = alea.randBetween(14, 30);
+        var gapL = alea.randBetween(5, 12);
+        var jitY = alea.randBetween(-0.5, 0.5);
+        ctx.beginPath();
+        ctx.moveTo(curXSh, syLine + jitY);
+        ctx.lineTo(curXSh + dashL, syLine + jitY);
+        ctx.stroke();
+        curXSh += dashL + gapL;
+      }
+    }
+  }
+  ctx.restore();
+}
+
+// B. FRONT FACE: DISSECTED SOLID CRUSTAL STRATIGRAPHY
+(function drawFrontFace() {
+  ctx.save();
+  var numU = 54;
+
+  if (hasFault) {
+    // 1. FOOTWALL BLOCK
+    ctx.save();
+    var fTopZ_FW = foldOffset(fU_V(0), 0);
+    var pTopLeft_FW = proj(0, 0, foldOffset(0, 0));
+    var pTopRight_FW = proj(fU_V(0), 0, fTopZ_FW);
+    var pBotRight_FW = proj(fU_Z(BH), 0, BH);
+    var pBotLeft_FW = proj(0, 0, BH);
+
+    ctx.beginPath();
+    ctx.moveTo(pTopLeft_FW.x, pTopLeft_FW.y);
+    ctx.lineTo(pTopRight_FW.x, pTopRight_FW.y);
+    for (var fz1 = 0; fz1 <= 20; fz1++) {
+      var curZ_f1 = (fz1 / 20) * BH;
+      var ptFaultFW = proj(fU_Z(curZ_f1), 0, curZ_f1);
+      ctx.lineTo(ptFaultFW.x, ptFaultFW.y);
+    }
+    ctx.lineTo(pBotRight_FW.x, pBotRight_FW.y);
+    ctx.lineTo(pBotLeft_FW.x, pBotLeft_FW.y);
+    ctx.closePath();
+    ctx.clip();
+
+    for (var sA = 0; sA < strata.length; sA++) {
+      var stA = strata[sA];
+      var ptsUpA = [];
+      var ptsLoA = [];
+
+      var fU_topA = fU_Z(Math.max(0, Math.min(BH, stA.z0)));
+      var fU_botA = fU_Z(Math.max(0, Math.min(BH, stA.z1)));
+
+      for (var i = 0; i < numU; i++) {
+        var fA = i / (numU - 1);
+        var uUpA = fA * fU_topA;
+        var uLoA = fA * fU_botA;
+
+        var dragUpA = faultSlip * 0.35 * Math.exp(-(fU_topA - uUpA) / dragW);
+        var dragLoA = faultSlip * 0.35 * Math.exp(-(fU_botA - uLoA) / dragW);
+
+        var paleoA = (isDisconformity && Math.abs(stA.z0 - unconfZ) < 30) ? paleotopography(uUpA) : 0;
+
+        var zUpA = stA.z0 + foldOffset(uUpA, stA.z0) + unconfOffset(uUpA, stA.z0) + dragUpA + paleoA;
+        var zLoA = stA.z1 + foldOffset(uLoA, stA.z1) + unconfOffset(uLoA, stA.z1) + dragLoA;
+
+        ptsUpA.push(proj(uUpA, 0, zUpA));
+        ptsLoA.push(proj(uLoA, 0, zLoA));
+      }
+
+      var washOpA = palette.inverted ? 0.16 : (stA.facies === "Ribbon Chert" ? 0.32 : 0.16);
+      ctx.fillStyle = getInk(stA.colorType, washOpA);
+      ctx.beginPath();
+      ctx.moveTo(ptsUpA[0].x, ptsUpA[0].y);
+      for (var kA = 1; kA < numU; kA++) ctx.lineTo(ptsUpA[kA].x, ptsUpA[kA].y);
+      for (var mA = numU - 1; mA >= 0; mA--) ctx.lineTo(ptsLoA[mA].x, ptsLoA[mA].y);
+      ctx.closePath();
+      ctx.fill();
+
+      renderLithologyPattern(stA.facies, ptsUpA, ptsLoA, numU, stA.colorType);
+
+      ctx.strokeStyle = getInk(0, palette.inverted ? 0.75 : 0.85);
+      ctx.lineWidth = stA.facies === "Ribbon Chert" ? 1.5 : 0.95;
+      ctx.beginPath();
+      ctx.moveTo(ptsUpA[0].x, ptsUpA[0].y);
+      for (var uJA = 1; uJA < numU; uJA++) ctx.lineTo(ptsUpA[uJA].x, ptsUpA[uJA].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. HANGING WALL BLOCK
+    ctx.save();
+    var pTopLeft_HW = proj(fU_V(0), 0, faultSlip + foldOffset(fU_V(0), 0));
+    var pTopRight_HW = proj(BW, 0, faultSlip + foldOffset(BW, 0));
+    var pBotRight_HW = proj(BW, 0, BH);
+    var pBotLeft_HW = proj(fU_Z(BH), 0, BH);
+
+    ctx.beginPath();
+    ctx.moveTo(pTopLeft_HW.x, pTopLeft_HW.y);
+    ctx.lineTo(pTopRight_HW.x, pTopRight_HW.y);
+    ctx.lineTo(pBotRight_HW.x, pBotRight_HW.y);
+    ctx.lineTo(pBotLeft_HW.x, pBotLeft_HW.y);
+    for (var fz2 = 20; fz2 >= 0; fz2--) {
+      var curZ_f2 = (fz2 / 20) * BH;
+      var ptFaultHW = proj(fU_Z(curZ_f2), 0, curZ_f2);
+      ctx.lineTo(ptFaultHW.x, ptFaultHW.y);
+    }
+    ctx.closePath();
+    ctx.clip();
+
+    for (var sB = 0; sB < strata.length; sB++) {
+      var stB = strata[sB];
+      var ptsUpB = [];
+      var ptsLoB = [];
+
+      var fU_topB = fU_Z(Math.max(0, Math.min(BH, stB.z0)));
+      var fU_botB = fU_Z(Math.max(0, Math.min(BH, stB.z1)));
+
+      for (var j = 0; j < numU; j++) {
+        var fB = j / (numU - 1);
+        var uUpB = fU_topB + fB * (BW - fU_topB);
+        var uLoB = fU_botB + fB * (BW - fU_botB);
+
+        var dragUpB = -faultSlip * 0.35 * Math.exp(-(uUpB - fU_topB) / dragW);
+        var dragLoB = -faultSlip * 0.35 * Math.exp(-(uLoB - fU_botB) / dragW);
+
+        var rollUpB = rollover(uUpB, stB.z0);
+        var rollLoB = rollover(uLoB, stB.z1);
+
+        var paleoB = (isDisconformity && Math.abs(stB.z0 - unconfZ) < 30) ? paleotopography(uUpB) : 0;
+
+        var zUpB = stB.z0 + faultSlip + foldOffset(uUpB, stB.z0) + unconfOffset(uUpB, stB.z0) + dragUpB + rollUpB + paleoB;
+        var zLoB = stB.z1 + faultSlip + foldOffset(uLoB, stB.z1) + unconfOffset(uLoB, stB.z1) + dragLoB + rollLoB;
+
+        ptsUpB.push(proj(uUpB, 0, zUpB));
+        ptsLoB.push(proj(uLoB, 0, zLoB));
+      }
+
+      var washOpB = palette.inverted ? 0.16 : (stB.facies === "Ribbon Chert" ? 0.32 : 0.16);
+      ctx.fillStyle = getInk(stB.colorType, washOpB);
+      ctx.beginPath();
+      ctx.moveTo(ptsUpB[0].x, ptsUpB[0].y);
+      for (var kB = 1; kB < numU; kB++) ctx.lineTo(ptsUpB[kB].x, ptsUpB[kB].y);
+      for (var mB = numU - 1; mB >= 0; mB--) ctx.lineTo(ptsLoB[mB].x, ptsLoB[mB].y);
+      ctx.closePath();
+      ctx.fill();
+
+      renderLithologyPattern(stB.facies, ptsUpB, ptsLoB, numU, stB.colorType);
+
+      ctx.strokeStyle = getInk(0, palette.inverted ? 0.75 : 0.85);
+      ctx.lineWidth = stB.facies === "Ribbon Chert" ? 1.5 : 0.95;
+      ctx.beginPath();
+      ctx.moveTo(ptsUpB[0].x, ptsUpB[0].y);
+      for (var uJB = 1; uJB < numU; uJB++) ctx.lineTo(ptsUpB[uJB].x, ptsUpB[uJB].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. FAULT PLANE CORE & RIEDEL SHEAR
+    var fTraceTop = proj(fU_V(0), 0, foldOffset(fU_V(0), 0));
+    var fTraceBot = proj(fU_Z(BH), 0, BH);
+
+    ctx.strokeStyle = getInk(0, 0.95);
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(fTraceTop.x, fTraceTop.y);
+    ctx.lineTo(fTraceBot.x, fTraceBot.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = getInk(0, 0.65);
+    ctx.lineWidth = 0.85;
+    for (var fzY = 35; fzY < BH - 30; fzY += 22) {
+      var uCore = fU_Z(fzY);
+      var ptCore = proj(uCore, 0, fzY);
+      var splayLen = alea.randBetween(14, 26);
+      var splayAng = -0.45;
+      ctx.beginPath();
+      ctx.moveTo(ptCore.x - 5, ptCore.y - 3);
+      ctx.lineTo(ptCore.x + Math.cos(splayAng) * splayLen, ptCore.y + Math.sin(splayAng) * splayLen);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = getInk(3, 0.85);
+    for (var br = 0; br < 24; br++) {
+      var brZ = alea.randBetween(40, BH - 35);
+      var brU = fU_Z(brZ) + alea.randBetween(-9, 9);
+      var brPt = proj(brU, 0, brZ);
+      ctx.fillRect(brPt.x, brPt.y, 2.0, 2.0);
+    }
+
+  } else {
+    // UNBROKEN PRISTINE CRATON
+    ctx.save();
+    var pTopLeft_S = proj(0, 0, foldOffset(0, 0));
+    var pTopRight_S = proj(BW, 0, foldOffset(BW, 0));
+    var pBotRight_S = proj(BW, 0, BH);
+    var pBotLeft_S = proj(0, 0, BH);
+
+    ctx.beginPath();
+    ctx.moveTo(pTopLeft_S.x, pTopLeft_S.y);
+    ctx.lineTo(pTopRight_S.x, pTopRight_S.y);
+    ctx.lineTo(pBotRight_S.x, pBotRight_S.y);
+    ctx.lineTo(pBotLeft_S.x, pBotLeft_S.y);
+    ctx.closePath();
+    ctx.clip();
+
+    var numU_s = 80;
+    var uStep_s = BW / (numU_s - 1);
+    for (var sS = 0; sS < strata.length; sS++) {
+      var stS = strata[sS];
+      var ptsUpS = [];
+      var ptsLoS = [];
+      for (var iS = 0; iS < numU_s; iS++) {
+        var uCoord = iS * uStep_s;
+        var zUpS = stS.z0 + foldOffset(uCoord, stS.z0) + unconfOffset(uCoord, stS.z0);
+        var zLoS = stS.z1 + foldOffset(uCoord, stS.z1) + unconfOffset(uCoord, stS.z1);
+        ptsUpS.push(proj(uCoord, 0, zUpS));
+        ptsLoS.push(proj(uCoord, 0, zLoS));
+      }
+
+      var washOpS = palette.inverted ? 0.16 : (stS.facies === "Ribbon Chert" ? 0.32 : 0.16);
+      ctx.fillStyle = getInk(stS.colorType, washOpS);
+      ctx.beginPath();
+      ctx.moveTo(ptsUpS[0].x, ptsUpS[0].y);
+      for (var kS = 1; kS < numU_s; kS++) ctx.lineTo(ptsUpS[kS].x, ptsUpS[kS].y);
+      for (var mS = numU_s - 1; mS >= 0; mS--) ctx.lineTo(ptsLoS[mS].x, ptsLoS[mS].y);
+      ctx.closePath();
+      ctx.fill();
+
+      renderLithologyPattern(stS.facies, ptsUpS, ptsLoS, numU_s, stS.colorType);
+
+      ctx.strokeStyle = getInk(0, palette.inverted ? 0.75 : 0.85);
+      ctx.lineWidth = stS.facies === "Ribbon Chert" ? 1.5 : 0.95;
+      ctx.beginPath();
+      ctx.moveTo(ptsUpS[0].x, ptsUpS[0].y);
+      for (var uJS = 1; uJS < numU_s; uJS++) ctx.lineTo(ptsUpS[uJS].x, ptsUpS[uJS].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Basaltic Complex
+  if (hasDyke) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(BX0, BY0 - 40);
+    ctx.lineTo(BX0 + BW, BY0 - 40);
+    ctx.lineTo(BX0 + BW, BY0 + BH);
+    ctx.lineTo(BX0, BY0 + BH);
+    ctx.closePath();
+    ctx.clip();
+
+    var dShift = (hasFault && dykeU0 > faultU0) ? faultSlip : 0;
+    var dTopU = dykeU0;
+    var dBotU = dykeU0 + dykeTilt * BH;
+    var dTop1 = proj(dTopU - dykeW * 0.5, 0, dShift + foldOffset(dTopU, 0));
+    var dTop2 = proj(dTopU + dykeW * 0.5, 0, dShift + foldOffset(dTopU, 0));
+    var dBot2 = proj(dBotU + dykeW * 0.5, 0, BH);
+    var dBot1 = proj(dBotU - dykeW * 0.5, 0, BH);
+
+    ctx.fillStyle = getInk(0, palette.inverted ? 0.92 : 0.88);
+    ctx.beginPath();
+    ctx.moveTo(dTop1.x, dTop1.y);
+    ctx.lineTo(dTop2.x, dTop2.y);
+    ctx.lineTo(dBot2.x, dBot2.y);
+    ctx.lineTo(dBot1.x, dBot1.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = palette.inverted ? "rgba(0,0,0,0.65)" : "rgba(255,255,255,0.60)";
+    ctx.lineWidth = 1.0;
+    for (var ig = 0; ig < 38; ig++) {
+      var igZ = alea.randBetween(20, BH - 25);
+      var igU = dykeU0 + dykeTilt * igZ + alea.randBetween(-dykeW * 0.35, dykeW * 0.35);
+      var igPt = proj(igU, 0, igZ);
+      ctx.beginPath();
+      ctx.moveTo(igPt.x - 3, igPt.y - 3); ctx.lineTo(igPt.x + 3, igPt.y + 3);
+      ctx.moveTo(igPt.x + 3, igPt.y - 3); ctx.lineTo(igPt.x - 3, igPt.y + 3);
+      ctx.stroke();
+    }
+
+    if (hasSill) {
+      var sillUStart = dykeU0;
+      var sillUEnd = dykeU0 + sillDir * sillW;
+      var sU1 = Math.min(sillUStart, sillUEnd);
+      var sU2 = Math.max(sillUStart, sillUEnd);
+      var sShift = (hasFault && sU1 > faultU0) ? faultSlip : 0;
+
+      var sillTop1 = proj(sU1, 0, sillZ + sShift + foldOffset(sU1, sillZ));
+      var sillTop2 = proj(sU2, 0, sillZ + sShift + foldOffset(sU2, sillZ));
+      var sillBot2 = proj(sU2, 0, sillZ + sillH + sShift + foldOffset(sU2, sillZ));
+      var sillBot1 = proj(sU1, 0, sillZ + sillH + sShift + foldOffset(sU1, sillZ));
+
+      ctx.fillStyle = getInk(0, palette.inverted ? 0.92 : 0.88);
+      ctx.beginPath();
+      ctx.moveTo(sillTop1.x, sillTop1.y);
+      ctx.lineTo(sillTop2.x, sillTop2.y);
+      ctx.lineTo(sillBot2.x, sillBot2.y);
+      ctx.lineTo(sillBot1.x, sillBot1.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = getInk(3, 0.70);
+    for (var th = 0; th < 120; th++) {
+      var tz = alea.rand() * (BH - 30);
+      var tuBase = dykeU0 + dykeTilt * tz;
+      var side = alea.chance(0.5) ? -1 : 1;
+      var tu = tuBase + side * (dykeW * 0.5 + alea.randBetween(3, 16));
+      var ptHalo = proj(tu, 0, tz);
+      ctx.fillRect(ptHalo.x, ptHalo.y, 1.4, 1.4);
+    }
+    ctx.restore();
+  }
+
+  // Hydrothermal Quartz Vein
+  if (hasVein) {
+    ctx.save();
+    ctx.strokeStyle = getInk(3, 0.95);
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    var curVx = veinU;
+    var curVz = 25;
+    var vShift = (hasFault && veinU > faultU0) ? faultSlip : 0;
+    var vStart = proj(curVx, 0, curVz + vShift + foldOffset(curVx, curVz));
+    ctx.moveTo(vStart.x, vStart.y);
+    while (curVz < BH - 45) {
+      curVx += alea.randBetween(-11, 11);
+      curVz += alea.randBetween(14, 26);
+      var vNext = proj(curVx, 0, curVz + vShift + foldOffset(curVx, curVz));
+      ctx.lineTo(vNext.x, vNext.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Unconformity Horizon
+  if (hasUnconformity) {
+    ctx.strokeStyle = getInk(0, 0.95);
+    ctx.lineWidth = 2.4;
+
+    var drawUnconfSegment = function(uStart, uEnd, shift) {
+      ctx.beginPath();
+      var steps = 40;
+      for (var uStep = 0; uStep <= steps; uStep++) {
+        var uC = uStart + (uStep / steps) * (uEnd - uStart);
+        var pAlt = isDisconformity ? paleotopography(uC) : 0;
+        var ptU = proj(uC, 0, unconfZ + shift + foldOffset(uC, unconfZ) + pAlt);
+        if (uStep === 0) ctx.moveTo(ptU.x, ptU.y);
+        else ctx.lineTo(ptU.x, ptU.y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = getInk(3, 0.85);
+      for (var pb = 0; pb < 22; pb++) {
+        var pbx = uStart + alea.rand() * (uEnd - uStart);
+        var pbAlt = isDisconformity ? paleotopography(pbx) : 0;
+        var pbPt = proj(pbx, 0, unconfZ + shift + foldOffset(pbx, unconfZ) + pbAlt);
+        ctx.beginPath();
+        ctx.arc(pbPt.x, pbPt.y + alea.randBetween(-2, 3), alea.randBetween(2.0, 4.2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    if (hasFault) {
+      var uF_unconf = fU_Z(unconfZ);
+      drawUnconfSegment(0, uF_unconf, 0);
+      drawUnconfSegment(uF_unconf, BW, faultSlip);
+    } else {
+      drawUnconfSegment(0, BW, 0);
+    }
+  }
+
+  // Hydrogeology
+  if (hasWaterTable) {
+    ctx.save();
+    var isDark = palette.inverted;
+
+    ctx.fillStyle = isDark ? "rgba(100, 160, 220, 0.05)" : "rgba(35, 75, 125, 0.045)";
+    ctx.beginPath();
+    var wtP0 = proj(0, 0, wtZ(0));
+    ctx.moveTo(wtP0.x, wtP0.y);
+    for (var wu = 0; wu <= 50; wu++) {
+      var uCoordW = (wu / 50) * BW;
+      var ptW = proj(uCoordW, 0, wtZ(uCoordW));
+      ctx.lineTo(ptW.x, ptW.y);
+    }
+    ctx.lineTo(proj(BW, 0, BH).x, proj(BW, 0, BH).y);
+    ctx.lineTo(proj(0, 0, BH).x, proj(0, 0, BH).y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = getInk(4, isDark ? 0.75 : 0.80);
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([10, 4, 3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(wtP0.x, wtP0.y);
+    for (var wuL = 1; wuL <= 50; wuL++) {
+      var uCoordWL = (wuL / 50) * BW;
+      var ptWL = proj(uCoordWL, 0, wtZ(uCoordWL));
+      ctx.lineTo(ptWL.x, ptWL.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    var symX = wtP0.x - 14;
+    var symY = wtP0.y;
+    ctx.strokeStyle = getInk(4, 0.90);
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(symX - 6, symY - 7);
+    ctx.lineTo(symX + 6, symY - 7);
+    ctx.lineTo(symX, symY);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(symX - 7, symY + 3); ctx.lineTo(symX + 7, symY + 3);
+    ctx.moveTo(symX - 4, symY + 6); ctx.lineTo(symX + 4, symY + 6);
+    ctx.moveTo(symX - 2, symY + 9); ctx.lineTo(symX + 2, symY + 9);
+    ctx.stroke();
+
+    ctx.font = "italic 10px monospace";
+    ctx.fillStyle = getInk(4, 0.85);
+    ctx.textAlign = "left";
+    ctx.fillText("PHREATIC W.T. -" + Math.round(waterTableZ) + "m", wtP0.x + 14, wtP0.y - 4);
+
+    if (hydrogeology === "Subterranean Karst") {
+      var karstU = BW * alea.randBetween(0.32, 0.68);
+      var karstZ = waterTableZ + alea.randBetween(35, 75);
+      var karstW = alea.randBetween(120, 165);
+      var karstH = alea.randBetween(55, 80);
+
+      var caveCenter = proj(karstU, 0, karstZ);
+      var cPts = [];
+      var numCavePts = 16;
+      for (var cp = 0; cp < numCavePts; cp++) {
+        var ang = (cp / numCavePts) * Math.PI * 2;
+        var rX = karstW * 0.5 * (0.85 + 0.3 * noise2D(Math.cos(ang) * 2.0, Math.sin(ang) * 2.0));
+        var rY = karstH * 0.5 * (0.85 + 0.3 * noise2D(Math.sin(ang) * 2.0 + 5.0, Math.cos(ang) * 2.0));
+        cPts.push({
+          x: caveCenter.x + Math.cos(ang) * rX,
+          y: caveCenter.y + Math.sin(ang) * rY
+        });
+      }
+
+      ctx.fillStyle = getInk(0, isDark ? 0.95 : 0.90);
+      ctx.beginPath();
+      ctx.moveTo(cPts[0].x, cPts[0].y);
+      for (var cIdx = 1; cIdx < numCavePts; cIdx++) ctx.lineTo(cPts[cIdx].x, cPts[cIdx].y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = getInk(0, 0.95);
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      ctx.strokeStyle = isDark ? "rgba(255,255,255,0.7)" : getInk(1, 0.85);
+      ctx.lineWidth = 1.1;
+      for (var stc = -4; stc <= 4; stc++) {
+        var stcX = caveCenter.x + stc * 12;
+        var stcTopY = caveCenter.y - karstH * 0.32;
+        var stcLen = alea.randBetween(6, 18);
+        ctx.beginPath();
+        ctx.moveTo(stcX, stcTopY);
+        ctx.lineTo(stcX, stcTopY + stcLen);
+        ctx.stroke();
+      }
+
+      var poolY = caveCenter.y + karstH * 0.12;
+      ctx.fillStyle = getInk(4, isDark ? 0.70 : 0.60);
+      ctx.beginPath();
+      ctx.moveTo(caveCenter.x - karstW * 0.42, poolY);
+      ctx.lineTo(caveCenter.x + karstW * 0.42, poolY);
+      ctx.lineTo(caveCenter.x + karstW * 0.35, caveCenter.y + karstH * 0.45);
+      ctx.lineTo(caveCenter.x - karstW * 0.35, caveCenter.y + karstH * 0.45);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = getInk(4, 0.95);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(caveCenter.x - karstW * 0.42, poolY);
+      ctx.lineTo(caveCenter.x + karstW * 0.42, poolY);
+      ctx.stroke();
+
+      ctx.font = "italic 9px serif";
+      ctx.fillStyle = isDark ? "rgba(240,240,240,0.75)" : getInk(0, 0.75);
+      ctx.textAlign = "center";
+      ctx.fillText("SUBTERRANEAN KARST AQUIFER", caveCenter.x, caveCenter.y + karstH * 0.65);
+    }
+
+    if (hydrogeology === "Fault Scarp Spring" && hasFault) {
+      var sprU = fU_V(0);
+      var sprZ = wtZ(sprU);
+      var ptSpring = proj(sprU, 0, sprZ);
+
+      ctx.strokeStyle = getInk(4, isDark ? 0.85 : 0.80);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(ptSpring.x, ptSpring.y);
+      var curSpX = ptSpring.x, curSpY = ptSpring.y;
+      var targetY = proj(sprU, 0, faultSlip).y + 20;
+      while (curSpY < targetY) {
+        curSpX += alea.randBetween(-2, 3);
+        curSpY += alea.randBetween(6, 12);
+        ctx.lineTo(curSpX, curSpY);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = getInk(4, 0.35);
+      ctx.beginPath();
+      ctx.ellipse(curSpX + 15, curSpY + 6, 26, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "italic 10px monospace";
+      ctx.fillStyle = getInk(4, 0.90);
+      ctx.fillText("ARTESIAN SPRING", ptSpring.x + 8, ptSpring.y + 4);
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+})();
+
+// HELPER: ATMOSPHERIC SURFACE EROSION RENDERER
+// Strictly clipped to the top plateau quadrilateral.
+function renderPlateauErosion(polyPts, uStart, uEnd, isSunken) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(polyPts[0].x, polyPts[0].y);
+  for (var p = 1; p < polyPts.length; p++) ctx.lineTo(polyPts[p].x, polyPts[p].y);
+  ctx.closePath();
+  ctx.clip();
+
+  var isDark = palette.inverted;
+  var shiftZ = isSunken ? faultSlip : 0;
+
+  // 1. Subtle Planetary Regolith Wash
+  ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.025)" : "rgba(0, 0, 0, 0.035)";
+  ctx.fill();
+
+  // 2. Intaglio Surface Hachures (strictly bounded within uStart and uEnd)
+  ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.07)" : getInk(0, 0.12);
+  ctx.lineWidth = 0.65;
+  var hachureSpacing = (surfaceErosion === "Aeolian Deflation") ? 16 : 24;
+  for (var hu = uStart + 6; hu < uEnd - 6; hu += hachureSpacing) {
+    ctx.beginPath();
+    var hSteps = 16;
+    for (var hs = 0; hs <= hSteps; hs++) {
+      var hv = (hs / hSteps) * BD;
+      var curHU = hu + Math.sin(hv * 0.02 + hu * 0.01) * 4;
+      var curZ = shiftZ + foldOffset(curHU, 0) + hv * dipTransverse;
+      var ptH = proj(curHU, hv, curZ);
+      if (hs === 0) ctx.moveTo(ptH.x, ptH.y);
+      else ctx.lineTo(ptH.x, ptH.y);
+    }
+    ctx.stroke();
+  }
+
+  // 3. Regolith Desert Pavement Grit (Strictly inside bounds)
+  ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.35)" : getInk(0, 0.35);
+  var gritCount = (surfaceErosion === "Shattered Regolith") ? 110 : 45;
+  for (var g = 0; g < gritCount; g++) {
+    var gu = uStart + alea.rand() * (uEnd - uStart);
+    var gv = alea.rand() * BD;
+    var gz = shiftZ + foldOffset(gu, 0) + gv * dipTransverse;
+    var gPt = proj(gu, gv, gz);
+    var gSz = (surfaceErosion === "Shattered Regolith") ? alea.randBetween(1.2, 2.4) : 1.3;
+    ctx.fillRect(gPt.x, gPt.y, gSz, gSz);
+  }
+
+  ctx.restore();
+}
+
+// C. TOP SURFACE: WEATHERED PLANETARY TERRAIN & DEGRADED MONUMENTS
+(function drawTopSurface() {
+  ctx.save();
+  var isDark = palette.inverted;
+
+  if (hasFault) {
+    // 1. FOOTWALL PLATEAU
+    var t00 = proj(0, 0, foldOffset(0, 0));
+    var tF0_top = proj(fU_V(0), 0, foldOffset(fU_V(0), 0));
+    var tFB_top = proj(fU_V(BD), BD, foldOffset(fU_V(BD), 0) + BD * dipTransverse);
+    var t0B = proj(0, BD, foldOffset(0, 0) + BD * dipTransverse);
+
+    var fwPlateauPts = [t00, tF0_top, tFB_top, t0B];
+
+    ctx.fillStyle = palette.paper;
+    ctx.beginPath();
+    ctx.moveTo(t00.x, t00.y);
+    ctx.lineTo(tF0_top.x, tF0_top.y);
+    ctx.lineTo(tFB_top.x, tFB_top.y);
+    ctx.lineTo(t0B.x, t0B.y);
+    ctx.closePath();
+    ctx.fill();
+
+    renderPlateauErosion(fwPlateauPts, 0, faultU0, false);
+
+    // 2. VERTICAL FAULT SCARP CLIFF WALL
+    var tF0_bot = proj(fU_V(0), 0, faultSlip + foldOffset(fU_V(0), 0));
+    var tFB_bot = proj(fU_V(BD), BD, faultSlip + foldOffset(fU_V(BD), 0) + BD * dipTransverse);
+
+    ctx.fillStyle = getInk(0, palette.inverted ? 0.88 : 0.82);
+    ctx.beginPath();
+    ctx.moveTo(tF0_top.x, tF0_top.y);
+    var scarpSteps = 16;
+    for (var sStep = 0; sStep <= scarpSteps; sStep++) {
+      var sFrac = sStep / scarpSteps;
+      var curSV = sFrac * BD;
+      var notchU = fU_V(curSV) - Math.abs(noise2D(curSV * 0.08, 0)) * 12;
+      var ptScarpLip = proj(notchU, curSV, foldOffset(notchU, 0) + curSV * dipTransverse);
+      ctx.lineTo(ptScarpLip.x, ptScarpLip.y);
+    }
+    ctx.lineTo(tFB_bot.x, tFB_bot.y);
+    ctx.lineTo(tF0_bot.x, tF0_bot.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = getInk(0, 0.95);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Slickenside slip striations
+    ctx.strokeStyle = getInk(3, 0.65);
+    ctx.lineWidth = 1.0;
+    for (var sv = 20; sv < BD - 20; sv += 35) {
+      var pScarpUp = proj(fU_V(sv), sv, foldOffset(fU_V(sv), 0) + sv * dipTransverse);
+      var pScarpDn = proj(fU_V(sv), sv, faultSlip + foldOffset(fU_V(sv), 0) + sv * dipTransverse);
+      ctx.beginPath();
+      ctx.moveTo(pScarpUp.x, pScarpUp.y);
+      ctx.lineTo(pScarpDn.x, pScarpDn.y);
+      ctx.stroke();
+    }
+
+    // 3. HANGING WALL PLATEAU
+    var t10 = proj(BW, 0, faultSlip + foldOffset(BW, 0));
+    var t1B = proj(BW, BD, faultSlip + foldOffset(BW, 0) + BD * dipTransverse);
+
+    var hwPlateauPts = [tF0_bot, t10, t1B, tFB_bot];
+
+    ctx.fillStyle = palette.paper;
+    ctx.beginPath();
+    ctx.moveTo(tF0_bot.x, tF0_bot.y);
+    ctx.lineTo(t10.x, t10.y);
+    ctx.lineTo(t1B.x, t1B.y);
+    ctx.lineTo(tFB_bot.x, tFB_bot.y);
+    ctx.closePath();
+    ctx.fill();
+
+    renderPlateauErosion(hwPlateauPts, faultU0, BW, true);
+
+    // Scarp Cast Shadow
+    var shScarp0 = tF0_bot;
+    var shScarp1 = { x: tF0_bot.x + faultSlip * 0.45, y: tF0_bot.y };
+    var shScarp2 = { x: tFB_bot.x + faultSlip * 0.45, y: tFB_bot.y };
+    var shScarp3 = tFB_bot;
+
+    ctx.fillStyle = palette.inverted ? "rgba(0,0,0,0.50)" : "rgba(0,0,0,0.22)";
+    ctx.beginPath();
+    ctx.moveTo(shScarp0.x, shScarp0.y);
+    ctx.lineTo(shScarp1.x, shScarp1.y);
+    ctx.lineTo(shScarp2.x, shScarp2.y);
+    ctx.lineTo(shScarp3.x, shScarp3.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. COLLUVIAL TALUS APRON
+    (function drawTalusApron() {
+      ctx.save();
+      var screeDepth = faultSlip * 0.42;
+      var scree0 = tF0_bot;
+      var scree1 = { x: tF0_bot.x + screeDepth, y: tF0_bot.y + screeDepth * 0.35 };
+      var scree2 = { x: tFB_bot.x + screeDepth, y: tFB_bot.y + screeDepth * 0.35 };
+      var scree3 = tFB_bot;
+
+      ctx.fillStyle = getInk(2, palette.inverted ? 0.30 : 0.25);
+      ctx.beginPath();
+      ctx.moveTo(scree0.x, scree0.y);
+      ctx.lineTo(scree1.x, scree1.y);
+      ctx.lineTo(scree2.x, scree2.y);
+      ctx.lineTo(scree3.x, scree3.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = getInk(0, 0.85);
+      for (var sc = 0; sc < 65; sc++) {
+        var sV = alea.rand() * BD;
+        var sFrac = Math.pow(alea.rand(), 1.5);
+        var scX = (tF0_bot.x * (1 - sV / BD) + tFB_bot.x * (sV / BD)) + sFrac * screeDepth;
+        var scY = (tF0_bot.y * (1 - sV / BD) + tFB_bot.y * (sV / BD)) + sFrac * screeDepth * 0.35 + alea.randBetween(-2, 2);
+        var bSz = alea.randBetween(1.5, 3.5);
+        ctx.fillRect(scX, scY, bSz, bSz);
+      }
+      ctx.restore();
+    })();
+
+  } else {
+    // UNBROKEN CRATON
+    var t00_s = proj(0, 0, foldOffset(0, 0));
+    var t10_s = proj(BW, 0, foldOffset(BW, 0));
+    var t1B_s = proj(BW, BD, foldOffset(BW, 0) + BD * dipTransverse);
+    var t0B_s = proj(0, BD, foldOffset(0, 0) + BD * dipTransverse);
+
+    var cratonPts = [t00_s, t10_s, t1B_s, t0B_s];
+
+    ctx.fillStyle = palette.paper;
+    ctx.beginPath();
+    ctx.moveTo(t00_s.x, t00_s.y);
+    ctx.lineTo(t10_s.x, t10_s.y);
+    ctx.lineTo(t1B_s.x, t1B_s.y);
+    ctx.lineTo(t0B_s.x, t0B_s.y);
+    ctx.closePath();
+    ctx.fill();
+
+    renderPlateauErosion(cratonPts, 0, BW, false);
+  }
+
+  // Exposed Basaltic Dyke Spine Cuesta Ridge
+  if (hasDyke) {
+    var spShift = (hasFault && dykeU0 > faultU0) ? faultSlip : 0;
+    var spU1 = dykeU0 - dykeW * 0.4;
+    var spU2 = dykeU0 + dykeW * 0.4;
+    var sp0 = proj(spU1, 0, spShift + foldOffset(spU1, 0) - 12);
+    var sp1 = proj(spU2, 0, spShift + foldOffset(spU2, 0) - 12);
+    var sp2 = proj(spU2, BD * 0.72, spShift + foldOffset(spU2, 0) - 12 + BD * 0.72 * dipTransverse);
+    var sp3 = proj(spU1, BD * 0.72, spShift + foldOffset(spU1, 0) - 12 + BD * 0.72 * dipTransverse);
+
+    ctx.fillStyle = getInk(0, palette.inverted ? 0.85 : 0.80);
+    ctx.beginPath();
+    ctx.moveTo(sp0.x, sp0.y);
+    ctx.lineTo(sp1.x, sp1.y);
+    ctx.lineTo(sp2.x, sp2.y);
+    ctx.lineTo(sp3.x, sp3.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = getInk(0, 0.95);
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+
+    ctx.strokeStyle = isDark ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.6)";
+    ctx.lineWidth = 0.8;
+    for (var dSp = 15; dSp < BD * 0.70; dSp += 25) {
+      var pSpA = proj(spU1, dSp, spShift + foldOffset(spU1, 0) - 12 + dSp * dipTransverse);
+      var pSpB = proj(spU2, dSp, spShift + foldOffset(spU2, 0) - 12 + dSp * dipTransverse);
+      ctx.beginPath();
+      ctx.moveTo(pSpA.x, pSpA.y);
+      ctx.lineTo(pSpB.x, pSpB.y);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+})();
+
+// D. FULL CUBE ARCHITECTURAL WIREFRAME (100% COMPLETE SILHOUETTE & INNER EDGES)
+(function drawBlockContour() {
+  ctx.save();
+  ctx.strokeStyle = getInk(0, 0.95);
+  ctx.lineWidth = 1.9;
+
+  var hwShift = hasFault ? faultSlip : 0;
+
+  if (hasFault) {
+    // -------------------------------------------------------------
+    // FAULTED STEP GRABEN: COMPLETE 3D CUBE LINES
+    // -------------------------------------------------------------
+    var t00 = proj(0, 0, foldOffset(0, 0));
+    var tF0_top = proj(fU_V(0), 0, foldOffset(fU_V(0), 0));
+    var tFB_top = proj(fU_V(BD), BD, foldOffset(fU_V(BD), 0) + BD * dipTransverse);
+    var t0B = proj(0, BD, foldOffset(0, 0) + BD * dipTransverse);
+
+    var tF0_bot = proj(fU_V(0), 0, faultSlip + foldOffset(fU_V(0), 0));
+    var tFB_bot = proj(fU_V(BD), BD, faultSlip + foldOffset(fU_V(BD), 0) + BD * dipTransverse);
+    var t10 = proj(BW, 0, faultSlip + foldOffset(BW, 0));
+    var t1B = proj(BW, BD, faultSlip + foldOffset(BW, 0) + BD * dipTransverse);
+
+    var sBotRight = proj(BW, BD, BH);
+    var sBotLeft = proj(BW, 0, BH);
+    var botLeft = proj(0, 0, BH);
+
+    // 1. Footwall Top Plateau: Complete 4 Edges
+    ctx.beginPath();
+    ctx.moveTo(t00.x, t00.y);
+    ctx.lineTo(tF0_top.x, tF0_top.y);
+    ctx.lineTo(tFB_top.x, tFB_top.y);
+    ctx.lineTo(t0B.x, t0B.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // 2. Hanging Wall Top Plateau: Complete 4 Edges
+    ctx.beginPath();
+    ctx.moveTo(tF0_bot.x, tF0_bot.y);
+    ctx.lineTo(t10.x, t10.y);
+    ctx.lineTo(t1B.x, t1B.y);
+    ctx.lineTo(tFB_bot.x, tFB_bot.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // 3. Fault Scarp Vertical Cliff Profile
+    ctx.beginPath();
+    ctx.moveTo(tF0_top.x, tF0_top.y);
+    ctx.lineTo(tF0_bot.x, tF0_bot.y);
+    ctx.moveTo(tFB_top.x, tFB_top.y);
+    ctx.lineTo(tFB_bot.x, tFB_bot.y);
+    ctx.stroke();
+
+    // 4. Complete Outer Perimeter Silhouette
+    ctx.beginPath();
+    ctx.moveTo(botLeft.x, botLeft.y);
+    ctx.lineTo(t00.x, t00.y);
+    ctx.lineTo(t0B.x, t0B.y);
+    ctx.lineTo(tFB_top.x, tFB_top.y);
+    ctx.lineTo(tFB_bot.x, tFB_bot.y);
+    ctx.lineTo(t1B.x, t1B.y);
+    ctx.lineTo(sBotRight.x, sBotRight.y);
+    ctx.lineTo(sBotLeft.x, sBotLeft.y);
+    ctx.lineTo(botLeft.x, botLeft.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // 5. Front-Right Vertical Corner
+    ctx.beginPath();
+    ctx.moveTo(t10.x, t10.y);
+    ctx.lineTo(sBotLeft.x, sBotLeft.y);
+    ctx.stroke();
+
+  } else {
+    // -------------------------------------------------------------
+    // PRISTINE CRATON: COMPLETE 3D CUBE LINES (ALL 12 EDGES)
+    // -------------------------------------------------------------
+    var t00_s = proj(0, 0, foldOffset(0, 0));
+    var t10_s = proj(BW, 0, foldOffset(BW, 0));
+    var t1B_s = proj(BW, BD, foldOffset(BW, 0) + BD * dipTransverse);
+    var t0B_s = proj(0, BD, foldOffset(0, 0) + BD * dipTransverse);
+
+    var sBotRight_s = proj(BW, BD, BH);
+    var sBotLeft_s = proj(BW, 0, BH);
+    var botLeft_s = proj(0, 0, BH);
+
+    // 1. Top Surface: Complete 4 Edges
+    ctx.beginPath();
+    ctx.moveTo(t00_s.x, t00_s.y);
+    ctx.lineTo(t10_s.x, t10_s.y);
+    ctx.lineTo(t1B_s.x, t1B_s.y);
+    ctx.lineTo(t0B_s.x, t0B_s.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // 2. Complete Outer Silhouette
+    ctx.beginPath();
+    ctx.moveTo(botLeft_s.x, botLeft_s.y);
+    ctx.lineTo(t00_s.x, t00_s.y);
+    ctx.lineTo(t0B_s.x, t0B_s.y);
+    ctx.lineTo(t1B_s.x, t1B_s.y);
+    ctx.lineTo(sBotRight_s.x, sBotRight_s.y);
+    ctx.lineTo(sBotLeft_s.x, sBotLeft_s.y);
+    ctx.lineTo(botLeft_s.x, botLeft_s.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // 3. Front-Right Vertical Corner
+    ctx.beginPath();
+    ctx.moveTo(t10_s.x, t10_s.y);
+    ctx.lineTo(sBotLeft_s.x, sBotLeft_s.y);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+})();
+
+// E. MEGALITHIC ARCHITECTURE (KENOTAPHIA - 100% OPAQUE SOLID STONE)
+(function drawKenotaphiaArchitecture() {
+  ctx.save();
+  var isDark = palette.inverted;
+
+  // -------------------------------------------------------------
+  // SOLID OPAQUE 3D ARCHITECTURAL PRIMITIVES (ZERO TRANSPARENCY)
+  // -------------------------------------------------------------
+  function draw3DBlock(u, v, w, d, h, isSunken, opts) {
+    if (w <= 2 || d <= 2 || h <= 2) return;
+    opts = opts || {};
+    var bZ = isSunken ? (faultSlip + foldOffset(u + w * 0.5, 0) + v * dipTransverse) : (foldOffset(u + w * 0.5, 0) + v * dipTransverse);
+    if (opts.elev) bZ -= opts.elev;
+    var topZ = bZ - h;
+
+    var batter = opts.batter || 0.0;
+    var batU = w * batter * 0.5;
+    var batV = d * batter * 0.5;
+
+    var c00 = proj(u, v, bZ);
+    var c10 = proj(u + w, v, bZ);
+    var c11 = proj(u + w, v + d, bZ);
+    var c01 = proj(u, v + d, bZ);
+
+    var top00 = proj(u + batU, v + batV, topZ);
+    var top10 = proj(u + w - batU, v + batV, topZ);
+    var top11 = proj(u + w - batU, v + d - batV, topZ);
+    var top01 = proj(u + batU, v + d - batV, topZ);
+
+    // Ground Cast Shadow (drawn only for ground-level foundation)
+    if (!opts.elev && opts.castShadow !== false) {
+      ctx.fillStyle = palette.inverted ? "rgba(0,0,0,0.48)" : "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.moveTo(c10.x, c10.y);
+      ctx.lineTo(c10.x + h * 1.15, c10.y + h * 0.58);
+      ctx.lineTo(c11.x + h * 1.15, c11.y + h * 0.58);
+      ctx.lineTo(c11.x, c11.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Front Face (Solid Opaque Illuminated Stone - ZERO TRANSPARENCY)
+    ctx.fillStyle = getOpaqueStone(1, isDark ? 0.65 : 0.40);
+    ctx.beginPath();
+    ctx.moveTo(c00.x, c00.y);
+    ctx.lineTo(c10.x, c10.y);
+    ctx.lineTo(top10.x, top10.y);
+    ctx.lineTo(top00.x, top00.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = getOpaqueStone(0, 1.0);
+    ctx.lineWidth = 0.95;
+    ctx.stroke();
+
+    // Horizontal Ashlar Masonry Courses & Vertical Joints
+    var courses = opts.courses || Math.max(2, Math.min(6, Math.floor(h / 12)));
+    for (var c = 1; c < courses; c++) {
+      var fc = c / courses;
+      var pL = { x: c00.x * (1 - fc) + top00.x * fc, y: c00.y * (1 - fc) + top00.y * fc };
+      var pR = { x: c10.x * (1 - fc) + top10.x * fc, y: c10.y * (1 - fc) + top10.y * fc };
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y);
+      ctx.lineTo(pR.x, pR.y);
+      ctx.stroke();
+
+      var vJoints = Math.max(2, Math.floor(w / 35));
+      for (var vj = 1; vj < vJoints; vj++) {
+        var fV = vj / vJoints + ((c % 2 === 0) ? 0.12 : -0.12);
+        if (fV > 0.05 && fV < 0.95) {
+          var pBot = { x: c00.x * (1 - (c - 1) / courses) + top00.x * ((c - 1) / courses) + (c10.x - c00.x) * fV, y: pL.y + (c00.y - top00.y) / courses };
+          var pTop = { x: pL.x + (pR.x - pL.x) * fV, y: pL.y };
+          ctx.beginPath();
+          ctx.moveTo(pBot.x, pBot.y);
+          ctx.lineTo(pTop.x, pTop.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Recessed Cyclopean Entrance Portal (100% Solid Void)
+    if (opts.portal) {
+      var pW = Math.min(w * 0.32, 45);
+      var pH = Math.min(h * 0.52, 38);
+      var pMidX = (c00.x + c10.x) * 0.5;
+      var pr0 = { x: pMidX - pW * 0.5, y: (c00.y + c10.y) * 0.5 };
+      var pr1 = { x: pMidX + pW * 0.5, y: (c00.y + c10.y) * 0.5 };
+      var pr2 = { x: pMidX + pW * 0.5, y: (c00.y + c10.y) * 0.5 - pH };
+      var pr3 = { x: pMidX - pW * 0.5, y: (c00.y + c10.y) * 0.5 - pH };
+
+      ctx.fillStyle = getOpaqueStone(0, 1.0);
+      ctx.beginPath();
+      ctx.moveTo(pr0.x, pr0.y);
+      ctx.lineTo(pr1.x, pr1.y);
+      ctx.lineTo(pr2.x, pr2.y);
+      ctx.lineTo(pr3.x, pr3.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = getOpaqueStone(0, 1.0);
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pr3.x - 8, pr3.y);
+      ctx.lineTo(pr2.x + 8, pr2.y);
+      ctx.stroke();
+    }
+
+    // Right Side Face (Solid Opaque Shaded Stone - ZERO TRANSPARENCY)
+    ctx.fillStyle = getOpaqueStone(0, isDark ? 0.85 : 0.70);
+    ctx.beginPath();
+    ctx.moveTo(c10.x, c10.y);
+    ctx.lineTo(c11.x, c11.y);
+    ctx.lineTo(top11.x, top11.y);
+    ctx.lineTo(top10.x, top10.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = getOpaqueStone(0, 1.0);
+    ctx.lineWidth = 0.95;
+    ctx.stroke();
+
+    for (var sc = 1; sc < courses; sc++) {
+      var fsc = sc / courses;
+      var pSF = { x: c10.x * (1 - fsc) + top10.x * fsc, y: c10.y * (1 - fsc) + top10.y * fsc };
+      var pSB = { x: c11.x * (1 - fsc) + top11.x * fsc, y: c11.y * (1 - fsc) + top11.y * fsc };
+      ctx.beginPath();
+      ctx.moveTo(pSF.x, pSF.y);
+      ctx.lineTo(pSB.x, pSB.y);
+      ctx.stroke();
+    }
+
+    // Top Face (Solid Opaque Paper / Highlight Stone - ZERO TRANSPARENCY)
+    ctx.fillStyle = palette.paper;
+    ctx.beginPath();
+    ctx.moveTo(top00.x, top00.y);
+    ctx.lineTo(top10.x, top10.y);
+    ctx.lineTo(top11.x, top11.y);
+    ctx.lineTo(top01.x, top01.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = getOpaqueStone(0, 1.0);
+    ctx.lineWidth = 1.15;
+    ctx.stroke();
+
+    if (w > 50 && d > 50) {
+      ctx.strokeStyle = getOpaqueStone(0, isDark ? 0.35 : 0.25);
+      ctx.lineWidth = 0.6;
+      for (var pv = 0.25; pv <= 0.75; pv += 0.25) {
+        var pT0 = { x: top00.x * (1 - pv) + top10.x * pv, y: top00.y * (1 - pv) + top10.y * pv };
+        var pT1 = { x: top01.x * (1 - pv) + top11.x * pv, y: top01.y * (1 - pv) + top11.y * pv };
+        ctx.beginPath();
+        ctx.moveTo(pT0.x, pT0.y);
+        ctx.lineTo(pT1.x, pT1.y);
+        ctx.stroke();
+      }
+    }
+
+    if (surfaceErosion !== "Pristine Peneplain" && alea.chance(0.65)) {
+      ctx.strokeStyle = getOpaqueStone(0, 1.0);
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      var crkX = c00.x + (c10.x - c00.x) * alea.randBetween(0.25, 0.75);
+      ctx.moveTo(crkX, c00.y);
+      ctx.lineTo(crkX + alea.randBetween(-6, 6), c00.y - h * 0.45);
+      ctx.lineTo(crkX + alea.randBetween(-10, 10), c00.y - h * 0.85);
+      ctx.stroke();
+    }
+  }
+
+  // 18-SIDED SOLID POLYGONAL CYCLOPEAN ROTUNDA DRUM (ZERO TRANSPARENCY)
+  function draw3DTholos(cu, cv, r, h, isSunken, opts) {
+    if (r <= 6 || h <= 4) return;
+    opts = opts || {};
+    var bZ = isSunken ? (faultSlip + foldOffset(cu, 0) + cv * dipTransverse) : (foldOffset(cu, 0) + cv * dipTransverse);
+    if (opts.elev) bZ -= opts.elev;
+    var topZ = bZ - h;
+
+    var N = 18;
+    var botPts = [];
+    var topPts = [];
+
+    for (var i = 0; i <= N; i++) {
+      var ang = (i / N) * Math.PI * 2;
+      var pu = cu + r * Math.cos(ang);
+      var pv = cv + r * Math.sin(ang) * 0.85;
+      botPts.push(proj(pu, pv, bZ));
+      topPts.push(proj(pu, pv, topZ));
+    }
+
+    // Ground cast shadow (drawn only for ground foundation)
+    if (!opts.elev && opts.castShadow !== false) {
+      ctx.fillStyle = palette.inverted ? "rgba(0,0,0,0.48)" : "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      for (var si = 0; si <= N; si++) {
+        var shPt = { x: botPts[si].x + h * 1.15, y: botPts[si].y + h * 0.58 };
+        if (si === 0) ctx.moveTo(shPt.x, shPt.y);
+        else ctx.lineTo(shPt.x, shPt.y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Render Visible Wall Panels as 100% Solid Opaque Stone Trapezoids with Continuous Intaglio Lighting
+    for (var pi = 0; pi < N; pi++) {
+      var pB0 = botPts[pi];
+      var pB1 = botPts[pi + 1];
+      var pT1 = topPts[pi + 1];
+      var pT0 = topPts[pi];
+
+      var cross = (pB1.x - pB0.x) * (pT0.y - pB0.y) - (pB1.y - pB0.y) * (pT0.x - pB0.x);
+      if (cross < 0) {
+        var midAng = ((pi + 0.5) / N) * Math.PI * 2;
+        var shadeF = 0.5 + 0.5 * Math.cos(midAng);
+        var weight = isDark ? (0.50 + shadeF * 0.38) : (0.35 + shadeF * 0.40);
+        var panelColor = getOpaqueStone(shadeF > 0.45 ? 0 : 1, weight);
+
+        ctx.fillStyle = panelColor;
+        ctx.beginPath();
+        ctx.moveTo(pB0.x, pB0.y);
+        ctx.lineTo(pB1.x, pB1.y);
+        ctx.lineTo(pT1.x, pT1.y);
+        ctx.lineTo(pT0.x, pT0.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = getOpaqueStone(0, 1.0);
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        var drumCourses = opts.courses || Math.max(2, Math.min(5, Math.floor(h / 12)));
+        for (var dc = 1; dc < drumCourses; dc++) {
+          var fdc = dc / drumCourses;
+          var pCL = { x: pB0.x * (1 - fdc) + pT0.x * fdc, y: pB0.y * (1 - fdc) + pT0.y * fdc };
+          var pCR = { x: pB1.x * (1 - fdc) + pT1.x * fdc, y: pB1.y * (1 - fdc) + pT1.y * fdc };
+          ctx.beginPath();
+          ctx.moveTo(pCL.x, pCL.y);
+          ctx.lineTo(pCR.x, pCR.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Top Roof Face (Solid Opaque Paper - Exact fit to top of walls)
+    ctx.fillStyle = palette.paper;
+    ctx.beginPath();
+    for (var tj = 0; tj <= N; tj++) {
+      if (tj === 0) ctx.moveTo(topPts[tj].x, topPts[tj].y);
+      else ctx.lineTo(topPts[tj].x, topPts[tj].y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = getOpaqueStone(0, 1.0);
+    ctx.lineWidth = 1.15;
+    ctx.stroke();
+
+    if (r > 30) {
+      ctx.strokeStyle = getOpaqueStone(0, isDark ? 0.35 : 0.25);
+      ctx.lineWidth = 0.6;
+      for (var radF = 0.40; radF <= 0.75; radF += 0.35) {
+        ctx.beginPath();
+        for (var ri = 0; ri <= N; ri++) {
+          var angR = (ri / N) * Math.PI * 2;
+          var ru = cu + (r * radF) * Math.cos(angR);
+          var rv = cv + (r * radF) * Math.sin(angR) * 0.85;
+          var ptR = proj(ru, rv, topZ);
+          if (ri === 0) ctx.moveTo(ptR.x, ptR.y);
+          else ctx.lineTo(ptR.x, ptR.y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    if (opts.oculus) {
+      var ocR = r * 0.22;
+      ctx.fillStyle = getOpaqueStone(0, 1.0);
+      ctx.beginPath();
+      for (var oi = 0; oi <= 16; oi++) {
+        var oAng = (oi / 16) * Math.PI * 2;
+        var ou = cu + ocR * Math.cos(oAng);
+        var ov = cv + ocR * Math.sin(oAng) * 0.85;
+        var ptO = proj(ou, ov, topZ);
+        if (oi === 0) ctx.moveTo(ptO.x, ptO.y);
+        else ctx.lineTo(ptO.x, ptO.y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function draw3DStairs(u, v, w, d, h, isSunken, numSteps, opts) {
+    opts = opts || {};
+    numSteps = numSteps || 12;
+    var bZ = isSunken ? (faultSlip + foldOffset(u + w * 0.5, 0) + v * dipTransverse) : (foldOffset(u + w * 0.5, 0) + v * dipTransverse);
+    if (opts.elev) bZ -= opts.elev;
+    var stepD = d / numSteps;
+    var stepH = h / numSteps;
+
+    // Right cheek wall / stringer (solid opaque retaining wall)
+    var stBot0 = proj(u + w, v, bZ);
+    var stBot1 = proj(u + w, v + d, bZ);
+    var stTop1 = proj(u + w, v + d, bZ - h);
+    var stTop0 = proj(u + w, v, bZ - stepH);
+
+    ctx.fillStyle = getOpaqueStone(0, isDark ? 0.85 : 0.70);
+    ctx.beginPath();
+    ctx.moveTo(stBot0.x, stBot0.y);
+    ctx.lineTo(stBot1.x, stBot1.y);
+    ctx.lineTo(stTop1.x, stTop1.y);
+    ctx.lineTo(stTop0.x, stTop0.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = getOpaqueStone(0, 1.0);
+    ctx.lineWidth = 0.95;
+    ctx.stroke();
+
+    for (var s = 0; s < numSteps; s++) {
+      var curV0 = v + s * stepD;
+      var curV1 = v + (s + 1) * stepD;
+      var curZBase = bZ - s * stepH;
+      var curZTop = bZ - (s + 1) * stepH;
+
+      var r00 = proj(u, curV0, curZBase);
+      var r10 = proj(u + w, curV0, curZBase);
+      var r1Top = proj(u + w, curV0, curZTop);
+      var r0Top = proj(u, curV0, curZTop);
+
+      ctx.fillStyle = getOpaqueStone(1, isDark ? 0.72 : 0.50);
+      ctx.beginPath();
+      ctx.moveTo(r00.x, r00.y);
+      ctx.lineTo(r10.x, r10.y);
+      ctx.lineTo(r1Top.x, r1Top.y);
+      ctx.lineTo(r0Top.x, r0Top.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = getOpaqueStone(0, 1.0);
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+
+      var t00 = r0Top;
+      var t10 = r1Top;
+      var t11 = proj(u + w, curV1, curZTop);
+      var t01 = proj(u, curV1, curZTop);
+
+      ctx.fillStyle = palette.paper;
+      ctx.beginPath();
+      ctx.moveTo(t00.x, t00.y);
+      ctx.lineTo(t10.x, t10.y);
+      ctx.lineTo(t11.x, t11.y);
+      ctx.lineTo(t01.x, t01.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function draw3DSpire(cu, cv, w, d, h, isSunken, opts) {
+    opts = opts || {};
+    var bZ = isSunken ? (faultSlip + foldOffset(cu, 0) + cv * dipTransverse) : (foldOffset(cu, 0) + cv * dipTransverse);
+    if (opts.elev) bZ -= opts.elev;
+    var shaftH = h * 0.82;
+    var shaftTopZ = bZ - shaftH;
+    var apexZ = bZ - h;
+
+    draw3DBlock(cu - w * 0.5, cv - d * 0.5, w, d, shaftH, isSunken, { elev: opts.elev, batter: 0.12, courses: 4, castShadow: !opts.elev });
+
+    var topBatU = w * 0.12 * 0.5;
+    var topBatV = d * 0.12 * 0.5;
+    var t00 = proj(cu - w * 0.5 + topBatU, cv - d * 0.5 + topBatV, shaftTopZ);
+    var t10 = proj(cu + w * 0.5 - topBatU, cv - d * 0.5 + topBatV, shaftTopZ);
+    var t11 = proj(cu + w * 0.5 - topBatU, cv + d * 0.5 - topBatV, shaftTopZ);
+    var apex = proj(cu, cv, apexZ);
+
+    ctx.fillStyle = getOpaqueStone(1, isDark ? 0.65 : 0.45);
+    ctx.beginPath();
+    ctx.moveTo(t00.x, t00.y);
+    ctx.lineTo(t10.x, t10.y);
+    ctx.lineTo(apex.x, apex.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = getOpaqueStone(0, 1.0);
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+
+    ctx.fillStyle = getOpaqueStone(0, isDark ? 0.85 : 0.75);
+    ctx.beginPath();
+    ctx.moveTo(t10.x, t10.y);
+    ctx.lineTo(t11.x, t11.y);
+    ctx.lineTo(apex.x, apex.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function draw3DCantilever(u, v, w, d, h, isSunken, cW, cD, cH, side, opts) {
+    opts = opts || {};
+    draw3DBlock(u, v, w, d, h, isSunken, { elev: opts.elev, courses: 5 });
+
+    var bZ = isSunken ? (faultSlip + foldOffset(u + w * 0.5, 0) + v * dipTransverse) : (foldOffset(u + w * 0.5, 0) + v * dipTransverse);
+    if (opts.elev) bZ -= opts.elev;
+    var slabElev = h * 0.65;
+    var slabBaseZ = bZ - slabElev;
+
+    var slabU = (side === -1) ? (u - cW + 12) : (u + w - 12);
+    var slabV = v + (d - cD) * 0.5;
+
+    var shU0 = (side === -1) ? u : (u + w - 12);
+    var shU1 = (side === -1) ? (u + 12) : (u + w);
+    var shP0 = proj(shU0, slabV, slabBaseZ);
+    var shP1 = proj(shU1, slabV, slabBaseZ);
+    var shP2 = proj(shU1, slabV, slabBaseZ + 18);
+    var shP3 = proj(shU0, slabV, slabBaseZ + 18);
+
+    ctx.fillStyle = getOpaqueStone(0, 1.0);
+    ctx.beginPath();
+    ctx.moveTo(shP0.x, shP0.y);
+    ctx.lineTo(shP1.x, shP1.y);
+    ctx.lineTo(shP2.x, shP2.y);
+    ctx.lineTo(shP3.x, shP3.y);
+    ctx.closePath();
+    ctx.fill();
+
+    draw3DBlock(slabU, slabV, cW, cD, cH, isSunken, {
+      elev: (opts.elev || 0) + slabElev,
+      courses: 2,
+      castShadow: true,
+      batter: 0.0
+    });
+  }
+
+  function drawRegolithField(centerU, centerV, radius, isSunken, count) {
+    count = count || 6;
+    ctx.lineWidth = 0.8;
+    for (var f = 0; f < count; f++) {
+      var fu = centerU + alea.randBetween(-radius, radius);
+      var fv = centerV + alea.randBetween(-radius * 0.6, radius * 0.6);
+      var fw = alea.randBetween(10, 20);
+      var fd = alea.randBetween(8, 16);
+      var fh = alea.randBetween(6, 12);
+      var fbZ = isSunken ? (faultSlip + foldOffset(fu, 0) + fv * dipTransverse) : (foldOffset(fu, 0) + fv * dipTransverse);
+
+      var b0 = proj(fu, fv, fbZ);
+      var b1 = proj(fu + fw, fv, fbZ);
+      var b2 = proj(fu + fw, fv + fd, fbZ);
+      var bTop0 = proj(fu, fv, fbZ - fh);
+      var bTop1 = proj(fu + fw, fv, fbZ - fh);
+      var bTop2 = proj(fu + fw, fv + fd, fbZ - fh);
+
+      ctx.fillStyle = getOpaqueStone(1, isDark ? 0.65 : 0.45);
+      ctx.beginPath();
+      ctx.moveTo(b0.x, b0.y); ctx.lineTo(b1.x, b1.y);
+      ctx.lineTo(bTop1.x, bTop1.y); ctx.lineTo(bTop0.x, bTop0.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = getOpaqueStone(0, 1.0);
+      ctx.stroke();
+
+      ctx.fillStyle = getOpaqueStone(0, isDark ? 0.85 : 0.75);
+      ctx.beginPath();
+      ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y);
+      ctx.lineTo(bTop2.x, bTop2.y); ctx.lineTo(bTop1.x, bTop1.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = palette.paper;
+      ctx.beginPath();
+      ctx.moveTo(bTop0.x, bTop0.y); ctx.lineTo(bTop1.x, bTop1.y);
+      ctx.lineTo(bTop2.x, bTop2.y); ctx.lineTo(proj(fu, fv + fd, fbZ - fh).x, proj(fu, fv + fd, fbZ - fh).y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // -------------------------------------------------------------
+  // PROCEDURAL MACRO-ARCHITECTURAL GENERATOR (KENOTAPHIA)
+  // -------------------------------------------------------------
+  var siteU = BW * 0.48;
+  var siteV = BD * 0.38;
+
+  if (siteTypology === "Stepped Poly-Ziggurat") {
+    var tierCount = (relicScale === "Colossus") ? alea.randInt(4, 6) : alea.randInt(3, 4);
+    var curW = (relicScale === "Colossus") ? alea.randBetween(220, 270) : alea.randBetween(170, 210);
+    var curD = (relicScale === "Colossus") ? alea.randBetween(150, 190) : alea.randBetween(120, 150);
+
+    var curElev = 0;
+    if (hasFault) {
+      var fSplitU = fU_V(siteV);
+      for (var tz = 0; tz < tierCount; tz++) {
+        var tH = alea.randBetween(30, 44);
+        var tW = curW - tz * 36;
+        var tD = curD - tz * 24;
+        if (tW < 24 || tD < 24) break;
+
+        var tU0 = siteU - tW * 0.5;
+        var tV0 = siteV - tD * 0.5;
+
+        var wLeft = Math.max(20, fSplitU - tU0);
+        if (tU0 < fSplitU) {
+          draw3DBlock(tU0, tV0, wLeft, tD, tH, false, { elev: curElev, courses: 4, batter: 0.08, portal: (tz === 0) });
+          if (tz === 0) {
+            draw3DStairs(tU0 + wLeft * 0.5 - 18, tV0 - 24, 36, 24, tH * 0.8, false, 12);
+          }
+        }
+
+        var wRight = Math.max(20, (tU0 + tW) - fSplitU);
+        if (tU0 + tW > fSplitU) {
+          draw3DBlock(fSplitU, tV0, wRight, tD, tH, true, { elev: curElev, courses: 4, batter: 0.08 });
+        }
+        curElev += tH;
+      }
+
+      draw3DSpire(fSplitU - 45, siteV, 22, 22, 75, false, { elev: curElev });
+
+    } else {
+      for (var tz2 = 0; tz2 < tierCount; tz2++) {
+        var tH2 = alea.randBetween(32, 46);
+        var tW2 = curW - tz2 * 36;
+        var tD2 = curD - tz2 * 24;
+        if (tW2 < 24 || tD2 < 24) break;
+
+        var tU0_2 = siteU - tW2 * 0.5;
+        var tV0_2 = siteV - tD2 * 0.5;
+
+        draw3DBlock(tU0_2, tV0_2, tW2, tD2, tH2, false, { elev: curElev, courses: 4, batter: 0.08, portal: (tz2 === 0) });
+
+        if (tz2 === 0) {
+          draw3DStairs(siteU - 24, tV0_2 - 28, 48, 28, tH2 * 0.85, false, 14);
+        }
+        curElev += tH2;
+      }
+
+      draw3DSpire(siteU, siteV, 24, 24, 65, false, { elev: curElev });
+
+      draw3DSpire(siteU - curW * 0.65, siteV, 18, 18, 95, false);
+      draw3DSpire(siteU + curW * 0.65, siteV, 18, 18, 95, false);
+    }
+
+  } else if (siteTypology === "Tiered Tholos Rotunda") {
+    var numDrums = (relicScale === "Colossus") ? alea.randInt(3, 5) : 3;
+    var baseR = (relicScale === "Colossus") ? alea.randBetween(130, 160) : alea.randBetween(105, 130);
+
+    if (hasFault) {
+      // In faulted terrain: The grand rotunda crowns the footwall promontory commanding the edge of the scarp,
+      // with ruined cyclopean outworks scattered on the sunken graben terrace below.
+      var fScarpAtV_Th = fU_V(siteV);
+      var thCenterU = Math.min(siteU - 40, fScarpAtV_Th - baseR - 35);
+
+      // 1. Back buttress tower (behind rotunda)
+      draw3DBlock(thCenterU - 14, siteV + baseR * 1.15 - 26, 28, 28, 55, false, { courses: 4 });
+
+      // 2. Main Rotunda Concentric Drums (Stacking 3 to 5 tiers)
+      var curElevL = 0;
+      var curRL = baseR;
+      for (var d = 0; d < numDrums; d++) {
+        var dH = alea.randBetween(32, 45);
+        draw3DTholos(thCenterU, siteV, curRL, dH, false, { elev: curElevL, courses: 4, oculus: (d === numDrums - 1) });
+        curElevL += dH;
+        curRL -= alea.randBetween(24, 30);
+        if (curRL < 18) break;
+      }
+
+      // 3. Side and front buttresses
+      draw3DBlock(thCenterU - baseR * 1.20, siteV - 14, 28, 28, 65, false, { courses: 4 });
+      draw3DBlock(thCenterU - 14, siteV - baseR * 1.15, 28, 28, 55, false, { courses: 4 });
+
+      // 4. Grand axial approach staircase
+      draw3DStairs(thCenterU - 22, siteV - baseR * 0.85 - 24, 44, 24, 32, false, 12);
+
+      // 5. Crown Needle Spire on footwall promontory
+      draw3DSpire(thCenterU - baseR * 1.10, siteV + baseR * 0.6, 20, 20, 110, false);
+
+      // 6. Ruined cyclopean outpost on sunken graben terrace
+      var grabenOutU = Math.max(siteU + 80, fScarpAtV_Th + 65);
+      draw3DBlock(grabenOutU, siteV - 20, 50, 50, 45, true, { courses: 3, portal: true });
+      drawRegolithField(grabenOutU + 25, siteV, 45, true, 6);
+
+    } else {
+      // 1. Back buttress (behind rotunda)
+      draw3DBlock(siteU - 14, siteV + baseR * 1.20 - 28, 28, 28, 55, false, { courses: 4 });
+
+      // 2. Main Concentric Drums (Stacking 3 to 5 tiers)
+      var curElev2 = 0;
+      var curR = baseR;
+      for (var d2 = 0; d2 < numDrums; d2++) {
+        var dH2 = alea.randBetween(32, 45);
+        draw3DTholos(siteU, siteV, curR, dH2, false, { elev: curElev2, oculus: (d2 === numDrums - 1), courses: 4 });
+        curElev2 += dH2;
+        curR -= alea.randBetween(24, 32);
+        if (curR < 18) break;
+      }
+
+      // 3. Side & Front Buttress Pylons
+      draw3DBlock(siteU - baseR * 1.25, siteV - 14, 28, 28, 65, false, { courses: 4 });
+      draw3DBlock(siteU + baseR * 1.25 - 28, siteV - 14, 28, 28, 65, false, { courses: 4 });
+      draw3DBlock(siteU - 14, siteV - baseR * 1.20, 28, 28, 55, false, { courses: 4 });
+
+      // 4. Grand Entrance Staircase
+      draw3DStairs(siteU - 22, siteV - baseR * 0.85 - 24, 44, 24, 32, false, 12);
+
+      // 5. Flanking Needle Spires
+      draw3DSpire(siteU - baseR * 1.20, siteV + baseR * 0.6, 20, 20, 120, false);
+      draw3DSpire(siteU + baseR * 1.20, siteV + baseR * 0.6, 20, 20, 120, false);
+    }
+
+  } else if (siteTypology === "Cyclopean Pylon Citadel") {
+    var pW = alea.randBetween(85, 115);
+    var pD = alea.randBetween(110, 150);
+    var pH = alea.randBetween(190, 270);
+    var pSep = alea.randBetween(90, 140);
+
+    if (hasFault) {
+      var fScarpAtV = fU_V(siteV);
+      var px1 = Math.min(siteU - pSep * 0.5 - pW, fScarpAtV - pW - 25);
+      var px2 = Math.max(siteU + pSep * 0.5, fScarpAtV + 45);
+
+      draw3DBlock(px1, siteV - pD * 0.5, pW, pD, pH, false, { batter: 0.12, courses: 6, portal: true });
+      draw3DBlock(px2, siteV - pD * 0.5, pW, pD, pH, true, { batter: 0.12, courses: 6, portal: true });
+
+      draw3DBlock(px1 + pW - 10, siteV - 20, 36, 40, 30, false, { elev: pH * 0.70, courses: 2 });
+
+      draw3DSpire(px1 - 45, siteV, 22, 22, 160, false);
+
+      drawRegolithField(siteU, siteV, 45, true, 8);
+
+    } else {
+      var px1_2 = siteU - pSep * 0.5 - pW;
+      var px2_2 = siteU + pSep * 0.5;
+      var py_2 = siteV - pD * 0.5;
+
+      draw3DBlock(px1_2, py_2, pW, pD, pH, false, { batter: 0.12, courses: 6, portal: true });
+      draw3DBlock(px2_2, py_2, pW, pD, pH, false, { batter: 0.12, courses: 6, portal: true });
+
+      draw3DBlock(px1_2 + pW - 15, siteV - 22, pSep + 30, 44, 34, false, { elev: pH * 0.72, courses: 2 });
+
+      draw3DStairs(siteU - 38, py_2 - 48, 76, 48, 72, false, 18);
+
+      draw3DSpire(px1_2 - 38, siteV + pD * 0.2, 22, 22, 180, false);
+      draw3DSpire(px2_2 + pW + 38, siteV + pD * 0.2, 22, 22, 180, false);
+    }
+
+  } else if (siteTypology === "Horseshoe Amphitheater") {
+    var ampR = (relicScale === "Colossus") ? alea.randBetween(130, 160) : alea.randBetween(105, 130);
+    var ampTiers = 4;
+    var isSnkAmp = hasFault && (siteU > fU_V(siteV));
+
+    // 1. Backstage massive scaenae frons cyclopean wall (drawn FIRST because it is in background at siteV + 45)
+    draw3DBlock(siteU - 110, siteV + 45, 220, 42, 85, isSnkAmp, { courses: 5, portal: true });
+
+    // 2. Amphitheater stepped tholos tiers
+    var curAmpR = ampR;
+    var curAmpElev = 0;
+    for (var at = 0; at < ampTiers; at++) {
+      draw3DTholos(siteU, siteV, curAmpR, 24, isSnkAmp, { elev: curAmpElev, courses: 2 });
+      curAmpElev += 24;
+      curAmpR -= 26;
+      if (curAmpR < 18) break;
+    }
+
+    // 3. Flanking bastion towers
+    draw3DBlock(siteU - 155, siteV - 25, 42, 50, 72, hasFault && (siteU - 130 > fU_V(siteV)), { batter: 0.10, courses: 4 });
+    draw3DBlock(siteU + 113, siteV - 25, 42, 50, 72, hasFault && (siteU + 130 > fU_V(siteV)), { batter: 0.10, courses: 4 });
+
+    // 4. Central altar monolith in foreground
+    draw3DBlock(siteU - 14, siteV - 10, 28, 28, 16, isSnkAmp, { courses: 2 });
+
+  } else if (siteTypology === "Cantilever Sky Citadel") {
+    var cW_keep = alea.randBetween(150, 185);
+    var cD_keep = alea.randBetween(120, 155);
+    var cH_keep = alea.randBetween(130, 170);
+    var isSnkCant = hasFault && (siteU > fU_V(siteV));
+
+    draw3DBlock(siteU - cW_keep * 0.5, siteV - cD_keep * 0.5, cW_keep, cD_keep, cH_keep, isSnkCant, { courses: 5, portal: true });
+
+    draw3DBlock(siteU - cW_keep * 0.35, siteV - cD_keep * 0.35, cW_keep * 0.70, cD_keep * 0.70, 95, isSnkCant, { elev: cH_keep, courses: 4 });
+
+    draw3DCantilever(siteU - cW_keep * 0.5, siteV - cD_keep * 0.5, cW_keep, cD_keep, cH_keep, isSnkCant, 80, 45, 18, -1);
+    draw3DCantilever(siteU - cW_keep * 0.5, siteV - cD_keep * 0.5, cW_keep, cD_keep, cH_keep, isSnkCant, 80, 45, 18, 1);
+
+    draw3DStairs(siteU - 25, siteV - cD_keep * 0.5 - 32, 50, 32, cH_keep * 0.55, isSnkCant, 14);
+
+  } else if (siteTypology === "Cruciform Mastaba Sanctuary") {
+    var mW = alea.randBetween(170, 210);
+    var mD = alea.randBetween(150, 185);
+    var isSnk = hasFault && (siteU > fU_V(siteV));
+
+    // 1. North Wing (Back of cross at siteV + mD * 0.5 - drawn FIRST because it is in background)
+    draw3DBlock(siteU - 30, siteV + mD * 0.5, 60, 45, 40, isSnk, { courses: 3 });
+
+    // 2. Central Platform & Side Wings (West & East)
+    draw3DBlock(siteU - mW * 0.5, siteV - mD * 0.5, mW, mD, 40, isSnk, { courses: 3 });
+    draw3DBlock(siteU - mW * 0.5 - 50, siteV - 25, 50, 50, 40, isSnk, { courses: 3 });
+    draw3DBlock(siteU + mW * 0.5, siteV - 25, 50, 50, 40, isSnk, { courses: 3 });
+
+    // 3. South Wing (Front of cross)
+    draw3DBlock(siteU - 30, siteV - mD * 0.5 - 45, 60, 45, 40, isSnk, { courses: 3 });
+
+    // 4. Second-Tier Mastaba with Recessed Portal
+    draw3DBlock(siteU - mW * 0.32, siteV - mD * 0.32, mW * 0.64, mD * 0.64, 55, isSnk, { elev: 40, courses: 4, portal: true });
+
+    // 5. 3x3 Hypostyle Pavilion Columns on top
+    for (var pr = -1; pr <= 1; pr++) {
+      for (var pc = -1; pc <= 1; pc++) {
+        draw3DBlock(siteU + pc * 24 - 7, siteV + pr * 20 - 7, 14, 14, 24, isSnk, { elev: 95, courses: 2 });
+      }
+    }
+
+    // 6. Grand Entrance Staircase & Corner Spires
+    draw3DStairs(siteU - 26, siteV - mD * 0.5 - 75, 52, 30, 40, isSnk, 14);
+    draw3DSpire(siteU - mW * 0.55, siteV - mD * 0.55, 16, 16, 75, isSnk);
+    draw3DSpire(siteU + mW * 0.55, siteV - mD * 0.55, 16, 16, 75, isSnk);
+
+  } else if (siteTypology === "Telescoping Spire Campanile" || siteTypology === "Twin Sentinel Needles") {
+    if (siteTypology === "Twin Sentinel Needles") {
+      var nSep2 = alea.randBetween(90, 140);
+      var nW = 34, nD = 34, nH = alea.randBetween(260, 340);
+
+      if (hasFault) {
+        var fScarpAtV_N = fU_V(siteV);
+        var nLeftU = Math.min(siteU - nSep2 * 0.5, fScarpAtV_N - nW - 25);
+        var nRightU = Math.max(siteU + nSep2 * 0.5, fScarpAtV_N + 35);
+
+        draw3DBlock(nLeftU - 20, siteV - 30, nW + 40, nD + 40, 35, false, { courses: 3 });
+        draw3DSpire(nLeftU + nW * 0.5, siteV - 10, nW, nD, nH, false, { elev: 35 });
+
+        draw3DBlock(nRightU - 20, siteV - 30, nW + 40, nD + 40, 35, true, { courses: 3 });
+        draw3DSpire(nRightU + nW * 0.5, siteV - 10, nW, nD, nH, true, { elev: 35 });
+      } else {
+        draw3DBlock(siteU - nSep2 * 0.5 - nW - 25, siteV - 35, nSep2 + nW * 2 + 50, 70, 32, false, { courses: 3 });
+        draw3DSpire(siteU - nSep2 * 0.5, siteV, nW, nD, nH, false, { elev: 32 });
+        draw3DSpire(siteU + nSep2 * 0.5, siteV, nW, nD, nH, false, { elev: 32 });
+        draw3DStairs(siteU - 25, siteV - 62, 50, 27, 32, false, 12);
+      }
+    } else {
+      var cBaseW = 95, cBaseD = 95;
+      var isSnkCamp = hasFault && (siteU > fU_V(siteV));
+
+      draw3DBlock(siteU - cBaseW * 0.5, siteV - cBaseD * 0.5, cBaseW, cBaseD, 45, isSnkCamp, { batter: 0.12, courses: 3 });
+      draw3DBlock(siteU - 35, siteV - 35, 70, 70, 80, isSnkCamp, { elev: 45, batter: 0.10, courses: 4, portal: true });
+      draw3DBlock(siteU - 24, siteV - 24, 48, 48, 105, isSnkCamp, { elev: 125, batter: 0.08, courses: 5 });
+      draw3DSpire(siteU, siteV, 22, 22, 135, isSnkCamp, { elev: 230 });
+
+      draw3DStairs(siteU - 22, siteV - cBaseD * 0.5 - 28, 44, 28, 45, isSnkCamp, 14);
+    }
+
+  } else {
+    // Hypostyle Necropolis Grid - strict back-to-front depth order
+    var isSnkGrid = hasFault && (siteU > fU_V(siteV));
+
+    // 1. Back Tholos Mortuary Shrine (siteV + 25)
+    draw3DTholos(siteU + 80, siteV + 25, 52, 48, hasFault && (siteU + 80 > fU_V(siteV + 25)), { oculus: true, courses: 3 });
+
+    // 2. Middle Hypostyle Sanctuary Hall (siteV - 10)
+    draw3DBlock(siteU - 120, siteV - 10, 85, 70, 52, isSnkGrid, { courses: 4, portal: true });
+
+    // 3. Central Sunken Tomb Altar (siteV - 45)
+    draw3DBlock(siteU - 18, siteV - 45, 36, 36, 18, isSnkGrid, { courses: 2 });
+
+    // 4. Foreground Pylon Gatehouse & Colonnade (siteV - 90 to -95)
+    draw3DBlock(siteU + 45, siteV - 90, 75, 48, 75, hasFault && (siteU + 45 > fU_V(siteV - 90)), { batter: 0.10, courses: 5, portal: true });
+    draw3DBlock(siteU - 125, siteV - 95, 90, 65, 30, isSnkGrid, { courses: 2 });
+    for (var colI = 0; colI < 3; colI++) {
+      for (var colJ = 0; colJ < 2; colJ++) {
+        draw3DBlock(siteU - 115 + colI * 30, siteV - 90 + colJ * 30, 12, 12, 22, isSnkGrid, { courses: 2 });
+      }
+    }
+  }
+
+  // Atmospheric Weathering Effects on Monuments
+  if (surfaceErosion === "Aeolian Deflation") {
+    ctx.fillStyle = getOpaqueStone(2, isDark ? 0.45 : 0.30);
+    ctx.beginPath();
+    var bZ_d0 = foldOffset(siteU - 140, 0) + siteV * dipTransverse;
+    var bZ_d1 = foldOffset(siteU - 80, 0) + siteV * dipTransverse - 18;
+    var bZ_d2 = foldOffset(siteU - 30, 0) + siteV * dipTransverse;
+    var d0 = proj(siteU - 140, siteV, bZ_d0);
+    var d1 = proj(siteU - 80, siteV, bZ_d1);
+    var d2 = proj(siteU - 30, siteV, bZ_d2);
+    ctx.moveTo(d0.x, d0.y);
+    ctx.quadraticCurveTo(d1.x, d1.y, d2.x, d2.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = getOpaqueStone(0, 0.9);
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+
+  if (surfaceErosion === "Shattered Regolith" || surfaceErosion === "Aeolian Deflation") {
+    drawRegolithField(siteU + 70, siteV + 20, 65, hasFault && (siteU + 70 > fU_V(siteV + 20)), 7);
+    drawRegolithField(siteU - 70, siteV - 20, 55, false, 5);
+  }
+
+  ctx.restore();
+})();
+
+// 10. ELEGANT GEOLOGICAL MARGIN ANNOTATIONS & INTAGLIO SURVEY LEGEND
+(function renderMarginAnnotations() {
+  ctx.save();
+  var isDark = palette.inverted;
+  var textInk = isDark ? "rgba(242,238,230,0.65)" : "rgba(" + palette.deep.r + "," + palette.deep.g + "," + palette.deep.b + ",0.65)";
+  var accentInk = isDark ? "rgba(232,180,48,0.75)" : "rgba(" + palette.mid.r + "," + palette.mid.g + "," + palette.mid.b + ",0.75)";
+
+  var plateNums = ["III", "IV", "VII", "IX", "XII", "XVI", "XXI"];
+  var plateNum = alea.pick(plateNums);
+  ctx.textAlign = "right";
+  ctx.font = "bold 13px monospace";
+  ctx.fillStyle = accentInk;
+  ctx.fillText("PLATE " + plateNum + " // LITHIC SECTION B\u2014B'", PX0 + PW - 8, PY0 - 18);
+
+  ctx.textAlign = "left";
+  ctx.font = "italic 13px serif";
+  ctx.fillStyle = textInk;
+  ctx.fillText("CARTOGRAPHIC ARCHIVAL SURVEY // SECTOR IV LITHO-INDEX", PX0 + 8, PY0 - 18);
+
+  var keyX = PX0 + 8;
+  var keyY = PY0 + PH + 16;
+  var keyW = 420;
+  var keyH = 54;
+
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.25)";
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(keyX, keyY, keyW, keyH);
+
+  ctx.strokeRect(keyX + 8, keyY + 10, 18, 12);
+  ctx.font = "9px monospace";
+  ctx.fillStyle = textInk;
+  ctx.fillText("-|-", keyX + 10, keyY + 19);
+  ctx.fillText("DOLOMITIC LS.", keyX + 32, keyY + 20);
+
+  ctx.strokeRect(keyX + 118, keyY + 10, 18, 12);
+  ctx.fillText(":::", keyX + 120, keyY + 19);
+  ctx.fillText("MASSIVE SS.", keyX + 142, keyY + 20);
+
+  ctx.strokeRect(keyX + 224, keyY + 10, 18, 12);
+  ctx.fillText("===", keyX + 226, keyY + 19);
+  ctx.fillText("FISSILE SHALE", keyX + 248, keyY + 20);
+
+  ctx.strokeRect(keyX + 338, keyY + 10, 18, 12);
+  ctx.fillText("x x", keyX + 340, keyY + 19);
+  ctx.fillText("BASALT", keyX + 362, keyY + 20);
+
+  ctx.font = "italic 11px serif";
+  ctx.fillStyle = accentInk;
+  var strikeDeg = alea.randInt(18, 44);
+  var dipDeg = alea.randInt(58, 76);
+  ctx.fillText("STRUCTURAL ATTITUDE: STRIKE N " + strikeDeg + "\u00B0 W // DIP " + dipDeg + "\u00B0 NE", keyX + 10, keyY + 44);
+
+  var barX = PX0 + PW * 0.5 - 120;
+  var barY = PY0 + PH + 28;
+  var barW = 240;
+  ctx.strokeStyle = textInk;
+  ctx.lineWidth = 1.0;
+  ctx.strokeRect(barX, barY, barW, 6);
+  ctx.fillStyle = textInk;
+  ctx.fillRect(barX, barY, barW * 0.25, 6);
+  ctx.fillRect(barX + barW * 0.5, barY, barW * 0.25, 6);
+  ctx.font = "10px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("0         250        500 METRES", barX + barW * 0.5, barY + 22);
+
+  ctx.textAlign = "right";
+  ctx.font = "italic 14px serif";
+  ctx.fillStyle = textInk;
+  ctx.fillText("Disconformity: Lithic Section // " + siteTypology + " // " + tectonicRegime, PX0 + PW - 8, PY0 + PH + 24);
+
+  ctx.font = "12px monospace";
+  var seedShort = alea.seed.length > 20 ? (alea.seed.slice(0, 10) + "..." + alea.seed.slice(-8)) : alea.seed;
+  ctx.fillText("SURVEY RECORD: " + seedShort + " // ALEATORY-002", PX0 + PW - 8, PY0 + PH + 44);
+
+  ctx.restore();
+})();
+
+// 11. METADATA FEATURES & ALEATORY READY SIGNAL
+alea.features({
+  "Title": "Disconformity: Lithic Section",
+  "Scale": relicScale,
+  "Typology": siteTypology,
+  "Tectonic Regime": tectonicRegime,
+  "Surface Erosion": surfaceErosion,
+  "Hydrogeology": hydrogeology,
+  "Strata Density": strataDensity,
+  "Mineral System": mineralSystem,
+  "Crustal Architecture": hasFault ? ("Sheared " + siteTypology) : ("Monolithic " + siteTypology),
+  "Fault Displacement": hasFault ? (Math.round(faultSlip) + "m Slip Scarp") : "Zero Dislocation",
+  "Unconformity": isAngularUnconf ? "Angular Unconformity" : (isDisconformity ? "Erosional Disconformity" : "Conformable Sequence"),
+  "Igneous Intrusion": hasDyke ? (hasSill ? "Basaltic Dyke & Sill Complex" : "Basaltic Feeder Dyke") : "None",
+  "Mineral Vein": hasVein ? "Hydrothermal Quartz" : "None",
+  "Total Strata": strata.length
+});
+alea.ready();
+</script>
+</body>
+</html>

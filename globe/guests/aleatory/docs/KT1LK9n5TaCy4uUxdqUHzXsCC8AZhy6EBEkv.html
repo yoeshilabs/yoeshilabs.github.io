@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"onqNWqs76ht9U6hwU6MZT1dfTDPWBpwP8trP96SzKg9YiGXCbEg","params":{"relic_scale":"Necropolis","erosion":"Pristine Ashlar","pigment":"Mezzotint Inversion"},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+<meta charset="utf-8">
+<title>Kenotaphos: Lithic Index</title>
+<style>html,body{margin:0;height:100%;background:#060709;overflow:hidden}canvas{display:block}</style>
+<script>
+// Dev harness. The real one replaces this before your code runs.
+if (!window.$alea) {
+  var q = new URLSearchParams(location.search);
+  var s = q.get("seed") || String(Math.random());
+  var h = 1779033703 ^ s.length;
+  for (var i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  var r = function () { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  window.$alea = {
+    seed: s, random: r, rand: r,
+    randInt: function (a, b) { return a + Math.floor(r() * (b - a + 1)); },
+    randBetween: function (a, b) { return a + r() * (b - a); },
+    pick: function (a) { return a[Math.floor(r() * a.length)]; },
+    chance: function (p) { return r() < p; },
+    params: {},
+    param: function (n, f) { var v = q.get("p." + n); return v === null ? f : (isNaN(Number(v)) ? v : Number(v)); },
+    features: function (o) { console.log("features", o); return o; },
+    ready: function () { console.log("ready"); }
+  };
+}
+window.$alea.paramsSchema = [
+  { id: "relic_scale", label: "Relic Scale", type: "select", options: ["Seed Determined", "Colossus", "Monolith", "Necropolis"], default: "Seed Determined", hint: "Structural composition and spatial density." },
+  { id: "erosion", label: "Erosion", type: "select", options: ["Seed Determined", "Pristine Ashlar", "Weathered Ruin", "Seismic Collapse"], default: "Seed Determined", hint: "Entropic decay, masonry displacement, and tectonic rifts." },
+  { id: "pigment", label: "Pigment", type: "select", options: ["Seed Determined", "Somerset Carbon", "Warm Bistre", "Prussian Blue", "Verdigris Patina", "Mezzotint Inversion"], default: "Seed Determined", hint: "Substrate paper, ink formulation, and plate mark tone." }
+];
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+var alea = window.$alea;
+
+// Fixed coordinate space, scaled responsively via CSS
+var WIDTH = 2000;
+var HEIGHT = 2600;
+var c = document.getElementById("c");
+c.width = WIDTH;
+c.height = HEIGHT;
+function fit() {
+  var s = Math.min(innerWidth / WIDTH, innerHeight / HEIGHT);
+  c.style.width = Math.round(WIDTH * s) + "px";
+  c.style.height = Math.round(HEIGHT * s) + "px";
+  c.style.margin = Math.round((innerHeight - HEIGHT * s) / 2) + "px auto";
+}
+fit();
+addEventListener("resize", fit);
+
+var ctx = c.getContext("2d");
+
+// 1. SEEDED NOISE ENGINE
+var perm = new Uint8Array(512);
+(function initNoise() {
+  var p = [];
+  for (var i = 0; i < 256; i++) p[i] = i;
+  for (var j = 255; j > 0; j--) {
+    var k = Math.floor(alea.rand() * (j + 1));
+    var tmp = p[j]; p[j] = p[k]; p[k] = tmp;
+  }
+  for (var n = 0; n < 512; n++) perm[n] = p[n & 255];
+})();
+
+function noise2D(x, y) {
+  var X = Math.floor(x) & 255, Y = Math.floor(y) & 255;
+  var xf = x - Math.floor(x), yf = y - Math.floor(y);
+  var u = xf * xf * (3.0 - 2.0 * xf);
+  var v = yf * yf * (3.0 - 2.0 * yf);
+  var a = perm[X] + Y, b = perm[X + 1] + Y;
+  var a1 = perm[a], a2 = perm[a + 1], b1 = perm[b], b2 = perm[b + 1];
+  var x1 = (a1 & 1 ? 1 : -1) * xf + (a1 & 2 ? 1 : -1) * yf;
+  var x2 = (b1 & 1 ? 1 : -1) * (xf - 1) + (b1 & 2 ? 1 : -1) * yf;
+  var y1 = (a2 & 1 ? 1 : -1) * xf + (a2 & 2 ? 1 : -1) * (yf - 1);
+  var y2 = (b2 & 1 ? 1 : -1) * (xf - 1) + (b2 & 2 ? 1 : -1) * (yf - 1);
+  return x1 + u * (x2 - x1) + v * ((y1 + u * (y2 - y1)) - (x1 + u * (x2 - x1)));
+}
+
+function fbm(x, y, oct) {
+  var val = 0, amp = 0.5, freq = 1.0;
+  for (var o = 0; o < oct; o++) {
+    val += noise2D(x * freq, y * freq) * amp;
+    freq *= 2.0; amp *= 0.5;
+  }
+  return val;
+}
+
+// 2. CHROMATIC PALETTES & PARAMETER EXTRACTION
+var PALETTES = {
+  "Somerset Carbon": {
+    name: "Somerset Carbon",
+    paper: "#f4eee2",
+    plateTone: "rgba(30, 26, 22, 0.045)",
+    deep: { r: 18, g: 20, b: 24 },
+    mid:  { r: 48, g: 46, b: 52 },
+    light:{ r: 92, g: 88, b: 95 },
+    accent: { r: 175, g: 55, b: 35 },
+    inverted: false
+  },
+  "Warm Bistre": {
+    name: "Warm Bistre",
+    paper: "#f6f0e2",
+    plateTone: "rgba(75, 45, 20, 0.05)",
+    deep: { r: 62, g: 34, b: 18 },
+    mid:  { r: 125, g: 74, b: 40 },
+    light:{ r: 170, g: 118, b: 76 },
+    accent: { r: 210, g: 115, b: 45 },
+    inverted: false
+  },
+  "Prussian Blue": {
+    name: "Prussian Blue",
+    paper: "#edf3f8",
+    plateTone: "rgba(20, 50, 95, 0.045)",
+    deep: { r: 16, g: 45, b: 98 },
+    mid:  { r: 35, g: 88, b: 160 },
+    light:{ r: 80, g: 138, b: 202 },
+    accent: { r: 235, g: 125, b: 45 },
+    inverted: false
+  },
+  "Verdigris Patina": {
+    name: "Verdigris Patina",
+    paper: "#edf3ee",
+    plateTone: "rgba(25, 60, 48, 0.045)",
+    deep: { r: 18, g: 58, b: 46 },
+    mid:  { r: 40, g: 110, b: 88 },
+    light:{ r: 85, g: 155, b: 130 },
+    accent: { r: 215, g: 145, b: 50 },
+    inverted: false
+  },
+  "Mezzotint Inversion": {
+    name: "Mezzotint Inversion",
+    paper: "#090a0d",
+    plateTone: "rgba(255, 255, 255, 0.025)",
+    deep: { r: 248, g: 245, b: 240 },
+    mid:  { r: 238, g: 234, b: 226 },
+    light:{ r: 210, g: 205, b: 198 },
+    accent: { r: 235, g: 65, b: 45 },
+    inverted: true
+  }
+};
+
+var relicScaleParam = alea.param("relic_scale", "Seed Determined");
+var relicScale = (relicScaleParam === "Seed Determined")
+  ? alea.pick(["Colossus", "Monolith", "Necropolis"])
+  : relicScaleParam;
+
+var erosionParam = alea.param("erosion", "Seed Determined");
+var erosion = (erosionParam === "Seed Determined")
+  ? alea.pick(["Pristine Ashlar", "Weathered Ruin", "Seismic Collapse"])
+  : erosionParam;
+
+var pigmentParam = alea.param("pigment", "Seed Determined");
+var pigmentChoice = (pigmentParam === "Seed Determined")
+  ? alea.pick(["Somerset Carbon", "Warm Bistre", "Prussian Blue", "Verdigris Patina", "Mezzotint Inversion"])
+  : pigmentParam;
+var palette = PALETTES[pigmentChoice] || PALETTES["Somerset Carbon"];
+
+// Multi-tonal ink lookup table (32 levels)
+var inkLUT = (function() {
+  var lut = new Array(32);
+  for (var i = 0; i < 32; i++) {
+    var t = i / 31;
+    var r, g, b, a;
+    if (t < 0.20) {
+      var f = t / 0.20;
+      r = Math.round(palette.deep.r + f * (palette.mid.r - palette.deep.r));
+      g = Math.round(palette.deep.g + f * (palette.mid.g - palette.deep.g));
+      b = Math.round(palette.deep.b + f * (palette.mid.b - palette.deep.b));
+      a = 0.98 - f * 0.12;
+    } else {
+      var f2 = (t - 0.20) / 0.80;
+      r = Math.round(palette.mid.r + f2 * (palette.light.r - palette.mid.r));
+      g = Math.round(palette.mid.g + f2 * (palette.light.g - palette.mid.g));
+      b = Math.round(palette.mid.b + f2 * (palette.light.b - palette.mid.b));
+      a = 0.86 - f2 * 0.50;
+    }
+    lut[i] = "rgba(" + r + "," + g + "," + b + "," + a.toFixed(3) + ")";
+  }
+  return lut;
+})();
+
+var deepInkStyle = "rgba(" + palette.deep.r + "," + palette.deep.g + "," + palette.deep.b + ", 0.92)";
+var midInkStyle = "rgba(" + palette.mid.r + "," + palette.mid.g + "," + palette.mid.b + ", 0.82)";
+
+// 3. 3D ELEVATION & ILLUMINATION BUFFERS
+var GW = 480;
+var GH = 620;
+var elevation = new Float32Array(GW * GH);
+var illumination = new Float32Array(GW * GH);
+
+var PX0 = 100, PY0 = 110, PW = WIDTH - 200, PH = HEIGHT - 240;
+var scaleX = PW / GW;
+var scaleY = PH / GH;
+
+// Bedrock foundation with geological strata shelves
+var terrainSlope = alea.randBetween(8, 24);
+var strataStep = alea.randBetween(6, 14);
+for (var gy = 0; gy < GH; gy++) {
+  var vT = gy / GH;
+  var row = gy * GW;
+  for (var gx = 0; gx < GW; gx++) {
+    var rawN = fbm(gx * 0.012, gy * 0.012, 3);
+    var steppedN = Math.floor(rawN * 2.8) * strataStep;
+    elevation[row + gx] = 12.0 + steppedN + (rawN * 5.0) + vT * terrainSlope;
+  }
+}
+
+// 4. PROCEDURAL ARCHITECTURAL GRAMMAR
+var blocks = [];
+var circularDrums = [];
+var staircases = [];
+var portals = [];
+var trusses = [];
+var spires = [];
+var ashlarInterval = alea.pick([10, 14, 18]);
+
+function registerBlock(x, y, w, h, z0, z1, bevel, ruined) {
+  blocks.push({
+    x: Math.floor(x), y: Math.floor(y),
+    w: Math.max(6, Math.floor(w)), h: Math.max(6, Math.floor(h)),
+    z0: z0, z1: z1,
+    bevel: Math.max(1, bevel),
+    ruined: !!ruined
+  });
+}
+
+var isPristine = (erosion === "Pristine Ashlar");
+var isSeismic = (erosion === "Seismic Collapse");
+var ruinProb = isPristine ? 0.0 : (isSeismic ? 0.8 : 0.4);
+
+// Dynamic Compositional Placement on the page
+var placementMode = alea.pick(["Monumental Center", "Golden Ratio Left", "Golden Ratio Right", "Low-Horizon Vertigo", "High Promontory"]);
+var cX = GW * 0.50, cY = GH * 0.42;
+if (placementMode === "Monumental Center") {
+  cX = GW * 0.50 + alea.randBetween(-25, 25);
+  cY = GH * 0.42 + alea.randBetween(-20, 20);
+} else if (placementMode === "Golden Ratio Left") {
+  cX = GW * 0.38 + alea.randBetween(-20, 20);
+  cY = GH * 0.44 + alea.randBetween(-20, 20);
+} else if (placementMode === "Golden Ratio Right") {
+  cX = GW * 0.62 + alea.randBetween(-20, 20);
+  cY = GH * 0.44 + alea.randBetween(-20, 20);
+} else if (placementMode === "Low-Horizon Vertigo") {
+  cX = GW * 0.50 + alea.randBetween(-30, 30);
+  cY = GH * 0.54 + alea.randBetween(-20, 20);
+} else {
+  cX = GW * 0.50 + alea.randBetween(-30, 30);
+  cY = GH * 0.30 + alea.randBetween(-20, 20);
+}
+
+function growCluster(x, y, w, h, zBase, depth, maxDepth) {
+  if (depth >= maxDepth || w < 14 || h < 14) return;
+  var zDelta = alea.randBetween(35, 90) * Math.pow(0.85, depth);
+  var zTop = zBase + zDelta;
+  var bevel = isPristine ? 2 : alea.randInt(2, 6);
+  var ruined = alea.chance(ruinProb);
+  registerBlock(x, y, w, h, zBase, zTop, bevel, ruined);
+
+  // Dynamic Micro-staircases with variable step counts and widths
+  if (depth <= 2 && w > 36 && alea.chance(0.65)) {
+    var stW = alea.randBetween(14, Math.min(w * 0.6, 40));
+    var stH = alea.randBetween(24, Math.min(h * 0.8, 65));
+    staircases.push({
+      x: x + (w - stW) / 2 + alea.randBetween(-10, 10),
+      y: y + h - stH * 0.75,
+      w: stW, h: stH, z0: zBase, z1: zTop,
+      steps: alea.randInt(6, 24)
+    });
+  }
+
+  // Carved portals
+  if (depth === 0 && w > 60 && alea.chance(0.70)) {
+    var pw = w * alea.randBetween(0.18, 0.34);
+    var ph = h * alea.randBetween(0.24, 0.44);
+    portals.push({ x: x + (w - pw) / 2, y: y + h - ph, w: pw, h: ph, z0: zBase });
+  }
+
+  // Recursive morphological branching
+  var roll = alea.rand();
+  if (roll < 0.38) {
+    var mx = alea.randBetween(6, 16), my = alea.randBetween(6, 16);
+    growCluster(x + mx, y + my, w - mx * 2, h - my * 2, zTop, depth + 1, maxDepth);
+  } else if (roll < 0.65) {
+    var dir = alea.chance(0.5) ? -1 : 1;
+    var wingW = alea.randBetween(25, 60);
+    var wingX = dir === -1 ? (x - wingW + 6) : (x + w - 6);
+    var wingY = y + alea.randBetween(0, h * 0.4);
+    var wingH = alea.randBetween(16, 28);
+    registerBlock(wingX, wingY, wingW, wingH, zTop - 15, zTop + 15, 3, !isPristine);
+    var cM = 8;
+    growCluster(x + cM, y + cM, w - cM * 2, h - cM * 2, zTop, depth + 1, maxDepth);
+  } else if (roll < 0.85) {
+    var gap = alea.randBetween(8, 20);
+    var halfW = (w - gap) / 2;
+    growCluster(x, y, halfW, h, zTop, depth + 1, maxDepth);
+    growCluster(x + halfW + gap, y, halfW, h, zTop, depth + 1, maxDepth);
+  } else {
+    spires.push({
+      x: x + w / 2 - 8, y: y + h / 2 - 8,
+      w: 16, h: 16,
+      z0: zTop, z1: zTop + alea.randBetween(60, 140)
+    });
+  }
+}
+
+// Procedural Macro Typologies
+var siteTypology = "";
+if (relicScale === "Colossus") {
+  siteTypology = alea.pick([
+    "Stepped Poly-Ziggurat",
+    "Cyclopean Pylon Citadel",
+    "Cantilever Sky Citadel",
+    "Tiered Tholos Rotunda",
+    "Horseshoe Amphitheater",
+    "Cruciform Mastaba Sanctuary"
+  ]);
+} else if (relicScale === "Monolith") {
+  siteTypology = alea.pick([
+    "Telescoping Spire Campanile",
+    "Twin Sentinel Needles",
+    "Fluted Obelisk Pillar",
+    "Solitary Rock-Cut Stele",
+    "Cantilevered Lookout Tower"
+  ]);
+} else {
+  siteTypology = alea.pick([
+    "Hypostyle Necropolis Grid",
+    "Sunken Basin Peristyle",
+    "Terraced Valley Temples",
+    "Avenue of Megaliths",
+    "Labyrinth Citadel Outworks"
+  ]);
+}
+
+if (siteTypology === "Stepped Poly-Ziggurat") {
+  var tierCount = alea.randInt(3, 7);
+  var curW = alea.randBetween(180, 260), curH = alea.randBetween(160, 240);
+  var curX = cX - curW / 2, curY = cY - curH / 2;
+  var curZ = 20;
+
+  for (var t = 0; t < tierCount; t++) {
+    var tierH = alea.randBetween(35, 75);
+    var nextZ = curZ + tierH;
+    var bvl = isPristine ? 2 : alea.randInt(2, 5);
+    registerBlock(curX, curY, curW, curH, curZ, nextZ, bvl, !isPristine && alea.chance(0.35));
+
+    if (alea.chance(0.85) && curW > 40) {
+      var stW2 = alea.randBetween(18, Math.min(curW * 0.35, 45));
+      var stH2 = Math.min(curH * 0.7, tierH * 1.2);
+      staircases.push({
+        x: curX + (curW - stW2) / 2 + (alea.chance(0.3) ? alea.randBetween(-curW * 0.2, curW * 0.2) : 0),
+        y: curY + curH - stH2 * 0.85,
+        w: stW2, h: stH2, z0: curZ, z1: nextZ,
+        steps: alea.randInt(8, 24)
+      });
+    }
+
+    var stepX = alea.randBetween(14, 28);
+    var stepY = alea.randBetween(12, 24);
+    curW -= stepX * 2; curH -= stepY * 2;
+    curX += stepX; curY += stepY;
+    curZ = nextZ;
+    if (curW < 24 || curH < 24) break;
+  }
+
+  if (alea.chance(0.65)) {
+    spires.push({
+      x: curX + curW / 2 - 10, y: curY + curH / 2 - 10,
+      w: 20, h: 20, z0: curZ, z1: curZ + alea.randBetween(50, 110)
+    });
+  }
+
+} else if (siteTypology === "Tiered Tholos Rotunda") {
+  var numDrums = alea.randInt(3, 6);
+  var curR = alea.randBetween(110, 160);
+  var curZ2 = 20;
+  var eccAngle = alea.randBetween(0, Math.PI * 2);
+  var eccAmount = alea.randBetween(0, 14);
+
+  for (var d = 0; d < numDrums; d++) {
+    var drumH = alea.randBetween(40, 85);
+    var nextZ2 = curZ2 + drumH;
+    var offX = Math.cos(eccAngle) * (d * eccAmount);
+    var offY = Math.sin(eccAngle) * (d * eccAmount);
+    circularDrums.push({
+      cx: cX + offX, cy: cY + offY,
+      r: curR, z0: curZ2, z1: nextZ2
+    });
+
+    if (alea.chance(0.6)) {
+      staircases.push({
+        x: cX + offX - curR * 0.2, y: cY + offY + curR * 0.7,
+        w: alea.randBetween(16, 32), h: alea.randBetween(25, 45),
+        z0: curZ2, z1: nextZ2, steps: alea.randInt(8, 18)
+      });
+    }
+
+    curZ2 = nextZ2;
+    curR -= alea.randBetween(18, 30);
+    if (curR < 18) break;
+  }
+
+  var numButtresses = alea.pick([3, 4, 6]);
+  for (var b = 0; b < numButtresses; b++) {
+    var bAngle = (b / numButtresses) * Math.PI * 2;
+    var bXPos = cX + Math.cos(bAngle) * 115;
+    var bYPos = cY + Math.sin(bAngle) * 115;
+    registerBlock(bXPos - 12, bYPos - 12, 24, 24, 20, curZ2 * 0.65, 3, !isPristine);
+  }
+
+  var numSpires = alea.randInt(1, 3);
+  for (var spIdx = 0; spIdx < numSpires; spIdx++) {
+    var sAngle = alea.rand() * Math.PI * 2;
+    var sDist = alea.randBetween(120, 170);
+    spires.push({
+      x: cX + Math.cos(sAngle) * sDist - 10,
+      y: cY + Math.sin(sAngle) * sDist - 10,
+      w: alea.randBetween(14, 22), h: alea.randBetween(14, 22),
+      z0: 20, z1: alea.randBetween(180, 360)
+    });
+  }
+
+} else if (siteTypology === "Horseshoe Amphitheater") {
+  var numTiers = alea.randInt(4, 7);
+  var curR2 = alea.randBetween(130, 180);
+  var curZ3 = 20;
+  for (var tIdx = 0; tIdx < numTiers; tIdx++) {
+    var tH = alea.randBetween(25, 45);
+    circularDrums.push({
+      cx: cX, cy: cY, r: curR2, z0: curZ3, z1: curZ3 + tH, isSemi: true
+    });
+    curZ3 += tH;
+    curR2 -= alea.randBetween(14, 24);
+    if (curR2 < 25) break;
+  }
+  registerBlock(cX - 80, cY - 110, 160, 45, 20, curZ3 + 40, 4, !isPristine);
+  registerBlock(cX - 120, cY - 30, 35, 45, 20, curZ3 + 20, 3, false);
+  registerBlock(cX + 85, cY - 30, 35, 45, 20, curZ3 + 20, 3, false);
+
+} else if (siteTypology === "Cyclopean Pylon Citadel") {
+  var pw = alea.randBetween(75, 115), ph = alea.randBetween(220, 320);
+  var pSep = alea.randBetween(80, 140);
+  var px1 = cX - pSep / 2 - pw, px2 = cX + pSep / 2;
+  var py1 = cY - ph / 2;
+  var pZ = alea.randBetween(260, 400);
+
+  registerBlock(px1, py1, pw, ph, 18, pZ, 6, false);
+  registerBlock(px2, py1, pw, ph, 18, pZ, 6, false);
+  growCluster(px1 + 8, py1 + 8, pw - 16, ph - 16, pZ, 0, 3);
+  growCluster(px2 + 8, py1 + 8, pw - 16, ph - 16, pZ, 0, 3);
+
+  if (alea.chance(0.75)) {
+    registerBlock(px1 + 10, py1 + ph * 0.25, (px2 - px1) + pw - 20, 36, pZ * 0.65, pZ * 0.85, 3, !isPristine);
+  }
+
+  staircases.push({
+    x: cX - 35, y: py1 + ph - 45, w: 70, h: 65,
+    z0: 18, z1: pZ * 0.45, steps: alea.randInt(14, 30)
+  });
+
+  spires.push({
+    x: px1 + pw * 0.5 - 10, y: py1 + ph + 25,
+    w: 20, h: 20, z0: 18, z1: pZ * 0.75
+  });
+  spires.push({
+    x: px2 + pw * 0.5 - 10, y: py1 + ph + 25,
+    w: 20, h: 20, z0: 18, z1: pZ * 0.75
+  });
+
+} else if (siteTypology === "Telescoping Spire Campanile" || siteTypology === "Fluted Obelisk Pillar") {
+  var sw = alea.randBetween(55, 95);
+  var sh = alea.randBetween(300, 440);
+  var sZ = alea.randBetween(340, 520);
+  var sx = cX - sw / 2, sy = cY - sh / 2;
+
+  registerBlock(sx - 35, sy - 25, sw + 70, sh + 50, 18, 90, 6, false);
+  registerBlock(sx, sy, sw, sh, 90, sZ, 5, false);
+  registerBlock(sx + sw * 0.2, sy + sh * 0.2, sw * 0.6, sh * 0.6, sZ, sZ + alea.randBetween(60, 120), 3, false);
+  spires.push({
+    x: sx + sw / 2 - 8, y: sy + sh / 2 - 8,
+    w: 16, h: 16, z0: sZ, z1: sZ + alea.randBetween(80, 160)
+  });
+
+  staircases.push({
+    x: sx + (sw - 30) / 2, y: sy + sh + 5,
+    w: 30, h: 45, z0: 18, z1: 90, steps: alea.randInt(10, 22)
+  });
+
+} else if (siteTypology === "Twin Sentinel Needles") {
+  var nw = alea.randBetween(45, 75), nh = alea.randBetween(280, 400);
+  var nSep = alea.randBetween(70, 130);
+  var nx1 = cX - nSep / 2 - nw, nx2 = cX + nSep / 2;
+  var ny = cY - nh / 2;
+  var nZ = alea.randBetween(300, 480);
+
+  registerBlock(nx1, ny, nw, nh, 18, nZ, 4, false);
+  registerBlock(nx2, ny, nw, nh, 18, nZ, 4, false);
+  spires.push({ x: nx1 + nw / 2 - 6, y: ny + nh / 2 - 6, w: 12, h: 12, z0: nZ, z1: nZ + 80 });
+  spires.push({ x: nx2 + nw / 2 - 6, y: ny + nh / 2 - 6, w: 12, h: 12, z0: nZ, z1: nZ + 80 });
+
+} else if (siteTypology === "Cantilever Sky Citadel" || siteTypology === "Cantilevered Lookout Tower") {
+  var bw = alea.randBetween(120, 180), bh = alea.randBetween(220, 320);
+  var bx = cX - bw / 2, by = cY - bh / 2;
+  registerBlock(bx, by, bw, bh, 20, 260, 6, false);
+  growCluster(bx + 15, by + 15, bw - 30, bh - 30, 260, 0, 4);
+
+  var numPlates = alea.randInt(2, 4);
+  for (var k = 0; k < numPlates; k++) {
+    var cSide = alea.chance(0.5) ? -1 : 1;
+    var cW = alea.randBetween(90, 160);
+    var cXPos = cSide === 1 ? (bx + bw - 15) : (bx - cW + 15);
+    var cYPos = by + (k + 1) * alea.randBetween(45, 70);
+    registerBlock(cXPos, cYPos, cW, 32, 200 + k * 45, 245 + k * 45, 3, !isPristine);
+  }
+
+} else if (siteTypology === "Cruciform Mastaba Sanctuary" || siteTypology === "Solitary Rock-Cut Stele") {
+  var mw = alea.randBetween(140, 210), mh = alea.randBetween(180, 270);
+  var mx2 = cX - mw / 2, my2 = cY - mh / 2;
+  registerBlock(mx2 - 35, my2 - 30, mw + 70, mh + 60, 18, 70, 6, false);
+  registerBlock(mx2, my2, mw, mh, 70, 220, 4, false);
+  growCluster(mx2 + 10, my2 + 10, mw - 20, mh - 20, 220, 0, 4);
+  staircases.push({
+    x: mx2 + (mw - 40) / 2, y: my2 + mh + 2,
+    w: 40, h: 55, z0: 18, z1: 70, steps: alea.randInt(12, 25)
+  });
+
+} else {
+  // Necropolis / Multi-structure Complexes
+  var gCols = alea.randInt(3, 5), gRows = alea.randInt(3, 5);
+  var gCellW = (GW - 80) / gCols, gCellH = (GH - 90) / gRows;
+  for (var gr = 0; gr < gRows; gr++) {
+    for (var gc = 0; gc < gCols; gc++) {
+      if (alea.chance(0.22)) continue;
+      var cellX = 40 + gc * gCellW + 6;
+      var cellY = 45 + gr * gCellH + 6;
+      var cellW = gCellW - 12;
+      var cellH = gCellH - 12;
+      if (alea.chance(0.25)) {
+        circularDrums.push({
+          cx: cellX + cellW / 2, cy: cellY + cellH / 2,
+          r: Math.min(cellW, cellH) * 0.45,
+          z0: 20, z1: 20 + alea.randBetween(40, 110)
+        });
+      } else {
+        growCluster(cellX, cellY, cellW, cellH, 20, 0, alea.randInt(2, 4));
+      }
+    }
+  }
+}
+
+// Rasterize Spires into Blocks
+for (var spI = 0; spI < spires.length; spI++) {
+  var sObj = spires[spI];
+  registerBlock(sObj.x, sObj.y, sObj.w, sObj.h, sObj.z0, sObj.z1, 2, false);
+}
+
+// Tectonic Rift Chasm
+var hasFault = isSeismic || (!isPristine && alea.chance(0.35));
+var fault = null;
+if (hasFault) {
+  fault = {
+    yMid: GH * alea.randBetween(0.42, 0.62),
+    angle: alea.randBetween(-0.35, 0.35),
+    depth: isSeismic ? alea.randBetween(180, 300) : alea.randBetween(130, 220),
+    width: isSeismic ? alea.randBetween(28, 48) : alea.randBetween(20, 35)
+  };
+}
+
+// 5. RASTERIZE VOLUMES INTO ELEVATION GRID
+for (var bi = 0; bi < blocks.length; bi++) {
+  var b = blocks[bi];
+  var bx0 = Math.max(0, b.x), by0 = Math.max(0, b.y);
+  var bx1 = Math.min(GW, b.x + b.w), by1 = Math.min(GH, b.y + b.h);
+  var bSpan = b.bevel;
+
+  for (var y = by0; y < by1; y++) {
+    var row = y * GW;
+    var dy = Math.min(y - by0, by1 - 1 - y);
+    var courseSeam = (y % ashlarInterval === 0) ? 3.5 : 0.0;
+
+    for (var x = bx0; x < bx1; x++) {
+      var dx = Math.min(x - bx0, bx1 - 1 - x);
+      var distEdge = Math.min(dx, dy);
+      var factor = Math.min(1.0, distEdge / bSpan);
+      factor = factor * factor * (3.0 - 2.0 * factor);
+
+      var z = b.z0 + (b.z1 - b.z0) * factor - courseSeam;
+      if (b.ruined && distEdge < 12) {
+        z -= ((x * 19 + y * 37) % 23) * 0.85;
+      }
+      var idx = row + x;
+      if (z > elevation[idx]) elevation[idx] = z;
+    }
+  }
+}
+
+// Rasterize Rotunda Drums with Semi-Amphitheater Clipping
+for (var di = 0; di < circularDrums.length; di++) {
+  var cd = circularDrums[di];
+  var dY0 = Math.max(0, Math.floor(cd.cy - cd.r)), dY1 = Math.min(GH, Math.ceil(cd.cy + cd.r));
+  var dX0 = Math.max(0, Math.floor(cd.cx - cd.r)), dX1 = Math.min(GW, Math.ceil(cd.cx + cd.r));
+
+  for (var cy = dY0; cy < dY1; cy++) {
+    var rowC = cy * GW;
+    var dyC = cy - cd.cy;
+    for (var cx = dX0; cx < dX1; cx++) {
+      var dxC = cx - cd.cx;
+      var dist = Math.sqrt(dxC * dxC + dyC * dyC);
+      if (dist <= cd.r) {
+        if (cd.isSemi && dyC < -cd.r * 0.12) continue;
+        var edgeF = Math.min(1.0, (cd.r - dist) / 4.0);
+        var zC = cd.z0 + (cd.z1 - cd.z0) * edgeF;
+        var cIdx = rowC + cx;
+        if (zC > elevation[cIdx]) elevation[cIdx] = zC;
+      }
+    }
+  }
+}
+
+// Rasterize Micro-Staircases with Variable Step Counts
+for (var sti = 0; sti < staircases.length; sti++) {
+  var st = staircases[sti];
+  var sSteps = st.steps || Math.max(4, Math.floor(st.h / 3));
+  var sStepH = st.h / sSteps;
+  var sX0 = Math.max(0, Math.floor(st.x)), sX1 = Math.min(GW, Math.floor(st.x + st.w));
+  for (var s = 0; s < sSteps; s++) {
+    var sY0 = Math.floor(st.y + s * sStepH);
+    var sY1 = Math.min(GH, Math.floor(sY0 + sStepH));
+    var sZ = st.z1 - (s / sSteps) * (st.z1 - st.z0);
+    for (var sy = sY0; sy < sY1; sy++) {
+      var sRow = sy * GW;
+      for (var sx = sX0; sx < sX1; sx++) {
+        var stIdx = sRow + sx;
+        elevation[stIdx] = Math.max(elevation[stIdx], sZ);
+      }
+    }
+  }
+}
+
+// Excavate Portals
+for (var pi = 0; pi < portals.length; pi++) {
+  var po = portals[pi];
+  var pX0 = Math.max(0, Math.floor(po.x)), pY0 = Math.max(0, Math.floor(po.y));
+  var pX1 = Math.min(GW, Math.floor(po.x + po.w)), pY1 = Math.min(GH, Math.floor(po.y + po.h));
+  for (var py = pY0; py < pY1; py++) {
+    var pRow = py * GW;
+    for (var px = pX0; px < pX1; px++) {
+      elevation[pRow + px] = Math.min(elevation[pRow + px], po.z0 + 2.0);
+    }
+  }
+}
+
+// Carve Fault Chasm
+if (fault) {
+  for (var fy = 0; fy < GH; fy++) {
+    var faultXAtY = GW / 2 + Math.tan(fault.angle) * (fy - fault.yMid);
+    var fRow = fy * GW;
+    for (var fx = 0; fx < GW; fx++) {
+      var fDist = Math.abs(fx - faultXAtY);
+      if (fDist < fault.width) {
+        var fCarve = (1.0 - fDist / fault.width) * fault.depth;
+        elevation[fRow + fx] = Math.max(2.0, elevation[fRow + fx] - fCarve);
+      }
+    }
+  }
+}
+
+// 6. ANALYTICAL LIGHTING & RAYMARCHED CAST SHADOWS
+var lightMode = alea.pick(["Left Raking", "Right Raking", "Near Frontal", "Low Grazing Sun", "High Dramatic Sun"]);
+var lightAzimuth, lightElevation;
+if (lightMode === "Left Raking") {
+  lightAzimuth = alea.randBetween(-1.25, -0.65);
+  lightElevation = alea.randBetween(0.35, 0.65);
+} else if (lightMode === "Right Raking") {
+  lightAzimuth = alea.randBetween(0.65, 1.25);
+  lightElevation = alea.randBetween(0.35, 0.65);
+} else if (lightMode === "Near Frontal") {
+  lightAzimuth = alea.randBetween(-0.35, 0.35);
+  lightElevation = alea.randBetween(0.42, 0.68);
+} else if (lightMode === "Low Grazing Sun") {
+  lightAzimuth = alea.chance(0.5) ? alea.randBetween(-1.25, -0.75) : alea.randBetween(0.75, 1.25);
+  lightElevation = alea.randBetween(0.22, 0.34);
+} else {
+  lightAzimuth = alea.randBetween(-0.8, 0.8);
+  lightElevation = alea.randBetween(0.68, 0.86);
+}
+
+var lx = Math.cos(lightElevation) * Math.cos(lightAzimuth);
+var ly = Math.cos(lightElevation) * Math.sin(lightAzimuth);
+var lz = Math.sin(lightElevation);
+var lLen = Math.sqrt(lx * lx + ly * ly + lz * lz);
+lx /= lLen; ly /= lLen; lz /= lLen;
+var slx = 3.2 * lx, sly = 3.2 * ly, slz = 3.2 * lz * 1.35;
+var maxShadowSteps = Math.round(18 + (1.0 - lightElevation) * 22);
+
+for (var y = 1; y < GH - 1; y++) {
+  var rIdx = y * GW;
+  for (var x = 1; x < GW - 1; x++) {
+    var idx = rIdx + x;
+    var z = elevation[idx];
+    var dzdx = (elevation[idx + 1] - elevation[idx - 1]) * 0.5;
+    var dzdy = (elevation[idx + GW] - elevation[idx - GW]) * 0.5;
+    var nx = -dzdx, ny = -dzdy, nz = 1.0;
+    var nLen = Math.sqrt(nx * nx + ny * ny + 1.0);
+    var diff = Math.max(0.0, (nx * lx + ny * ly + lz) / nLen);
+
+    // Cast shadow raymarch along 3D light vector
+    var inShadow = false;
+    for (var s = 1; s <= maxShadowSteps; s++) {
+      var rx = Math.round(x - s * slx);
+      var ry = Math.round(y - s * sly);
+      if (rx < 0 || rx >= GW || ry < 0 || ry >= GH) break;
+      if (elevation[ry * GW + rx] > z + s * slz) {
+        inShadow = true;
+        break;
+      }
+    }
+    illumination[idx] = Math.min(1.0, 0.15 + diff * (inShadow ? 0.12 : 1.0) * 0.85);
+  }
+}
+
+// 7. RENDER INTAGLIO PRINT WITH FLOATING HORIZON OCCLUSION
+ctx.fillStyle = palette.paper;
+ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+// Plate Mark impression
+(function drawPlateMark() {
+  ctx.save();
+  ctx.fillStyle = palette.plateTone;
+  ctx.fillRect(PX0, PY0, PW, PH);
+
+  // Microscopic plate wipe grain (tactile hand-pulled copperplate tooth)
+  var isDark = palette.inverted;
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.012)" : "rgba(" + palette.deep.r + "," + palette.deep.g + "," + palette.deep.b + ", 0.018)";
+  ctx.lineWidth = 0.6;
+  for (var wLine = 0; wLine < 160; wLine++) {
+    var wy = PY0 + alea.rand() * PH;
+    ctx.beginPath();
+    ctx.moveTo(PX0 + 10, wy);
+    ctx.lineTo(PX0 + PW - 10, wy + alea.randBetween(-2, 2));
+    ctx.stroke();
+  }
+
+  // Embossed Bevel edges
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.6)";
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(PX0, PY0 + PH);
+  ctx.lineTo(PX0, PY0);
+  ctx.lineTo(PX0 + PW, PY0);
+  ctx.stroke();
+
+  ctx.strokeStyle = isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.18)";
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(PX0 + PW, PY0);
+  ctx.lineTo(PX0 + PW, PY0 + PH);
+  ctx.lineTo(PX0, PY0 + PH);
+  ctx.stroke();
+
+  // Distant horizon sky stratum
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.05)" : "rgba(" + palette.mid.r + "," + palette.mid.g + "," + palette.mid.b + ", 0.06)";
+  ctx.lineWidth = 0.8;
+  for (var skyY = PY0 + 35; skyY < PY0 + PH * 0.32; skyY += 8) {
+    ctx.beginPath();
+    ctx.moveTo(PX0 + 15, skyY);
+    ctx.lineTo(PX0 + PW - 15, skyY);
+    ctx.stroke();
+  }
+  ctx.restore();
+})();
+
+var NUM_LINES = alea.pick([520, 560, 600, 640]);
+var lineSpacing = PH / NUM_LINES;
+var reliefScale = alea.randBetween(0.85, 1.15);
+var invScaleX = 1.0 / scaleX, invScaleY = 1.0 / scaleY;
+
+ctx.save();
+ctx.beginPath();
+ctx.rect(PX0 + 4, PY0 + 4, PW - 8, PH - 8);
+ctx.clip();
+
+function sampleElevation(cx, cy) {
+  var gx = (cx - PX0) * invScaleX;
+  var gy = (cy - PY0) * invScaleY;
+  var x0 = Math.floor(gx), y0 = Math.floor(gy);
+  var x1 = Math.min(GW - 1, x0 + 1), y1 = Math.min(GH - 1, y0 + 1);
+  var fx = gx - x0, fy = gy - y0;
+  var i00 = y0 * GW + x0, i10 = y0 * GW + x1;
+  var i01 = y1 * GW + x0, i11 = y1 * GW + x1;
+  return (elevation[i00] * (1 - fx) + elevation[i10] * fx) * (1 - fy) +
+         (elevation[i01] * (1 - fx) + elevation[i11] * fx) * fy;
+}
+
+function sampleIllum(cx, cy) {
+  var gx = (cx - PX0) * invScaleX;
+  var gy = (cy - PY0) * invScaleY;
+  var x0 = Math.floor(gx), y0 = Math.floor(gy);
+  var x1 = Math.min(GW - 1, x0 + 1), y1 = Math.min(GH - 1, y0 + 1);
+  var fx = gx - x0, fy = gy - y0;
+  var i00 = y0 * GW + x0, i10 = y0 * GW + x1;
+  var i01 = y1 * GW + x0, i11 = y1 * GW + x1;
+  return (illumination[i00] * (1 - fx) + illumination[i10] * fx) * (1 - fy) +
+         (illumination[i01] * (1 - fx) + illumination[i11] * fx) * fy;
+}
+
+// PASS A: PRIMARY FORM CONTOURS WITH FLOATING HORIZON OCCLUSION
+var horizon = new Float32Array(WIDTH).fill(9999);
+var xStep = 3.0;
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+
+for (var li = NUM_LINES - 1; li >= 0; li--) {
+  var baseY = PY0 + li * lineSpacing;
+  var gy = Math.max(0, Math.min(GH - 1, (baseY - PY0) * invScaleY));
+  var y0 = Math.floor(gy);
+  var y1 = Math.min(GH - 1, y0 + 1);
+  var fy = gy - y0;
+  var invFy = 1.0 - fy;
+  var row0 = y0 * GW, row1 = y1 * GW;
+  var inRun = false;
+  var curInkIdx = -1;
+  var curW = -1;
+
+  for (var x = PX0; x <= PX0 + PW; x += xStep) {
+    var gx = (x - PX0) * invScaleX;
+    var x0 = Math.floor(gx);
+    var x1 = Math.min(GW - 1, x0 + 1);
+    var fx = gx - x0;
+    var invFx = 1.0 - fx;
+
+    var w00 = invFx * invFy, w10 = fx * invFy, w01 = invFx * fy, w11 = fx * fy;
+    var i00 = row0 + x0, i10 = row0 + x1, i01 = row1 + x0, i11 = row1 + x1;
+
+    var z = elevation[i00] * w00 + elevation[i10] * w10 + elevation[i01] * w01 + elevation[i11] * w11;
+    var curY = baseY - z * reliefScale;
+    var xi = Math.floor(x);
+
+    if (curY < horizon[xi]) {
+      horizon[xi] = curY;
+      var il = illumination[i00] * w00 + illumination[i10] * w10 + illumination[i01] * w01 + illumination[i11] * w11;
+      var strokeW;
+      if (il > 0.65) {
+        strokeW = 0.55;
+      } else if (il > 0.35) {
+        var tMid = (il - 0.35) / 0.3;
+        strokeW = 1.15 + (1.0 - tMid) * 0.75;
+      } else {
+        var tSh = il / 0.35;
+        strokeW = 2.1 + (1.0 - tSh) * 1.35;
+      }
+
+      var inkIdx = Math.max(0, Math.min(31, Math.floor(il * 31)));
+      var wQuant = Math.round(strokeW * 2) / 2;
+
+      if (!inRun) {
+        ctx.beginPath();
+        ctx.moveTo(x, curY);
+        ctx.strokeStyle = inkLUT[inkIdx];
+        ctx.lineWidth = wQuant;
+        curInkIdx = inkIdx;
+        curW = wQuant;
+        inRun = true;
+      } else if (inkIdx !== curInkIdx || wQuant !== curW) {
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, curY);
+        ctx.strokeStyle = inkLUT[inkIdx];
+        ctx.lineWidth = wQuant;
+        curInkIdx = inkIdx;
+        curW = wQuant;
+      } else {
+        ctx.lineTo(x, curY);
+      }
+    } else {
+      if (inRun) {
+        ctx.stroke();
+        inRun = false;
+        curInkIdx = -1;
+      }
+    }
+  }
+  if (inRun) ctx.stroke();
+}
+
+// PASS B: VERTICAL BURIN CUTS DOWN SHEER CLIFF FACES
+var cliffStep = 10;
+var deepBurinCuts = [];
+var midBurinCuts = [];
+for (var cx = PX0 + 10; cx <= PX0 + PW - 10; cx += cliffStep) {
+  for (var cy = PY0 + 20; cy <= PY0 + PH - 30; cy += 16) {
+    var zCurrent = sampleElevation(cx, cy);
+    var zBelow = sampleElevation(cx, cy + 18);
+    var drop = zCurrent - zBelow;
+
+    if (drop > 28) {
+      var cIl = sampleIllum(cx, cy);
+      var sTopY = cy - zCurrent * reliefScale;
+      var sBottomY = (cy + 18) - zBelow * reliefScale;
+      if (cIl < 0.35) {
+        deepBurinCuts.push(cx, sTopY, cx, sBottomY);
+      } else {
+        midBurinCuts.push(cx, sTopY, cx, sBottomY);
+      }
+    }
+  }
+}
+
+if (deepBurinCuts.length > 0) {
+  ctx.beginPath();
+  ctx.strokeStyle = deepInkStyle;
+  ctx.lineWidth = 1.4;
+  for (var dbi = 0; dbi < deepBurinCuts.length; dbi += 4) {
+    ctx.moveTo(deepBurinCuts[dbi], deepBurinCuts[dbi + 1]);
+    ctx.lineTo(deepBurinCuts[dbi + 2], deepBurinCuts[dbi + 3]);
+  }
+  ctx.stroke();
+}
+
+if (midBurinCuts.length > 0) {
+  ctx.beginPath();
+  ctx.strokeStyle = midInkStyle;
+  ctx.lineWidth = 0.85;
+  for (var mbi = 0; mbi < midBurinCuts.length; mbi += 4) {
+    ctx.moveTo(midBurinCuts[mbi], midBurinCuts[mbi + 1]);
+    ctx.lineTo(midBurinCuts[mbi + 2], midBurinCuts[mbi + 3]);
+  }
+  ctx.stroke();
+}
+
+// PASS C: SECONDARY CROSS-HATCHING IN OCCLUDED CAST SHADOWS
+ctx.beginPath();
+ctx.strokeStyle = midInkStyle;
+ctx.lineWidth = 1.0;
+var crossSpacing = lineSpacing * 1.8;
+for (var scy = PY0 - PW; scy <= PY0 + PH; scy += crossSpacing) {
+  for (var sx = PX0; sx <= PX0 + PW; sx += 12) {
+    var projY = scy + (sx - PX0) * 0.65;
+    if (projY >= PY0 && projY <= PY0 + PH) {
+      var sil = sampleIllum(sx, projY);
+      if (sil < 0.38) {
+        var sz = sampleElevation(sx, projY);
+        var sY = projY - sz * reliefScale;
+        if (sY <= horizon[Math.floor(sx)] + 4) {
+          var hLen = (0.38 - sil) * 30.0;
+          ctx.moveTo(sx - hLen * 0.5, sY - hLen * 0.35);
+          ctx.lineTo(sx + hLen * 0.5, sY + hLen * 0.35);
+        }
+      }
+    }
+  }
+}
+ctx.stroke();
+
+// PASS D: TERTIARY COUNTER-HATCHING IN DEEP CAVERN SHADOWS
+ctx.beginPath();
+ctx.strokeStyle = deepInkStyle;
+ctx.lineWidth = 1.2;
+for (var scy2 = PY0; scy2 <= PY0 + PH + PW; scy2 += (crossSpacing * 1.5)) {
+  for (var sx2 = PX0; sx2 <= PX0 + PW; sx2 += 16) {
+    var projY2 = scy2 - (sx2 - PX0) * 0.65;
+    if (projY2 >= PY0 && projY2 <= PY0 + PH) {
+      var sil2 = sampleIllum(sx2, projY2);
+      if (sil2 < 0.20) {
+        var sz2 = sampleElevation(sx2, projY2);
+        var sY2 = projY2 - sz2 * reliefScale;
+        if (sY2 <= horizon[Math.floor(sx2)] + 4) {
+          var hLen2 = (0.20 - sil2) * 26.0;
+          ctx.moveTo(sx2 - hLen2 * 0.5, sY2 + hLen2 * 0.35);
+          ctx.lineTo(sx2 + hLen2 * 0.5, sY2 - hLen2 * 0.35);
+        }
+      }
+    }
+  }
+}
+ctx.stroke();
+
+// Aerial Suspension Trusses
+ctx.beginPath();
+ctx.strokeStyle = midInkStyle;
+ctx.lineWidth = 0.9;
+for (var ti = 0; ti < trusses.length; ti++) {
+  var tr = trusses[ti];
+  var ty1 = tr.y1 - sampleElevation(tr.x1, tr.y1) * reliefScale;
+  var ty2 = tr.y2 - sampleElevation(tr.x2, tr.y2) * reliefScale;
+  ctx.moveTo(tr.x1, ty1);
+  ctx.lineTo(tr.x2, ty2);
+}
+ctx.stroke();
+
+// Dust particulates caught in raking light
+var numDust = isPristine ? alea.randInt(150, 300) : (isSeismic ? alea.randInt(500, 900) : alea.randInt(350, 650));
+ctx.fillStyle = "rgba(" + palette.accent.r + "," + palette.accent.g + "," + palette.accent.b + ", 0.55)";
+ctx.beginPath();
+for (var d = 0; d < numDust; d++) {
+  var dx = PX0 + alea.rand() * PW;
+  var dy = PY0 + alea.rand() * PH;
+  var dIl = sampleIllum(dx, dy);
+  if (dIl > 0.4) {
+    var dZ = sampleElevation(dx, dy);
+    var dsY = dy - dZ * reliefScale - alea.randBetween(4, 45);
+    if (dsY <= horizon[Math.floor(dx)] + 5) {
+      var dustR = alea.randBetween(0.8, 1.8);
+      ctx.moveTo(dx + dustR, dsY);
+      ctx.arc(dx, dsY, dustR, 0, Math.PI * 2);
+    }
+  }
+}
+ctx.fill();
+
+ctx.restore();
+
+// 8. ELEGANT MARGIN ANNOTATION
+(function renderMarginText() {
+  ctx.save();
+  var isDark = palette.inverted;
+  ctx.fillStyle = isDark ? "rgba(242,238,230,0.48)" : "rgba(" + palette.mid.r + "," + palette.mid.g + "," + palette.mid.b + ",0.52)";
+  ctx.font = "italic 16px serif";
+  ctx.textBaseline = "top";
+  ctx.fillText("Kenotaphos: Lithic Index // " + siteTypology + " // " + erosion, PX0 + 4, PY0 + PH + 16);
+
+  ctx.textAlign = "right";
+  ctx.font = "14px monospace";
+  var seedShort = alea.seed.length > 20 ? (alea.seed.slice(0, 10) + "..." + alea.seed.slice(-8)) : alea.seed;
+  ctx.fillText("SURVEY RECORD: " + seedShort + " // ALEATORY-001", PX0 + PW - 4, PY0 + PH + 18);
+  ctx.restore();
+})();
+
+// 9. METADATA FEATURES & ALEATORY READY SIGNAL
+alea.features({
+  "Title": "Kenotaphos: Lithic Index",
+  "Scale": relicScale,
+  "Typology": siteTypology,
+  "Composition": placementMode,
+  "Lighting": lightMode,
+  "State": erosion,
+  "Pigment": palette.name,
+  "Ashlar Seams": ashlarInterval + "px Cyclopean",
+  "Tectonic Rift": hasFault ? "Active Fracture" : "Intact Bedrock"
+});
+alea.ready();
+</script>
+</body>
+</html>

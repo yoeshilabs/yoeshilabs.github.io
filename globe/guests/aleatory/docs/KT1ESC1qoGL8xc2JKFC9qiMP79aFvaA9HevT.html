@@ -1,0 +1,1260 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="alea-frame">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block}svg{display:block;width:100%;height:100%}</style>
+<script>(function () {
+  "use strict";
+  var CFG = {"seed":"ooLvZDQBNwU5ij84B4JsSMBHH9Bq6YPHp9hcEQqpnkLYuMjEnvM","params":{"bg":false,"head":true,"body":true,"skin":false},"paramsSchema":[],"wantImage":false,"freezeClock":false,"maxDpr":1,"timeout":20000};
+
+  if (CFG.maxDpr) {
+    Object.defineProperty(window, "devicePixelRatio", {
+      get: function () { return CFG.maxDpr; }
+    });
+  }
+
+  var t0 = Date.now();
+  var violations = [];
+  var featureStore = {};
+  var captured = false;
+  var autoCaptured = false;
+
+  function post(msg) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, "*");
+      }
+    } catch (e) {}
+  }
+
+  function violate(kind, detail) {
+    for (var i = 0; i < violations.length; i++) {
+      if (violations[i].kind === kind && violations[i].detail === detail) return;
+    }
+    var v = { kind: kind, detail: detail };
+    violations.push(v);
+    post({ type: "alea:violation", violation: v, kind: kind, detail: detail });
+  }
+
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+
+  var s = xmur3(String(CFG.seed || "unseeded"));
+  var rand = sfc32(s(), s(), s(), s());
+
+  var mathRandomCalls = 0;
+  Math.random = function () {
+    mathRandomCalls++;
+    return rand();
+  };
+
+  var RealDate = Date;
+  if (CFG.freezeClock) {
+    var FIXED = 0;
+    Date = class extends RealDate {
+      constructor() {
+        if (arguments.length === 0) super(FIXED);
+        else super(...arguments);
+      }
+      static now() { return FIXED; }
+    };
+    performance.now = function () { return 0; };
+  }
+
+  window.addEventListener("error", function (e) {
+    var where = e.lineno ? " (line " + e.lineno + ")" : "";
+    post({
+      type: "alea:error",
+      message: (e.message || "Script error") + where,
+      line: e.lineno || null
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    post({
+      type: "alea:error",
+      message: "Unhandled rejection: " + ((r && r.message) || String(r)),
+      line: null
+    });
+  });
+
+  window.addEventListener("securitypolicyviolation", function (e) {
+    violate("network", e.violatedDirective + " " + (e.blockedURI || ""));
+  });
+
+  ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"].forEach(function (name) {
+    var target = name === "sendBeacon" ? navigator : window;
+    var original = target[name];
+    if (!original) return;
+    target[name] = function () {
+      violate("network", name + "()");
+      throw new Error("Network access is not available to a piece.");
+    };
+  });
+
+  var schema = CFG.paramsSchema || [];
+  var declared = {};
+  for (var i = 0; i < schema.length; i++) declared[schema[i].id] = true;
+
+  function readParam(name, fallback) {
+    if (!(name in declared) && schema.length > 0) {
+      violate("runtime", 'param("' + name + '") is not declared');
+    }
+    return name in CFG.params ? CFG.params[name] : fallback;
+  }
+
+  var COVER_PX = 1200;
+  function rasterize(svg, done) {
+    var settled = false;
+    var timer = null;
+    function settle(url) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      done(url);
+    }
+    timer = setTimeout(function () { settle(null); }, 4000);
+
+    try {
+      var box = svg.getBoundingClientRect();
+      var view = svg.viewBox && svg.viewBox.baseVal;
+      var w = (view && view.width) || parseFloat(svg.getAttribute("width")) || box.width || 1000;
+      var h = (view && view.height) || parseFloat(svg.getAttribute("height")) || box.height || 1000;
+
+      var clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      if (!(view && view.width)) clone.setAttribute("viewBox", "0 0 " + w + " " + h);
+
+      var sheets = "";
+      var styles = document.querySelectorAll("style");
+      for (var si = 0; si < styles.length; si++) {
+        if (styles[si].id !== "alea-frame") sheets += styles[si].textContent || "";
+      }
+      if (sheets) {
+        var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+        style.textContent = sheets;
+        clone.insertBefore(style, clone.firstChild);
+      }
+
+      var scale = Math.max(1, COVER_PX / Math.max(w, h));
+      var W = Math.max(1, Math.round(w * scale));
+      var H = Math.max(1, Math.round(h * scale));
+      clone.setAttribute("width", String(W));
+      clone.setAttribute("height", String(H));
+
+      var markup = new XMLSerializer().serializeToString(clone);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement("canvas");
+          c.width = W;
+          c.height = H;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.drawImage(img, 0, 0, W, H);
+          settle(c.toDataURL("image/png"));
+        } catch (e) { settle(null); }
+      };
+      img.onerror = function () { settle(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
+    } catch (e) { settle(null); }
+  }
+
+  function send(digest, image, source) {
+    document.documentElement.setAttribute("data-alea-ready", "1");
+    document.documentElement.setAttribute("data-alea-auto-captured", autoCaptured ? "1" : "0");
+    document.documentElement.setAttribute("data-alea-features", JSON.stringify(featureStore));
+
+    post({
+      type: "alea:ready",
+      seed: CFG.seed,
+      digest: digest,
+      image: image,
+      source: source,
+      features: featureStore,
+      violations: violations,
+      mathRandomCalls: mathRandomCalls,
+      elapsed: RealDate.now() - t0,
+      autoCaptured: autoCaptured
+    });
+  }
+
+  function finish() {
+    if (captured) return;
+    captured = true;
+    var canvas = document.querySelector("canvas");
+    if (canvas && canvas.toDataURL) {
+      var url = "";
+      try {
+        url = canvas.toDataURL("image/png");
+      } catch (e) {
+        send("unreadable", null, "canvas");
+        return;
+      }
+      send(url.slice(-64), CFG.wantImage ? url : null, "canvas");
+      return;
+    }
+
+    var svg = document.querySelector("svg");
+    var digest = String(document.body ? document.body.innerHTML.length : 0);
+    if (!svg) {
+      send(digest, null, "none");
+      return;
+    }
+    if (!CFG.wantImage) {
+      send(digest, null, "svg");
+      return;
+    }
+    rasterize(svg, function (url) {
+      send(digest, url, "svg");
+    });
+  }
+
+  var alea = {
+    version: 2,
+    seed: CFG.seed,
+    hash: CFG.seed,
+    params: CFG.params,
+    paramsSchema: schema,
+    random: rand,
+    rand: rand,
+    randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+    randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+    pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+    chance: function (p) { return rand() < p; },
+    param: readParam,
+    features: function (obj) {
+      if (!obj) return featureStore;
+      for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k)) featureStore[k] = obj[k];
+      return featureStore;
+    },
+    ready: finish
+  };
+  window.$alea = alea;
+
+  var booted = false;
+  function tryBootMain() {
+    if (booted) return;
+    var main = window.ALEA_MAIN;
+    if (!main) return;
+    booted = true;
+    try {
+      if (typeof main.boot === "function") main.boot(window.$alea);
+      if (typeof main.render === "function") main.render(window.$alea);
+    } catch (err) {
+      post({
+        type: "alea:error",
+        message: "ALEA_MAIN error: " + ((err && err.message) || String(err)),
+        line: null
+      });
+      return;
+    }
+    if (typeof main.resize === "function") {
+      window.addEventListener("resize", function () {
+        main.resize(window.innerWidth, window.innerHeight);
+      });
+    }
+  }
+
+  if (document.readyState === "complete") {
+    setTimeout(tryBootMain, 0);
+  } else {
+    window.addEventListener("load", tryBootMain);
+  }
+
+  setTimeout(function () {
+    if (captured) return;
+    autoCaptured = true;
+    finish();
+  }, CFG.timeout);
+})();</script>
+<script>/* the atrium wall's tap (room/show3d/eventaleatory.js): after Aleatory's own harness, before the artist's code: the piece's frames wait while it is not the one in front, and its picture goes out when asked; 'bye' gives its WebGL contexts back at once, before the frame is taken away (a browser keeps only so many, and drops the oldest, the room's own, when there are too many) */
+(function(){var R=window.requestAnimationFrame.bind(window),C=window.cancelAnimationFrame.bind(window),on=true,wait=[],n=1e6;
+window.requestAnimationFrame=function(f){if(on)return R(f);wait.push([++n,f]);return n;};window.cancelAnimationFrame=function(i){wait=wait.filter(function(w){return w[0]!==i;});C(i);};
+var G=HTMLCanvasElement.prototype.getContext,gl=[];HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{preserveDrawingBuffer:true});var c=G.call(this,t,o);if(c&&/webgl/.test(t)&&gl.indexOf(c)<0)gl.push(c);return c;};
+/* silent on the wall (the lobby has its own sound): no audio context starts, no media plays aloud */
+['AudioContext','webkitAudioContext'].forEach(function(n){var A=window[n];if(A&&A.prototype)A.prototype.resume=function(){return Promise.resolve();};});
+if(window.HTMLMediaElement){var P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.muted=true;this.volume=0;return P.call(this);};}
+var area=function(e){var r=e.getBoundingClientRect();return Math.max(0,r.width)*Math.max(0,r.height);};
+function big(s){var b=null,a=2e4;document.querySelectorAll(s).forEach(function(e){if(area(e)>a){a=area(e);b=e;}});return b;}
+async function pic(size){var c=big('canvas');if(c)return{b:await createImageBitmap(c,{resizeWidth:size,resizeHeight:Math.round(size*c.height/c.width)}),kind:'canvas'};
+ var s=big('svg');if(!s)return{kind:'none'};var r=s.getBoundingClientRect(),k=s.cloneNode(true);k.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!k.getAttribute('viewBox'))k.setAttribute('viewBox','0 0 '+r.width+' '+r.height);k.setAttribute('width',size);k.setAttribute('height',Math.round(size*r.height/r.width));
+ var css='';document.querySelectorAll('style').forEach(function(x){if(x.id!=='alea-frame')css+=x.textContent;});if(css){var st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=css;k.insertBefore(st,k.firstChild);}
+ var i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(k));await i.decode();var o=document.createElement('canvas');o.width=size;o.height=Math.round(size*r.height/r.width);var x=o.getContext('2d');x.fillStyle=getComputedStyle(document.body).backgroundColor||'#000';x.fillRect(0,0,o.width,o.height);x.drawImage(i,0,0,o.width,o.height);return{b:await createImageBitmap(o),kind:'svg'};}
+addEventListener('message',async function(e){var d=e.data||{};if(d.t==='on'&&!on){on=true;var w=wait;wait=[];w.forEach(function(x){R(x[1]);});}if(d.t==='off')on=false;
+ if(d.t==='bye'){on=false;wait=[];gl.forEach(function(c){try{var x=c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(e){}});gl=[];}
+ if(d.t==='pic'){var t0=performance.now();try{var p=await pic(d.size);parent.postMessage({t:'pic',b:p.b,kind:p.kind,ms:performance.now()-t0},'*',p.b?[p.b]:[]);}catch(err){parent.postMessage({t:'pic',kind:'fail',why:String(err)},'*');}}});})();
+</script>
+
+  <meta charset="utf-8">
+  <title>glyph pfp</title>
+  <style>html,body{margin:0;height:100%;background:#0b0b0c;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<script>
+(function () {
+    // Dev harness, only used when this file is opened outside the sandbox.
+    // Reload for a new seed, pin one with ?seed=<hex>, and set any declared
+    // parameter with ?p.<name>=<value>, e.g. ?p.head=3.
+    // alea:harness:start
+    if (!window.$alea) {
+      var query = new URLSearchParams(location.search);
+      var q = query.get("seed");
+      var seed = q || Array.from(crypto.getRandomValues(new Uint8Array(32)))
+        .map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      // xmur3, the same construction the isolate and the renderer use, so a
+      // seed pinned here draws what it will draw on chain. Never parseInt: a
+      // real seed is a base58 operation hash, base 16 of it is NaN, and NaN
+      // coerced by an unsigned shift is 0, which is a stream of nothing.
+      // alea:harness-core:start
+      function xmur3(str) {
+        var h = 1779033703 ^ str.length;
+        for (var i = 0; i < str.length; i++) {
+          h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+          h = (h << 13) | (h >>> 19);
+        }
+        return function () {
+          h = Math.imul(h ^ (h >>> 16), 2246822507);
+          h = Math.imul(h ^ (h >>> 13), 3266489909);
+          h ^= h >>> 16;
+          return h >>> 0;
+        };
+      }
+      function sfc32(a, b, c, d) {
+        return function () {
+          a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+          var t = (a + b) | 0;
+          a = b ^ (b >>> 9);
+          b = (c + (c << 3)) | 0;
+          c = (c << 21) | (c >>> 11);
+          d = (d + 1) | 0;
+          t = (t + d) | 0;
+          c = (c + t) | 0;
+          return (t >>> 0) / 4294967296;
+        };
+      }
+      // alea:harness-core:end
+      var s = xmur3(seed);
+      var rand = sfc32(s(), s(), s(), s());
+
+      // The same substitutions a conforming renderer makes, so what you draw
+      // here is what a collector gets. Without them a piece calling
+      // Math.random looks random locally and renders deterministically, and
+      // one reading the clock draws differently on a different day. Both would
+      // be found after publishing, which is the wrong time. Matches
+      // isolate/index.html.
+      Math.random = rand;
+      // The clock is left alone, because this is the view a collector gets and
+      // a viewer lets it run. An animated piece needs it to know how far
+      // through it is. What a renderer freezes instead is the capture, so the
+      // still it publishes is the same every time.
+      //
+      // The composition still has to be reproducible. If it reads the date to
+      // decide what to draw rather than how to move, that is a piece which
+      // renders differently on a different day, and the studio's determinism
+      // check is what catches it before publishing.
+      window.$alea = {
+        seed: seed, hash: seed, params: {}, rand: rand, random: rand,
+        randInt: function (lo, hi) { return Math.floor(rand() * (hi - lo + 1)) + lo; },
+        randBetween: function (lo, hi) { return lo + rand() * (hi - lo); },
+        pick: function (arr) { return arr[Math.floor(rand() * arr.length)]; },
+        chance: function (p) { return rand() < p; },
+        // Declared parameters. In the lab and on chain these come from the
+        // generator's declaration; here they come from the URL, so the local
+        // loop can exercise the same ranges a collector will get.
+        param: function (n, f) {
+          var v = query.get("p." + n);
+          if (v === null) return f;
+          if (v === "true") return true;
+          if (v === "false") return false;
+          return v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+        },
+        features: function (o) { console.log("features", o); return o; },
+        ready: function () { console.log("ready, captured here"); }
+      };
+
+      // A ALEA_MAIN piece is driven by the harness, not by itself, so opened
+      // directly, with no harness present, nothing would ever call it. The dev
+      // harness drives the lifecycle in the same order the real one does, after
+      // layout, so a custom-runtime piece behaves the same in both places.
+      var booted = false;
+      var devBoot = function () {
+        if (booted) return;
+        booted = true;
+        var main = window.ALEA_MAIN;
+        if (!main) return;
+        try {
+          if (typeof main.boot === "function") main.boot(window.$alea);
+          if (typeof main.render === "function") main.render(window.$alea);
+        } catch (err) {
+          console.error("[alea] lifecycle threw:", err);
+          return;
+        }
+        if (typeof main.resize === "function") {
+          window.addEventListener("resize", function () {
+            main.resize(window.innerWidth, window.innerHeight);
+          });
+        }
+      };
+      var devBootWhenLaidOut = function () {
+        // Never wait on requestAnimationFrame alone, it is throttled to nothing in
+        // a background tab, and a piece that only boots when watched is not a piece.
+        requestAnimationFrame(devBoot);
+        setTimeout(devBoot, 250);
+      };
+      if (document.readyState === "complete") devBootWhenLaidOut();
+      else window.addEventListener("load", devBootWhenLaidOut);
+    }
+    // alea:harness:end
+
+  var alea = window.$alea;
+
+  // =========================================================================
+  //  GLYPH PFP  -  a 19 x 19 grid of 8 x 8 character tiles (152 x 152 px)
+  //
+  //  Every attribute is one entry in a table:  [ name, weight, builder ]
+  //  A builder only paints tiles. It never touches another attribute's tiles
+  //  and never draws from the main PRNG. Each attribute reads its own named
+  //  sub-stream, so adding / removing / re-ordering an attribute's variants
+  //  cannot change what any other attribute does for the same seed.
+  //
+  //  To swap an attribute for a seed-independent choice, use the params
+  //  (see paramsSchema at the bottom): 0 = let the seed decide, 1..n = force
+  //  that variant.
+  // =========================================================================
+
+  var N = 19, TS = 8, W = N * TS;
+
+  // ---- 1. THE FONT ---------------------------------------------------------
+  // Glyphs 0..255 are the jpetscii set, read tile-by-tile from the charset
+  // sheet (8 bytes per glyph, 1 = ink). Custom glyphs follow at 256+, drawn
+  // in ASCII so they are easy to edit.
+  var FONT = "0000000000000000183c667e666666007c66667c66667c003c66606060663c00786c6666666c78007e60607860607e007e606078606060003c66606e66663c006666667e666666003c18181818183c001e0c0c0c0c6c3800666c7870786c66006060606060607e0063777f6b6363630066767e7e6e6666003c66666666663c007c66667c606060003c666666663c0e007c66667c786c66003c66603c06663c007e181818181818006666666666663c0066666666663c18006363636b7f77630066663c183c6666006666663c181818007e060c1830607e003c30303030303c003c0c0c0c0c0c3c000c10106010100c0030080806080830000c12307c3062fc00666666000000000000003c063e663e000060607c66667c0000003c6060603c000006063e66663e0000003c667e603c00000e183e1818180000003e66663e067c0060607c666666000018003818183c00000600060606063c0060606c786c66000038181818183c000000667f7f6b630000007c666666660000003c6666663c0000007c66667c606000003e66663e060600007c666060600000003e603c067c0000187e1818180e000000666666663e0000006666663c18000000636b7f3e36000000663c183c660000006666663e0c7800007e0c18307e00081c3e7f7f1c3e001818666618183c00081c3e7f3e1c0800367f7f7f3e1c08000000033e763636001818381818187e003c66060c30607e003c66061c06663c00060e1e667f0606007e607c0606663c003c66607c66663c007e660c18181818003c66663c66663c003c66663e06663c003c666e7666663c000000007e0000000000007e007e00000000000000000000ff0018187e181800000000180000180000000018000018183018181818000018003c666e6e60623c006666ff66ff666600183e603c067c180062660c1830664600081c3663000000003c663c3867663f0000663cff3c6600000c18303030180c0030180c0c0c1830000e18306030180e000003060c1830600070180c060c187000000000000018183000000000001818003c66060c180018000000001f1f181818000000ffff181818000000f8f8181818ffffc0c0c0c0c0c0ffff000000000000ffff030303030303000000070f1f1f1f000000ffffffffff000000e0f0f8f8f800071f383060606000ffff000000000000e0f81c0c060606000000070f1c18180000000f0f000000000000e0f0381818000000ffff0000001818181f1f181818181818ffff181818181818f8f8181818c0c0c0c0c0c0c0c0ffffc3c3c3c3ffff03030303030303031f1f1f1f1f1f1f1f003c7e7e7e7e3c00f8f8f8f8f8f8f8f860606060606060603c7effffffff7e3c0606060606060606000000001818181800003c3c3c3c0000181818180000000018181818181818181818181f1f000000181818ffff000000181818f8f8000000c0c0c0c0c0c0ffff000000000000ffff030303030303ffff1f1f1f0f07000000ffffffffff000000f8f8f8f0e000000060606030381f07000000000000ffff000606060c1cf8e00018181c0f07000000000000f0f0000000181838f0e0000000000000181800000000071f3f3f7f7f7f00ffffffffffffff00e0f8fcfcfefefe00183c7e181818180103070f1f3f7fff80c0e0f0f8fcfeff03070e1c3870e0c0c0e070381c0e0703c0c0c0ffffc0c0c0030303ffff030303ffff181818181818000000183c7ee7c3181818181c0e0703181818183870e0c0000606000000000000060600000606007f7f7f7f7f7f7f7f003c7e66667e3c00fefefefefefefefe181818187e3c1800ff7f3f1f0f070301fffefcf8f0e0c0808040201008040201010204081020408003070e1c1c0e0703c0e070383870e0c0181818181818ffffc3e77e3c1800000003070e1c18181818c0e0703818181818000606000060600000666600006060007f7f7f3f3f1f0700ffffffffffffff00fefefefcfcf8e000183c7e18187e3c180010307f7f30100000080cfefe0c08008142241818244281c3e77e3c3c7ee7c3cccc3333cccc333300000000cccc3333cccc3333c0c03030cc993366cc99336600000000cc993366cc993366c090306000666600006666000066661818666600f0f0e0e0c0c08080ff3f0f0300000000fffcf0c0000000000f0f070703030101030f3fffff3f0f03c0f0fcfffffcf0c000000000183c7eff18183c3c7e7effff7ee781c3e7c3997e183cff7e3c664200000000000f0f0f0f00000000ffffffff00000000f0f0f0f0000018242418000000182442422418003c4281818181423c00000000c0f0fcff0101030307070f0f8080c0c0e0e0f0f000000000030f3fff0103070f0f07030180c0e0f0f0e0c080ff7e3c1800000000ffff7e7e3c3c18180f0f0cccec7c3c1c7eff9999ff7e34000f0f0f0f0f0f0f0f0f0f0f0ff0f0f0f0f0f0f0f0f0f0f0f00000102810000000240000000000000000183c3c183c7e0000000003070e1c18000000c0e0703818000000000c0e0703000000003070e0c0001224482412000000482412244800001f28487e48484f00081c366341417f00030313337f7f3010060c7e187e3060000f0f0f0f00000000ffffffff00000000f0f0f0f0000000003c4299a1a199423c36494141221408007effdbffe7c3ff7e181c0e0703000000183870e0c000000003070e0c00000000c0e07030000000000c0c0800000000000030490630490600000103066c3810003e3e222222eeee0018242418101c101c38444438103810000e060a38444438007e81a581bd99817e7effdbffc3e7ff7e00aa005500aa0055aa55aa55aa55aa55ffffffffffffffff";
+  var BITS = [];
+  (function () {
+    for (var g = 0; g < 256; g++) {
+      var rows = [];
+      for (var y = 0; y < 8; y++) rows.push(parseInt(FONT.substr(g * 16 + y * 2, 2), 16));
+      BITS.push(rows);
+    }
+  })();
+  var ID = { solid: 255 };
+  function rp(s, n) { var a = []; for (var i = 0; i < n; i++) a.push(s); return a; }
+  function defGlyph(name, rows) {
+    ID[name] = BITS.length;
+    BITS.push(rows.map(function (s) {
+      var b = 0;
+      for (var i = 0; i < 8; i++) b = (b << 1) | (s.charAt(i) === "#" ? 1 : 0);
+      return b;
+    }));
+  }
+  (function () {
+    var i, r;
+    defGlyph("barL",   rp(".##.....", 8));                    // face / body edge (mirror with fx)
+    defGlyph("edgeR",  rp("......##", 8));                    // neck, left side
+    defGlyph("edgeL",  rp("##......", 8));                    // neck, right side
+    defGlyph("midV",   rp("...##...", 8));                    // arm seam / zipper
+    defGlyph("brow",   rp("........", 3).concat(rp("########", 2), rp("........", 3)));
+    defGlyph("hlineU", rp("########", 2).concat(rp("........", 6)));
+    defGlyph("hlineT", ["........", "########", "########"].concat(rp("........", 5)));
+    defGlyph("hlineB", rp("........", 6).concat(rp("########", 2)));
+    defGlyph("brim3",  rp("........", 5).concat(rp("########", 3)));
+    defGlyph("chin",   rp("........", 3).concat([".######."], rp("........", 4)));
+    defGlyph("jawL",   rp(".##.....", 4).concat([".###....", "..###...", "...#####", "...#####"]));
+    defGlyph("cornBL", rp(".##.....", 6).concat(rp(".#######", 2)));
+    defGlyph("cTL",    rp(".#######", 2).concat(rp(".##.....", 6)));
+    defGlyph("rTL",    ["...#####", "..######", ".###....", ".##.....", ".##.....", ".##.....", ".##.....", ".##....."]);
+    defGlyph("shL",    ["........", "...#####", "..######", ".###....", ".##.....", ".##.....", ".##.....", ".##....."]);
+    defGlyph("earTop", ["....####", "..######", ".###....", ".##.....", ".##.....", ".##.....", ".##.....", ".##....."]);
+    defGlyph("rcTL",   ["..######", ".#######"].concat(rp("########", 6)));   // solid, top-left corner clipped
+    defGlyph("bangs",  rp("###..###", 8));
+    defGlyph("plaid",  rp("########", 2).concat(rp("##......", 6)));
+    defGlyph("noseV",  rp("........", 3).concat(rp("...##...", 5)));
+    defGlyph("noseF",  rp("...##...", 3).concat(["...####.", "....###."], rp("........", 3)));
+    defGlyph("nostril", ["........", "..#..#..", "..#..#..", "........", "........", "........", "........", "........"]);
+    defGlyph("smile",  ["........", "........", ".#....#.", ".#....#.", "..####..", "........", "........", "........"]);
+    defGlyph("slot",   ["........", "........", "...##...", "...##...", "...##...", "..####..", "..####..", "........"]);
+    var dR = [], dRo = [], dBL = [];
+    for (i = 0; i < 8; i++) {
+      var a = "", b = "", c = "";
+      for (r = 0; r < 8; r++) {
+        a += r >= i ? "#" : ".";               // fill right of the diagonal
+        b += (r === i || r === i + 1) ? "#" : "."; // 2px outline on that diagonal
+        c += r <= i ? "#" : ".";               // fill bottom-left triangle
+      }
+      dR.push(a); dRo.push(b); dBL.push(c);
+    }
+    defGlyph("dR", dR); defGlyph("dRo", dRo); defGlyph("diagBL", dBL);
+  })();
+
+  // ---- 2. SEEDED SUB-STREAMS ----------------------------------------------
+  function xmur3(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      return h >>> 0;
+    };
+  }
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9);
+      b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11);
+      d = (d + 1) | 0;
+      t = (t + d) | 0;
+      c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+  var SEEDSTR = String(alea.seed || alea.hash || "");
+  if (!SEEDSTR) SEEDSTR = [alea.rand(), alea.rand(), alea.rand(), alea.rand()].join(",");
+  function stream(label) {
+    var h = xmur3(SEEDSTR + "|" + label);
+    var r = sfc32(h(), h(), h(), h());
+    for (var i = 0; i < 12; i++) r();
+    return r;
+  }
+  // weighted selection from a list; wi = index of the weight inside each entry
+  function wsel(list, u, wi) {
+    var tot = 0, i;
+    for (i = 0; i < list.length; i++) tot += list[i][wi];
+    var x = u * tot;
+    for (i = 0; i < list.length; i++) { x -= list[i][wi]; if (x < 0) return list[i]; }
+    return list[list.length - 1];
+  }
+  function prm(name) { var v = Number(alea.param(name, 0)); return isFinite(v) ? Math.floor(v) : 0; }
+  // pick a table entry. The stream is always consumed, so an override never
+  // shifts anything else.
+  function choose(tbl, label, pname) {
+    var u = stream(label)();
+    var ov = prm(pname);
+    if (ov > 0) return tbl[(ov - 1) % tbl.length];
+    return wsel(tbl, u, 1);
+  }
+
+  // ---- 3. COLOURS ----------------------------------------------------------
+  // Pools are [name, hex, weight]. Every colour in the piece goes through
+  // colPick(), which refuses anything too close to the background (or to the
+  // colours the caller says it must contrast with). That is the whole
+  // "background never matches another attribute" rule, in one place.
+  var BGD = 70;                       // min RGB distance from the background
+  function RGB(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function d2(a, b) {                 // squared distance, integer-only: engine-safe
+    var A = RGB(a), B = RGB(b), r = A[0] - B[0], g = A[1] - B[1], bl = A[2] - B[2];
+    return r * r + g * g + bl * bl;
+  }
+  function shade(h, toward, amt) {
+    var A = RGB(h), o = "#";
+    for (var i = 0; i < 3; i++) {
+      var v = Math.round(A[i] + (toward - A[i]) * amt);
+      o += (v < 16 ? "0" : "") + v.toString(16);
+    }
+    return o;
+  }
+
+  var BGS = [
+    ["Sun", "#ffff00", 8], ["Royal", "#2020ff", 8], ["Candy", "#ffb4fb", 8], ["Mist", "#e0deff", 8],
+    ["Sky", "#4ab8ff", 8], ["Violet", "#38009a", 6], ["Rose", "#e40060", 6], ["Void", "#000000", 5],
+    ["Mint", "#b8f8b8", 5], ["Gold", "#f8b838", 5], ["Teal", "#00a8a0", 5], ["Lime", "#b8f818", 4],
+    ["Coral", "#f87858", 4]
+  ];
+  var SKINS = [
+    ["Peach", "#f4d0b0", 22], ["Sand", "#e0a878", 12], ["Cocoa", "#9c6a44", 10], ["Sun", "#ffff00", 9],
+    ["Candy", "#ffb4fb", 9], ["Mist", "#e0deff", 9], ["Sky", "#4ab8ff", 6], ["Frog", "#00a800", 6],
+    ["Mint", "#b8f8b8", 4], ["Ash", "#acacac", 6], ["Gold", "#f8b838", 5]
+  ];
+  var INKS = [
+    ["Jet", "#202020", 10], ["Void", "#000000", 8], ["Slate", "#444444", 4],
+    ["Snow", "#fcfcfc", 3], ["Mist", "#e0deff", 2], ["Violet", "#38009a", 2]
+  ];
+  var HAIR = [
+    ["Jet", "#202020", 22], ["Brown", "#663800", 14], ["Sun", "#ffff00", 9], ["Cherry", "#ff0000", 6],
+    ["Candy", "#ffb4fb", 6], ["Mist", "#e0deff", 6], ["Sky", "#4ab8ff", 5], ["Snow", "#fcfcfc", 5],
+    ["Royal", "#2020ff", 6], ["Gold", "#f8b838", 8], ["Slate", "#444444", 8], ["Rose", "#e40060", 5]
+  ];
+  var VIVID = [
+    ["Hot", "#ff0060", 8], ["Sky", "#4ab8ff", 8], ["Sun", "#ffff00", 8], ["Candy", "#ffb4fb", 6],
+    ["Lime", "#b8f818", 6], ["Cherry", "#ff0000", 8], ["Royal", "#2020ff", 6], ["Teal", "#00a8a0", 6]
+  ];
+  var CLOTH = [
+    ["Cherry", "#ff0000", 9], ["Royal", "#2020ff", 9], ["Violet", "#38009a", 6], ["Slate", "#444444", 8],
+    ["Jet", "#202020", 8], ["Rose", "#e40060", 6], ["Teal", "#00a8a0", 6], ["Forest", "#005800", 5],
+    ["Gold", "#f8b838", 6], ["Sun", "#ffff00", 6], ["Candy", "#ffb4fb", 6], ["Mist", "#e0deff", 6],
+    ["Sky", "#4ab8ff", 6], ["Snow", "#fcfcfc", 4], ["Brown", "#663800", 4], ["Coral", "#f87858", 5]
+  ];
+  var SUITS = [
+    ["Slate", "#444444", 12], ["Jet", "#202020", 10], ["Navy", "#2020ff", 4], ["Violet", "#38009a", 4],
+    ["Forest", "#005800", 4], ["Brown", "#663800", 4]
+  ];
+  var LIGHTS = [
+    ["Snow", "#fcfcfc", 10], ["Mist", "#e0deff", 8], ["Candy", "#ffb4fb", 4], ["Sun", "#ffff00", 3],
+    ["Gold", "#f8b838", 4], ["Sky", "#4ab8ff", 3]
+  ];
+  var LIPS = [["Cherry", "#ff0000", 10], ["Hot", "#ff0060", 6], ["Rose", "#e40060", 6], ["Coral", "#ff3000", 6]];
+  var TEETH = [["Snow", "#fcfcfc", 10], ["Mist", "#e0deff", 6], ["Gold", "#f8b838", 2]];
+  var PINKS = [["Candy", "#ffb4fb", 10], ["Rose", "#f070f0", 6], ["Coral", "#f87858", 4]];
+  var GOLDS = [["Gold", "#f8b838", 10], ["Sun", "#ffff00", 5], ["Orange", "#fc7a1c", 3]];
+  var TATS = [["Slate", "#444444", 10], ["Jet", "#202020", 8], ["Brown", "#663800", 4], ["Royal", "#2020ff", 4],
+              ["Violet", "#38009a", 4], ["Forest", "#005800", 3]];
+  var BRIMS = [["Jet", "#202020", 8], ["Slate", "#444444", 8], ["Violet", "#38009a", 4], ["Plum", "#a80020", 4],
+               ["Royal", "#2020ff", 4]];
+  var HATS = [["Brown", "#663800", 10], ["Jet", "#202020", 6], ["Slate", "#444444", 6], ["Plum", "#a80020", 4],
+              ["Forest", "#005800", 4], ["Violet", "#38009a", 3]];
+
+  // -- background is picked first; everything else is filtered against it --
+  var skinOvIdx = prm("skin");
+  var skinOvHex = skinOvIdx > 0 ? SKINS[(skinOvIdx - 1) % SKINS.length][1] : null;
+  var bgPick = (function () {
+    var u = stream("bg")();
+    var ov = prm("bg");
+    if (ov > 0) return BGS[(ov - 1) % BGS.length];
+    var ok = BGS.filter(function (c) { return !skinOvHex || d2(c[1], skinOvHex) >= BGD * BGD; });
+    return wsel(ok.length ? ok : BGS, u, 2);
+  })();
+  var BG = bgPick[1];                 // flat background, no pattern / texture
+
+  var ALLC = [].concat(BGS, SKINS, INKS, HAIR, VIVID, CLOTH, LIGHTS, GOLDS, LIPS, PINKS);
+  // keep entries clear of the background (and of `avoid`, if given)
+  function clear(list, avoid, lim) {
+    var bl = BGD * BGD;
+    return list.filter(function (c) {
+      if (d2(c[1], BG) < bl) return false;
+      for (var i = 0; i < avoid.length; i++) if (d2(c[1], avoid[i]) < lim) return false;
+      return true;
+    });
+  }
+  function colPick(label, pool, avoid, minD, ovIdx) {
+    var u = stream("c." + label)();
+    var lim = minD * minD;
+    // 1. the pool as asked  2. same pool, contrast with `avoid` relaxed
+    // 3. any colour in the system that clears the background and `avoid`
+    // 4. any colour that clears the background. The background rule is never relaxed.
+    var ok = clear(pool, avoid, lim);
+    if (!ok.length) ok = clear(pool, [], 0);
+    if (!ok.length) ok = clear(ALLC, avoid, lim);
+    if (!ok.length) ok = clear(ALLC, [], 0);
+    if (!ok.length) ok = [pool[0]];
+    if (ovIdx > 0) {
+      for (var k = 0; k < pool.length; k++) {
+        var cand = pool[(ovIdx - 1 + k) % pool.length];
+        if (ok.indexOf(cand) >= 0) return cand;
+      }
+    }
+    return wsel(ok, u, 2);
+  }
+
+  var skinPick = colPick("skin", SKINS, [], 0, skinOvIdx);
+  var SKIN = skinPick[1];
+
+  // Outline ink: the light inks (Snow, Mist) are only allowed when the
+  // background is black, where they overlay black. Anywhere else the body
+  // and face lines stay dark.
+  var BG_IS_BLACK = BG === "#000000";
+  var INK_POOL = BG_IS_BLACK ? INKS : INKS.filter(function (c) { return c[0] !== "Snow" && c[0] !== "Mist"; });
+  var INK = (function () {
+    var c = colPick("ink", INK_POOL, [SKIN], 120, 0)[1];
+    if (!BG_IS_BLACK && (c === "#fcfcfc" || c === "#e0deff")) c = "#202020";   // safety net
+    return c;
+  })();
+
+  // ---- 4. PIXEL BUFFER + TILE PAINTING -----------------------------------
+  var PIX = [], BGPIX = [];
+  (function () {
+    for (var i = 0; i < W * W; i++) BGPIX.push(BG);
+    PIX = BGPIX.slice();
+  })();
+
+  function glyphId(g) { return typeof g === "string" ? ID[g] : g; }
+  function sample(rows, x, y, o) {
+    if (o) {
+      if (o.fx) x = 7 - x;
+      if (o.fy) y = 7 - y;
+      for (var k = 0; k < (o.rot | 0); k++) { var t = x; x = y; y = 7 - t; }
+    }
+    return (rows[y] >> (7 - x)) & 1;
+  }
+  // paint glyph g at tile (tx, ty). bg null = transparent (what is below stays)
+  function T(tx, ty, g, fg, bg, o) {
+    if (tx < 0 || ty < 0 || tx >= N || ty >= N) return;
+    var rows = BITS[glyphId(g)];
+    for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) {
+      var c = sample(rows, x, y, o) ? fg : bg;
+      if (c) PIX[(ty * 8 + y) * W + tx * 8 + x] = c;
+    }
+  }
+  function R(x0, y0, x1, y1, c) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) T(x, y, "solid", c); }
+  function erase(tx, ty) {
+    for (var y = 0; y < 8; y++) for (var x = 0; x < 8; x++) {
+      var i = (ty * 8 + y) * W + tx * 8 + x; PIX[i] = BGPIX[i];
+    }
+  }
+  function corner(tx, ty, g, c, o) { erase(tx, ty); T(tx, ty, g, c, null, o); }
+  function M(x, y, g, fg, bg, o) {            // paint at x and mirrored at 18 - x
+    T(x, y, g, fg, bg, o);
+    T(N - 1 - x, y, g, fg, bg, { fx: !(o && o.fx), fy: o && o.fy, rot: o && o.rot });
+  }
+
+  // shared context handed to every builder
+  var X = {
+    skin: SKIN, ink: INK, bx0: 5, bx1: 13, noBrow: false, socket: false, memo: {},
+    col: function (label, pool, avoid, minD) { return colPick(label, pool, avoid || [], minD || 60, 0)[1]; },
+    far: function (c, list) {                  // the candidate farthest from c
+      var best = list[0], bs = -1;
+      list.forEach(function (k) { var s = d2(c, k); if (s > bs) { bs = s; best = k; } });
+      return best;
+    },
+    once: function (key, fn) { return key in this.memo ? this.memo[key] : (this.memo[key] = fn()); },
+    light: function () { return this.once("light", function () { return colPick("light", LIGHTS, [], 0, 0)[1]; }); },
+    lip: function () { var s = this; return s.once("lip", function () { return s.col("m.lip", LIPS, [s.skin], 60); }); },
+    on: function (c) { return this.far(c, [this.ink, this.light()]); }
+  };
+
+  // =========================================================================
+  //  ATTRIBUTE TABLES
+  // =========================================================================
+
+  // ---- HEAD (face shape + ears; skin-coloured, ink outline) -----------------
+  function neck(X) {
+    T(8, 11, "edgeR", X.ink); T(10, 11, "edgeL", X.ink); T(9, 11, "solid", X.skin);
+  }
+  function faceDetail(X) {
+    var s = stream("head.detail")(), k = X.ink;
+    if (s < 0.44) return;
+    if (s < 0.58) T(8, 8, 221, k, null);                               // mole
+    else if (s < 0.72) { var r = X.col("h.dot", LIPS, [X.skin], 60); T(8, 8, 221, r, null); T(10, 8, 221, r, null); }
+    else { var p = X.col("h.blush", PINKS, [X.skin], 40); T(8, 8, 189, p, null); T(10, 8, 189, p, null); }
+  }
+  function ears(X, hoop) {
+    var s = X.skin, k = X.ink, u = stream("head.ear");
+    var opts = [[201, 8], [249, 3], [250, 3], [62, 4], [237, 3], [253, 2]];
+    var g = wsel(opts, u(), 1)[0];
+    var ec = hoop ? X.col("h.hoop", GOLDS, [s], 70)
+                  : (g === 62 ? X.col("h.earc", LIPS, [s], 60) : X.col("h.earc", GOLDS.concat([["Ink", k, 6]]), [s], 70));
+    [6, 12].forEach(function (x) {
+      var o = x === 12 ? { fx: 1 } : null;
+      T(x, 7, "solid", s); T(x, 8, "solid", s);
+      T(x, 7, "earTop", k, null, o);
+      if (hoop) T(x, 8, 207, ec, null); else T(x, 8, g, ec, null, o);
+    });
+  }
+  function hRound(X, hoop) {
+    var s = X.skin, k = X.ink;
+    R(8, 5, 10, 5, s); T(7, 5, "rcTL", s); T(11, 5, "rcTL", s, null, { fx: 1 });
+    R(7, 6, 11, 10, s);
+    T(7, 5, "rTL", k); T(11, 5, "rTL", k, null, { fx: 1 });
+    for (var x = 8; x <= 10; x++) T(x, 5, "hlineU", k);
+    for (var y = 6; y <= 9; y++) { T(7, y, "barL", k); T(11, y, "barL", k, null, { fx: 1 }); }
+    T(7, 10, "jawL", k); T(11, 10, "jawL", k, null, { fx: 1 });
+    T(8, 10, "hlineB", k); T(10, 10, "hlineB", k); T(9, 10, "chin", k);
+    ears(X, hoop); neck(X); faceDetail(X);
+  }
+  function hSquare(X) {
+    var s = X.skin, k = X.ink;
+    R(7, 5, 11, 10, s);
+    T(7, 5, "cTL", k); T(11, 5, "cTL", k, null, { fx: 1 });
+    for (var x = 8; x <= 10; x++) T(x, 5, "hlineU", k);
+    for (var y = 6; y <= 9; y++) { T(7, y, "barL", k); T(11, y, "barL", k, null, { fx: 1 }); }
+    T(7, 10, "cornBL", k); T(11, 10, "cornBL", k, null, { fx: 1 });
+    T(8, 10, "hlineB", k); T(10, 10, "hlineB", k); T(9, 10, "chin", k);
+    neck(X); faceDetail(X);
+  }
+  function hPointed(X) {
+    var s = X.skin, k = X.ink;
+    R(7, 5, 11, 8, s);
+    T(7, 5, "cTL", k); T(11, 5, "cTL", k, null, { fx: 1 });
+    for (var x = 8; x <= 10; x++) T(x, 5, "hlineU", k);
+    for (var y = 6; y <= 8; y++) { T(7, y, "barL", k); T(11, y, "barL", k, null, { fx: 1 }); }
+    R(8, 9, 10, 9, s); T(7, 9, "dR", s); T(11, 9, "dR", s, null, { fx: 1 });
+    T(7, 9, "dRo", k); T(11, 9, "dRo", k, null, { fx: 1 });
+    T(9, 10, "solid", s); T(8, 10, "dR", s); T(10, 10, "dR", s, null, { fx: 1 });
+    T(8, 10, "dRo", k); T(10, 10, "dRo", k, null, { fx: 1 });
+    neck(X); faceDetail(X);
+  }
+  function hWide(X) {
+    var s = X.skin, k = X.ink;
+    R(6, 6, 12, 10, s);
+    corner(6, 6, "rcTL", s); corner(12, 6, "rcTL", s, { fx: 1 });
+    corner(6, 10, "rcTL", s, { fy: 1 }); corner(12, 10, "rcTL", s, { fx: 1, fy: 1 });
+    T(6, 6, "rTL", k); T(12, 6, "rTL", k, null, { fx: 1 });
+    for (var x = 7; x <= 11; x++) T(x, 6, "hlineU", k);
+    for (var y = 7; y <= 9; y++) { T(6, y, "barL", k); T(12, y, "barL", k, null, { fx: 1 }); }
+    T(6, 10, "jawL", k); T(12, 10, "jawL", k, null, { fx: 1 });
+    for (x = 7; x <= 11; x++) T(x, 10, "hlineB", k);
+    T(9, 10, "chin", k);
+    X.noBrow = true; neck(X); faceDetail(X);
+  }
+  function hSkull(X) {
+    var s = X.skin;
+    R(8, 5, 10, 5, s); corner(7, 5, "rcTL", s); corner(11, 5, "rcTL", s, { fx: 1 });
+    R(7, 6, 11, 8, s);
+    corner(7, 9, "rcTL", s, { fy: 1 }); corner(11, 9, "rcTL", s, { fx: 1, fy: 1 }); R(8, 9, 10, 9, s);
+    R(8, 10, 10, 10, s);
+    T(9, 11, 179, s, null);
+    X.socket = true; X.noBrow = true;
+  }
+  var HEADS = [
+    ["Round", 30, function (X) { hRound(X, false); }],
+    ["Square", 22, hSquare],
+    ["Pointed", 16, hPointed],
+    ["Wide", 14, hWide],
+    ["Hoops", 10, function (X) { hRound(X, true); }],
+    ["Skull", 8, hSkull]
+  ];
+
+  // ---- BODY (torso, shoulders, chest marks) -------------------------------------
+  function bodyBase(X, a, b) {
+    var s = X.skin, k = X.ink;
+    X.bx0 = a; X.bx1 = b;
+    R(a, 12, b, 18, s);
+    T(a, 12, "shL", k); T(b, 12, "shL", k, null, { fx: 1 });
+    for (var x = a + 1; x <= b - 1; x++) if (x !== 9) T(x, 12, "hlineT", k);
+    for (var y = 13; y <= 18; y++) { T(a, y, "barL", k); T(b, y, "barL", k, null, { fx: 1 }); }
+    for (y = 15; y <= 18; y++) { T(a + 1, y, "midV", k); T(b - 1, y, "midV", k); }
+  }
+  function nipples(X, x0, x1) {
+    var u = stream("body.nip");
+    var list = [[237, 8], [251, 6], [62, 5], [238, 4], [143, 4], [205, 3]];
+    var g = wsel(list, u(), 1)[0], k = X.ink;
+    var fg = k, box = null;
+    if (g === 62) fg = X.col("b.nip", LIPS, [X.skin], 60);
+    if (g === 251) box = X.col("b.nipbox", PINKS.concat(LIGHTS), [X.skin, k], 40);
+    T(x0, 16, g, fg, box); T(x1, 16, g, fg, box);
+  }
+  function collar(X) { T(8, 13, "brow", X.ink); T(10, 13, "brow", X.ink); }
+  var BODIES = [
+    ["Broad", 30, function (X) {
+      bodyBase(X, 5, 13); collar(X); nipples(X, 7, 11);
+      if (stream("body.abs")() < 0.3) { T(8, 18, "brow", X.ink); T(10, 18, "brow", X.ink); }
+    }],
+    ["Narrow", 22, function (X) { bodyBase(X, 6, 12); collar(X); nipples(X, 8, 10); }],
+    ["Muscle", 16, function (X) {
+      var k = X.ink; bodyBase(X, 5, 13); collar(X);
+      T(6, 15, "barL", k); T(6, 16, "barL", k); T(6, 17, "jawL", k); T(7, 17, "hlineB", k); T(8, 17, "jawL", k, null, { fx: 1 });
+      T(12, 15, "barL", k, null, { fx: 1 }); T(12, 16, "barL", k, null, { fx: 1 });
+      T(12, 17, "jawL", k, null, { fx: 1 }); T(11, 17, "hlineB", k); T(10, 17, "jawL", k);
+      nipples(X, 7, 11);
+    }],
+    ["Soft", 20, function (X) { bodyBase(X, 5, 13); collar(X); T(9, 15, 25, X.ink, null); }]
+  ];
+
+  // ---- HEAD PIECE (hair / hats) -------------------------------------------------
+  function hairTop(c) {
+    corner(6, 4, "rcTL", c); corner(12, 4, "rcTL", c, { fx: 1 });
+    R(7, 4, 11, 4, c); R(6, 5, 12, 5, c);
+    R(6, 6, 7, 6, c); R(11, 6, 12, 6, c);
+  }
+  var PIECES = [
+    ["None", 18, function (X) {}],
+    ["Bob", 18, function (X) {
+      var c = X.col("p.hair", HAIR, [X.skin], 60);
+      hairTop(c); R(8, 6, 10, 6, c);
+      for (var x = 7; x <= 11; x++) T(x, 6, "bangs", c, X.skin);
+      for (var y = 7; y <= 9; y++) { R(6, y, 7, y, c); R(11, y, 12, y, c); }
+      corner(6, 10, "rcTL", c, { fy: 1 }); corner(12, 10, "rcTL", c, { fx: 1, fy: 1 });
+      R(6, 9, 6, 9, c);
+      X.noBrow = true;
+    }],
+    ["Curly", 12, function (X) {
+      var c = X.col("p.hair", HAIR, [X.skin], 60), k = X.far(c, [X.ink, X.light()]);
+      hairTop(c);
+      for (var y = 7; y <= 8; y++) { R(6, y, 7, y, c); R(11, y, 12, y, c); }
+      for (var yy = 4; yy <= 8; yy++) for (var x = 6; x <= 12; x++) {
+        var inHair = yy <= 5 || ((yy === 6 || yy === 7 || yy === 8) && (x <= 7 || x >= 11));
+        if (inHair && !(yy === 4 && (x === 6 || x === 12))) T(x, yy, 245, k, null, { rot: 1 });
+      }
+    }],
+    ["Striped", 12, function (X) {
+      var c = X.col("p.hair", HAIR, [X.skin], 60), st = X.col("p.stripe", VIVID.concat(LIGHTS), [c, X.skin], 80);
+      hairTop(c);
+      for (var y = 7; y <= 8; y++) { R(6, y, 7, y, c); R(11, y, 12, y, c); }
+      for (var yy = 4; yy <= 8; yy++) for (var x = 6; x <= 12; x++) {
+        var inHair = yy <= 5 || (x <= 7 || x >= 11);
+        if (!inHair || (yy === 4 && (x === 6 || x === 12)) || x === 9) continue;
+        T(x, yy, x < 9 ? 167 : 166, st, c);
+      }
+    }],
+    ["Hatched", 10, function (X) {
+      var c = X.col("p.hair", HAIR.concat(LIGHTS), [X.skin], 60), k = X.far(c, [X.ink, X.light()]);
+      hairTop(c);
+      for (var y = 7; y <= 8; y++) { R(6, y, 7, y, c); R(11, y, 12, y, c); }
+      for (var yy = 4; yy <= 8; yy++) for (var x = 6; x <= 12; x++) {
+        var inHair = yy <= 5 || (x <= 7 || x >= 11);
+        if (inHair && !(yy === 4 && (x === 6 || x === 12))) T(x, yy, 189, k, c);
+      }
+    }],
+    ["Cap", 12, function (X) {
+      var c = X.col("p.hat", CLOTH, [X.skin], 70), br = X.col("p.brim", BRIMS, [c], 60);
+      corner(7, 3, "rcTL", c); corner(11, 3, "rcTL", c, { fx: 1 });
+      R(8, 3, 10, 3, c); R(6, 4, 12, 4, c); R(6, 5, 12, 5, c);
+      for (var x = 7; x <= 13; x++) T(x, 5, "hlineB", br);
+      T(9, 4, 147, X.far(c, [X.ink, X.light()]), c);
+      T(9, 2, 125, br, null);
+    }],
+    ["Fedora", 8, function (X) {
+      var c = X.col("p.hat", HATS, [X.skin], 70), band = X.col("p.band", LIGHTS.concat(GOLDS), [c], 80);
+      corner(7, 4, "rcTL", c); corner(11, 4, "rcTL", c, { fx: 1 });
+      R(8, 4, 10, 4, c); R(7, 5, 11, 5, c);
+      for (var x = 7; x <= 11; x++) T(x, 5, "hlineB", band);
+      for (x = 6; x <= 12; x++) T(x, 6, "brim3", c);
+      X.noBrow = true;
+    }],
+    ["Mohawk", 10, function (X) {
+      var c = X.col("p.hair", VIVID, [X.skin], 60);
+      T(9, 2, 199, c, null); T(8, 3, 199, c, null); T(10, 3, 199, c, null); T(9, 3, "solid", c);
+      R(8, 4, 10, 5, c);
+    }]
+  ];
+
+  // ---- EYES (+ brows) -----------------------------------------------------------
+  //  box: L light, G gold, I ink, null none   fg: I ink, R red, L light
+  var EYES = [
+    ["Stars", 14, { g: [201], box: "L", fg: "I" }],
+    ["Hearts", 10, { g: [62], box: null, fg: "R" }],
+    ["Dollars", 6, { g: [83], box: "L", fg: "I" }],
+    ["Smiles", 9, { g: [251, 252], box: "G", fg: "I" }],
+    ["Diamonds", 10, { g: [61], box: "L", fg: "I" }],
+    ["Skulls", 5, { g: [200], box: "I", fg: "L" }],
+    ["Happy", 12, { g: [155], box: null, fg: "I" }],
+    ["Sleepy", 8, { g: ["brow"], box: null, fg: "I" }],
+    ["Dots", 10, { g: [143], box: null, fg: "I" }],
+    ["Rings", 8, { g: [205], box: null, fg: "I" }]
+  ];
+  function eyeSpec(X, fam, r, side) {
+    var f = fam[2], g = f.g[Math.floor(r() * f.g.length)];
+    var box = null, fg = X.ink;
+    if (X.socket) return { g: g, box: X.ink, fg: X.skin };
+    if (f.box === "L") box = X.col("e.box", LIGHTS, [X.ink, X.skin], 60);
+    else if (f.box === "G") box = X.col("e.gold", GOLDS, [X.ink, X.skin], 60);
+    else if (f.box === "I") box = X.ink;
+    if (f.fg === "R") fg = X.col("e.red", LIPS, [X.skin], 70);
+    else if (f.fg === "L") fg = X.far(box || X.skin, [X.light(), X.skin, X.ink]);
+    else if (box) fg = X.far(box, [X.ink, X.light()]);
+    return { g: g, box: box, fg: fg };
+  }
+  function eyeWork(X, entry) {
+    var r = stream("eyes.glyph");
+    var L = eyeSpec(X, entry, r), Rr = L;
+    if (stream("eyes.alt")() < 0.12) {
+      var other = wsel(EYES, stream("eyes.alt2")(), 1);
+      Rr = eyeSpec(X, other, r);
+    } else r();
+    [[8, L], [10, Rr]].forEach(function (p) {
+      if (p[1].box) T(p[0], 7, "solid", p[1].box);
+      T(p[0], 7, p[1].g, p[1].fg, null);
+    });
+    var bs = stream("eyes.brow")();
+    if (!X.noBrow) {
+      if (bs < 0.5) { T(8, 6, "brow", X.ink); T(10, 6, "brow", X.ink); }
+      else if (bs < 0.75) { T(8, 6, 166, X.ink, null); T(10, 6, 167, X.ink, null); }
+    }
+  }
+
+  // ---- NOSE ----------------------------------------------------------------------------------
+  var NOSES = [
+    ["Long", 18, function (X) { T(9, 7, "noseV", X.ink); T(9, 8, "noseF", X.ink); }],
+    ["Caret", 16, function (X) { T(9, 8, 155, X.ink, null); }],
+    ["Arrow", 8, function (X) { T(9, 8, 163, X.ink, null); }],
+    ["Nostrils", 16, function (X) { T(9, 8, "nostril", X.ink); }],
+    ["Dot", 14, function (X) { T(9, 8, 125, X.ink, null); }],
+    ["Vee", 10, function (X) { T(9, 8, 171, X.ink, null); }],
+    ["Button", 10, function (X) { T(9, 8, 205, X.ink, null); }],
+    ["Slot", 8, function (X) { T(9, 8, "slot", X.ink); }]
+  ];
+
+  // ---- MOUTH ---------------------------------------------------------------------------------
+  var MOUTHS = [
+    ["Lips", 24, function (X) { T(9, 9, "brow", X.ink, X.lip()); }],
+    ["Grin", 14, function (X) {
+      var t = X.col("m.teeth", TEETH, [X.ink], 90);
+      for (var x = 8; x <= 10; x++) T(x, 9, 190, t, X.ink);
+    }],
+    ["Open", 10, function (X) {
+      var t = X.col("m.teeth", TEETH, [X.ink], 90), l = X.lip();
+      T(8, 9, "diagBL", X.ink, l); T(10, 9, "diagBL", X.ink, l, { fx: 1 }); T(9, 9, "brow", X.ink, t);
+    }],
+    ["Flat", 14, function (X) { T(9, 9, "brow", X.ink, null); }],
+    ["Smile", 14, function (X) { T(9, 9, "smile", X.ink); }],
+    ["Kiss", 8, function (X) { T(9, 9, 62, X.lip(), null); }],
+    ["Oh", 8, function (X) { T(9, 9, 207, X.ink, null); }],
+    ["Wide Lips", 8, function (X) { for (var x = 7; x <= 11; x++) T(x, 9, "brow", X.ink, X.lip()); }]
+  ];
+
+  // ---- ATTIRE (clothes / jewellery / tattoos, painted over the body) -----------------------
+  function clothFill(X, c) {
+    var a = X.bx0, b = X.bx1;
+    for (var y = 12; y <= 18; y++) for (var x = a; x <= b; x++) if (!(x === 9 && y === 12)) T(x, y, "solid", c);
+    corner(a, 12, "rcTL", c); corner(b, 12, "rcTL", c, { fx: 1 });
+  }
+  function seams(X, c, bg) {
+    var k = X.far(bg, [X.ink, c]);
+    for (var y = 15; y <= 18; y++) { T(X.bx0 + 1, y, "midV", k, bg); T(X.bx1 - 1, y, "midV", k, bg); }
+  }
+  var ATTIRES = [
+    ["Bare", 20, function (X) {}],
+    ["Tracksuit", 10, function (X) {
+      var P = X.col("a.p", CLOTH, [X.skin], 70), Tm = X.col("a.t", LIGHTS, [P], 90), a = X.bx0, b = X.bx1;
+      clothFill(X, P);
+      T(a, 13, "shL", Tm, P); T(b, 13, "shL", Tm, P, { fx: 1 });
+      T(a + 1, 13, "hlineT", Tm, P); T(b - 1, 13, "hlineT", Tm, P);
+      for (var y = 14; y <= 18; y++) { T(a, y, "barL", Tm, P); T(b, y, "barL", Tm, P, { fx: 1 }); }
+      for (y = 13; y <= 18; y++) T(9, y, "midV", Tm, P);
+      seams(X, Tm, P);
+      T(b - 2, 15, 246, Tm, P);
+    }],
+    ["Suit", 9, function (X) {
+      var J = X.col("a.p", SUITS, [X.skin], 70), Wc = X.col("a.shirt", LIGHTS, [J], 90);
+      var Te = X.col("a.tie", LIPS, [Wc, J], 70);
+      clothFill(X, J);
+      for (var y = 12; y <= 14; y++) for (var x = 8; x <= 10; x++) T(x, y, "solid", Wc);
+      T(9, 12, "solid", X.skin); T(8, 15, "solid", Wc); T(10, 15, "solid", Wc);
+      for (y = 13; y <= 16; y++) T(9, y, "solid", Te);
+      T(9, 18, 205, X.far(J, [Wc, X.ink]), null);
+      T(X.bx1 - 2, 16, "brow", Wc, null);
+      seams(X, Wc, J);
+    }],
+    ["Sweater", 11, function (X) {
+      var P = X.col("a.p", CLOTH, [X.skin], 70), Tm = X.col("a.t", LIGHTS, [P], 90);
+      var sets = [[182, 217, 182, 217], [62, 62, 62, 62], [201, 201, 201, 201], [254, 254, 254, 254]];
+      var s = sets[Math.floor(stream("a.pat")() * sets.length)];
+      clothFill(X, P);
+      T(8, 12, "hlineT", Tm, P); T(10, 12, "hlineT", Tm, P);
+      T(8, 15, s[0], Tm, P); T(9, 15, s[1], Tm, P); T(10, 15, s[2], Tm, P);
+      for (var x = 7; x <= 11; x++) T(x, 16, s[3], Tm, P);
+      seams(X, Tm, P);
+    }],
+    ["Tank", 10, function (X) {
+      var P = X.col("a.p", CLOTH, [X.skin], 70), Tm = X.col("a.t", LIGHTS.concat(VIVID), [P], 80);
+      for (var y = 16; y <= 18; y++) for (var x = X.bx0 + 1; x <= X.bx1 - 1; x++) T(x, y, "plaid", Tm, P);
+      T(X.bx0 + 1, 15, "barL", X.ink); T(X.bx1 - 1, 15, "barL", X.ink, null, { fx: 1 });
+    }],
+    ["Tattoos", 14, function (X) {
+      var words = ["tech-no", "pixel", "hodl", "XTZ", "gm", "love", "666", "1337", "ape", "punk", "dead", "pfp"];
+      var width = X.bx1 - X.bx0 - 1;
+      var fit = words.filter(function (w) { return w.length <= width; });
+      var w = fit[Math.floor(stream("a.word")() * fit.length)];
+      var c = X.col("a.ink", TATS, [X.skin], 90);
+      var x0 = 9 - Math.floor(w.length / 2);
+      for (var i = 0; i < w.length; i++) {
+        var ch = w.charCodeAt(i), g;
+        if (ch >= 65 && ch <= 90) g = 1 + ch - 65;            // uppercase A-Z
+        else if (ch >= 97 && ch <= 122) g = 33 + ch - 97;     // lowercase a-z
+        else if (ch === 48) g = 73;
+        else if (ch >= 49 && ch <= 57) g = 64 + ch - 49;
+        else g = 74;
+        T(x0 + i, 14, g, c, null);
+      }
+      var u = stream("a.sleeve"), list = [201, 217, 233, 230, 62, 251, 182];
+      for (var y = 15; y <= 17; y++) {
+        T(X.bx0, y, list[Math.floor(u() * list.length)], c, null);
+        T(X.bx1, y, list[Math.floor(u() * list.length)], c, null, { fx: 1 });
+      }
+    }],
+    ["Jersey", 10, function (X) {
+      var P = X.col("a.p", CLOTH, [X.skin], 70), Tm = X.col("a.t", LIGHTS, [P], 90);
+      var n = Math.floor(stream("a.num")() * 100);
+      var d = function (v) { return v === 0 ? 73 : 63 + v; };
+      clothFill(X, P);
+      T(8, 12, "hlineT", Tm, P); T(10, 12, "hlineT", Tm, P);
+      T(8, 15, 82, Tm, P); T(9, 15, d(Math.floor(n / 10)), Tm, P); T(10, 15, d(n % 10), Tm, P);
+      for (var y = 13; y <= 18; y++) { T(X.bx0, y, "midV", Tm, P); T(X.bx1, y, "midV", Tm, P); }
+      seams(X, Tm, P);
+    }],
+    ["Chain", 16, function (X) {
+      var c = X.col("a.chain", GOLDS, [X.skin], 80);
+      var pend = [249, 250, 251, 252, 217, 62];
+      T(8, 12, 166, c, X.skin); T(10, 12, 167, c, X.skin);
+      T(9, 13, pend[Math.floor(stream("a.pend")() * pend.length)], c, null);
+    }]
+  ];
+
+  // =========================================================================
+  //  COMPOSE ONCE, in tile space. The seed is spent here and only here.
+  // =========================================================================
+  var head   = choose(HEADS,   "head",   "head");
+  var body   = choose(BODIES,  "body",   "body");
+  var attire = choose(ATTIRES, "attire", "attire");
+  var piece  = choose(PIECES,  "piece",  "piece");
+  var eyes   = choose(EYES,    "eyes",   "eyes");
+  var nose   = choose(NOSES,   "nose",   "nose");
+  var mouth  = choose(MOUTHS,  "mouth",  "mouth");
+
+  body[2](X);        // torso first, so attire knows the body width
+  attire[2](X);
+  head[2](X);
+  piece[2](X);
+  eyeWork(X, eyes);
+  nose[2](X);
+  mouth[2](X);
+
+  alea.features({
+    "Background": bgPick[0],
+    "Head": head[0],
+    "Body": body[0],
+    "Skin": skinPick[0],
+    "Attire": attire[0],
+    "Head Piece": piece[0],
+    "Eyes": eyes[0],
+    "Nose": nose[0],
+    "Mouth": mouth[0]
+  });
+
+  // =========================================================================
+  //  RENDER: the buffer is fixed, only the scale changes
+  // =========================================================================
+  var canvas = document.createElement("canvas");
+  document.body.appendChild(canvas);
+  var ctx = canvas.getContext("2d");
+
+  function draw() {
+    var side = Math.min(window.innerWidth || 0, window.innerHeight || 0) || 1000;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(side * dpr);
+    canvas.height = Math.round(side * dpr);
+    canvas.style.width = side + "px";
+    canvas.style.height = side + "px";
+    canvas.style.margin = Math.max(0, (window.innerHeight - side) / 2) + "px auto";
+    var cell = canvas.width / W;
+    for (var y = 0; y < W; y++) {
+      var x = 0;
+      while (x < W) {
+        var c = PIX[y * W + x], x2 = x + 1;
+        while (x2 < W && PIX[y * W + x2] === c) x2++;
+        ctx.fillStyle = c;
+        var ax = Math.round(x * cell), bx = Math.round(x2 * cell);
+        var ay = Math.round(y * cell), by = Math.round((y + 1) * cell);
+        ctx.fillRect(ax, ay, bx - ax, by - ay);
+        x = x2;
+      }
+    }
+  }
+
+  window.addEventListener("resize", draw);
+
+  var drawn = false;
+  function start() {
+    if (drawn) return;
+    drawn = true;
+    draw();
+    alea.ready();
+  }
+  requestAnimationFrame(start);
+  setTimeout(start, 100);
+})();
+</script>
+<script>
+  // Declared parameters. 0 = let the seed decide, 1..n = force that variant.
+  // Each attribute is independent, so any combination is valid.
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+</script>
+<script>
+  // Declared parameters. Edit here or in the studio panel; they are the same
+  // thing. Written on chain at publish, and read by your code as
+  // alea.param(id, fallback).
+  window.$alea = window.$alea || {};
+  window.$alea.paramsSchema = [
+    {"id":"bg","label":"Background colour","type":"bool","default":false,"hint":"0 seed | 1 Sun 2 Royal 3 Candy 4 Mist 5 Sky 6 Violet 7 Rose 8 Void 9 Mint 10 Gold 11 Teal 12 Lime 13 Coral"},
+    {"id":"head","label":"Head","type":"bool","default":false,"hint":"0 seed | 1 Round 2 Square 3 Pointed 4 Wide 5 Hoops 6 Skull"},
+    {"id":"body","label":"Body","type":"bool","default":false,"hint":"0 seed | 1 Broad 2 Narrow 3 Muscle 4 Soft"},
+    {"id":"skin","label":"Skin colour","type":"bool","default":false,"hint":"0 seed | 1 Peach 2 Sand 3 Cocoa 4 Sun 5 Candy 6 Mist 7 Sky 8 Frog 9 Mint 10 Ash 11 Gold"}
+  ];
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
  },
  "backwall": "screen",
  "canopy": "vault",
- "atrium": { "backdrop": "glow", "works": "off" },
+ "atrium": { "backdrop": "glow", "fronts": 2, "works": "stills" },
  "guestbook": { "until": "2027-01-01T00:00:00-05:00" },
  "season": { "look": "christmas", "until": "2026-12-28T05:00:00Z" },
  "house": { "look": "flow", "where": "outside", "inside": true },
