@@ -27,5 +27,8 @@
   { "file": "lfg-cattitude/cattitude.m4a", "to": "works/guests/lfg-cattitude/cattitude.m4a", "sha256": "21b44c69d76f44b00e0ebc9e477c13cd90aa86c85dbcd50c7fbc000fe0ce8192", "bytes": 5002174, "what": "The Purrancers, Cattitude: the plain mix, AAC 192k" },
   { "file": "lfg-cattitude/sound.json", "to": "works/guests/lfg-cattitude/sound.json", "sha256": "ac8bb603f80bd626dc8474aada1d7baa474e970e92b514794b6fd6fbb8199a3a", "bytes": 1427363, "what": "what the song does at each moment, from the show's own map of it" },
   { "file": "lfg-cattitude/guest.json", "to": "works/guests/lfg-cattitude/guest.json", "sha256": "f81fb646d8786f4e0fd5adf6bf1611878acf87f791e0705ab6825144b83aa4f7", "bytes": 342, "what": "his credit and his piece's options" }
+ ],
+ "folders": [
+  { "file": "aleatory", "to": "guests/aleatory", "files": 307, "sha256": "6515c91275cb1459a277e9ccaf809320b5bee82aa4180ab9169728b487fa8c0a", "what": "the atrium wall's works from Aleatory" }
  ]
 }
