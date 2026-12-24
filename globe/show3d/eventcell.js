@@ -1,0 +1,1 @@
+export const WALL_Z=15.15;const UNDER=-4.45,DOWN=-2.5,OUT=30.5,STAFF=7.9;export function cellAt(x,y,z){const r=Math.hypot(x,z+4);if(y<DOWN&&r>OUT)return"plaza";if(y<UNDER)return"lounge";if(y<DOWN)return r>=11.5&&Math.abs(x)<STAFF&&z>6?"green":"lobby";return z>WALL_Z?"back":"hall"}

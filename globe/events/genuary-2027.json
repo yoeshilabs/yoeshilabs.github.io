@@ -47,6 +47,7 @@
  "floor": { "pieces": "both" },
  "gallery": [],
  "rooms": true,
+ "jukebox": true,
  "relay": "https://sphere-relay.lounge-relay.workers.dev",
  "relayEvent": "gen27",
  "pieces": [
