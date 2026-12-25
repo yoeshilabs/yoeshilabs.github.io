@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An Acoustic Christmas Morning · Yoeshi</title>
+<meta name="description" content="It's Christmas morning, and there are two channels on the television. One song, two ways. Play it here.">
+<meta name="theme-color" content="#0b0807">
+<link rel="canonical" href="https://yoeshi.art/christmas/">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="An Acoustic Christmas Morning · Yoeshi">
+<meta property="og:description" content="It's Christmas morning, and there are two channels on the television. One song, two ways. Play it here.">
+<meta property="og:url" content="https://yoeshi.art/christmas/">
+<meta property="og:image" content="https://yoeshi.art/christmas/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An old wooden television on Christmas morning. On its screen, eight cartoon cats stand together, the white cat in front with a red guitar.">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'unsafe-inline'; script-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="preload" as="image" href="room/wide.jpg" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="room/tall.jpg" media="(max-aspect-ratio: 1/1)">
+<style>
+@font-face { font-family: "League Gothic"; src: url(league-gothic.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Nunito; src: url(nunito.woff2) format("woff2"); font-weight: 200 1000; font-display: swap; }
+:root { --ink: #fff7ef; --gold: #ffd36e; --ground: #0b0807; --soft: rgba(255,247,239,.74); --line: rgba(255,225,170,.2); --strip: 84px; }
+* { box-sizing: border-box; }
+html { background: var(--ground); }
+body { margin: 0; font: 400 17px/1.55 Nunito, ui-rounded, system-ui, sans-serif; color: var(--ink); background: var(--ground); }
+a { color: inherit; } a:focus-visible, button:focus-visible, iframe:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.stage { height: calc(100vh - var(--strip)); height: calc(100svh - var(--strip)); min-height: 340px; position: relative; overflow: hidden; background: radial-gradient(60% 70% at 40% 45%, #3a2415, #14100b 75%); }
+.stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.strip { min-height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 12px 28px; padding: 8px max(24px, env(safe-area-inset-left)); border-top: 1px solid var(--line); }
+h1 { font: 400 clamp(28px, 2.6vw, 38px)/1 "League Gothic", Oswald, "Arial Narrow", sans-serif; letter-spacing: .02em; margin: 0; color: var(--gold); } h1 small { display: block; font: 600 14px/1.3 Nunito, system-ui, sans-serif; letter-spacing: 0; color: var(--soft); margin-top: 5px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 17px; border-radius: 999px; font: 650 15px/1 Nunito, system-ui, sans-serif; text-decoration: none; color: var(--ink); background: rgba(255,247,239,.08); border: 1px solid var(--line); cursor: pointer; white-space: nowrap; } .pill:hover { background: rgba(255,247,239,.16); border-color: rgba(255,225,170,.45); }
+main > section { max-width: 1040px; margin: 0 auto; padding: 64px 24px 0; } .lead { font-size: clamp(20px, 2vw, 25px); line-height: 1.45; max-width: 34em; margin: 0; }
+h2 { font: 400 30px/1.05 "League Gothic", Oswald, "Arial Narrow", sans-serif; letter-spacing: .02em; color: var(--gold); margin: 0 0 10px; } h3 { font: 700 17px/1.35 Nunito, system-ui, sans-serif; margin: 0 0 4px; }
+.posts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 28px; } .posts b { margin-right: 8px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 56px; } p { margin: 0 0 12px; } .soft { color: var(--soft); } dl { margin: 0; } dt { font-weight: 700; margin-top: 14px; } dt:first-child { margin-top: 0; } dd { margin: 0; color: var(--soft); }
+kbd { font: 700 13px/1 Nunito, system-ui, sans-serif; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255,247,239,.07); }
+footer { max-width: 1040px; margin: 64px auto 0; padding: 22px 24px 40px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; }
+@media (max-width: 760px) { :root { --strip: 118px; } .strip { flex-direction: column; align-items: stretch; justify-content: center; gap: 9px; padding: 9px 14px; } h1 { font-size: 27px; } h1 small span { display: none; } h1 small { display: inline; margin-left: 8px; font-size: 13px; } nav { gap: 6px; } nav .pill span { display: none; } nav .pill { flex: 1 1 0; justify-content: center; padding: 0 10px; font-size: 14px; } .fill { display: none; } main > section { padding: 44px 20px 0; } .two { grid-template-columns: 1fr; gap: 34px; } }
+@media (max-height: 460px) and (orientation: landscape) { :root { --strip: 0px; } .stage { min-height: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="stage"><iframe id="room" src="room/" title="An Acoustic Christmas Morning, the interactive piece: a living room with an old television, two channels, gifts and bells" allow="autoplay; fullscreen"></iframe></div>
+  <div class="strip">
+    <h1>An Acoustic Christmas Morning <small>Yoeshi<span>, December 25, 2026</span></small></h1>
+    <nav aria-label="Around the piece">
+      <button class="pill fill" id="fill" type="button">Full screen</button>
+      <a class="pill" href="https://youtu.be/-Uhw1KmYBv8" target="_blank" rel="noopener" aria-label="Watch on YouTube"><span>Watch on&nbsp;</span>YouTube</a>
+      <a class="pill" href="https://aethrmusik.com/release/acoustic-christmas-remix" target="_blank" rel="noopener" aria-label="Listen on AethrMusik"><span>Listen on&nbsp;</span>AethrMusik</a>
+      <a class="pill" href="https://teia.art/objkt/888049" target="_blank" rel="noopener" aria-label="The piece on Teia"><span>The piece on&nbsp;</span>Teia</a>
+    </nav>
+  </div>
+  <section><p class="lead">It's Christmas morning, and there are two channels on the television. One song, two ways. My heARTfelt gift to you to enjoy with the family on Christmas Day.</p></section>
+  <section class="two">
+    <div><h2>Channel 1</h2><h3>Acoustic Christmas</h3><p class="soft">The original I recorded in 2012 with my band, Acoustic Encouragement: Joanie Ferguson and Walter Kevin Vines.</p></div>
+    <div><h2>Channel 2</h2><h3>Acoustic Christmas (Remix)</h3><p class="soft">A music video and music production created by me with the assistance of Claude Code. Featuring The Purrancers, my autonomous band, within my custom gamified digital event center called The Globe.</p></div>
+  </section>
+  <section class="two">
+    <div><h2>Play with the room</h2><p class="soft">Press START to turn the television on. Turn the dial to change the channel. Tap the picture to sit closer. Then ring the bells, shake the snow globe, and pull the ribbon on a gift to see what's inside.</p>
+      <p class="soft">Keys: <kbd>1</kbd> and <kbd>2</kbd> for the channels, <kbd>Space</kbd> to start and stop, <kbd>R</kbd> to restart, <kbd>P</kbd> for power, <kbd>M</kbd> for sound.</p></div>
+    <div id="credits"><h2>Credits</h2><dl>
+      <dt>Song and voice</dt><dd>Yoeshi</dd>
+      <dt>The 2012 recording, with Acoustic Encouragement</dt><dd>Joanie Ferguson: backing vocals, percussion and bells</dd><dd>Walter Kevin Vines: bass vocals and bass guitar</dd>
+      <dt>Remix</dt><dd>Yoeshi &amp; Autonomous</dd>
+      <dt>Film and Globe</dt><dd>Yoeshi Labs x Claude Code</dd></dl></div>
+  </section>
+</main>
+<footer><a href="https://yoeshi.art/">yoeshi.art</a><span>Yoeshi Labs</span></footer>
+<script src="page.js"></script>
+</body>
+</html>
