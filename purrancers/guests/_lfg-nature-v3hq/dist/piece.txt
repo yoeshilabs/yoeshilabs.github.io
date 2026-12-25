@@ -85,7 +85,7 @@ Readout
   feed (the names of the fields at present supplied from outside).
 -->
 <html lang="en">
-<head><!--WALL-->
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cattitude</title>
