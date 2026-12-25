@@ -779,6 +779,45 @@ There too, by anybody's name, **Hide** takes them off your screen and **Mute** t
 
 The round map at the top right turns with you. The gold arrow is you, and the dots are the people in your room. Press a floor beside it to go there, or press the map for the whole house from the side. On a phone, it starts as a button. Firefox does not have it yet.
 
+## The wheel
+keys: side wheel, half wheel, wheel at the side, open the wheel, wheel in the globe
+ask: The small map | Dancing in the Globe | Getting around the Globe
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+In the Globe, click the view once, then press **Tab**: a half wheel opens at the side, with **You**, **Voice**, **People**, **Places** and **Help**. Move the mouse to turn it and click to go in. Tab closes it, and you walk on. On a phone, it is at the right edge.
+
+Your settings are in it. Under **People**, by anybody's name, **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. Firefox keeps a panel at the right for now, with your settings and the people in it.
+
+## The small map
+keys: small map, mini map, minimap, round map, map in the globe, map of the globe
+ask: The wheel | To the Lounge in the Globe | Getting around the Globe
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+The Globe has a small round map at the top right, and it turns with you. The gold arrow is you, and the dots are the people in your room. Press a floor beside it to go there, or press the map for the whole house from the side. On a phone, it starts as a button. Firefox does not have it yet.
+
+## Dancing in the Globe
+keys: dance in the globe, dance at the globe, dancing in the globe
+ask: The wheel | Getting around the Globe | The Globe
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+In the Globe, press **Q** and pick a dance or an expression from the half wheel at the bottom: your figure does it, and everyone near you sees it. The keys work too: 6 waves, 7 claps and 8 dances. On a phone, touch the bottom edge. Firefox has the three keys, without the wheel.
+
+## Your microphone in the Globe
+keys: change my microphone, choose my microphone, microphone in the globe, mic in the globe, check my mic
+ask: The wheel | Getting around the Globe | The Globe
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+In the Globe, click the view once, press **Tab** and open **Voice** at the side. **Check my mic** lets you choose which microphone the Globe listens to, and shows whether it works. Your microphone is off when you arrive: **M** turns it on and off.
+
+On a phone, Voice is in the wheel at the right edge. In Firefox, Check my mic is in the panel at the right.
+
+## To the Lounge in the Globe
+keys: lounge in the globe, lounge at the globe, lounge under the globe
+ask: The small map | The Lounge | Getting around the Globe
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+The Globe's own Lounge is at the bottom of the house, under the glass eye. From the lobby, take the stairs down. The small map at the top right takes you there too: press the Lounge beside it.
+
 ## Genuary
 keys: genuary, what is genuary, genuary 2027, #genuary, genuary27, art made with code in january
 ask: Genuary's themes | Entering Genuary | Genuary's prizes and rules | Visiting the Globe
@@ -834,7 +873,7 @@ only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
 link: Radiant Butterfly Queen on objkt | https://objkt.com/tokens/KT1SFZFrM55NRBVmJJsD1ZkancL2aSkBxGxM/3
 link: CATTITUDE on objkt | https://objkt.com/tokens/KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH/7
-On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one. It plays for everyone in the house: the picture across the whole dome, the sound through the hall, and the dance floor pulsing to the music. There are four to choose from:
+On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one. On a phone, go to the sound booth, and the buttons for the shows come up. It plays for everyone in the house: the picture across the whole dome, the sound through the hall, and the dance floor pulsing to the music. There are four to choose from:
 - **Radiant Butterfly Queen, "Pride" Remix**, by LMDesigns8
 - **Cattitude**, visuals by LoveFromGaia, song by The Purrancers
 - **Acoustic Christmas**, by Yoeshi
@@ -1563,7 +1602,7 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - take a picture | take a photo | take a screenshot | take pictures | take photos | can i film | can i record this => Your own screenshot keys do it. Where other people are in view, or talking, ask them first.
 - it is dark in here | it is so dark | too dark | it is too bright => The house is set for night, so the light on the dome can show. In the hall it calms down when someone steps on stage. If you see nothing at all, reload the page and give it a minute.
 - someone is being rude | someone is rude | someone is bothering me | someone is annoying me | someone is harassing me | being mean to me | report someone | report a person | block someone | there is a troll => I am sorry. Press Tab and find their name at the side, under **People** in the wheel: **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. At an event, tell the host, who can ask someone to leave. You can walk away from anyone here, too.
-- the wheel | side wheel | half wheel | wheel at the side | open the wheel | open the menu | open the settings | where are the settings | where is the menu | where is the panel | what does tab do | press tab | my mouse is gone | get my mouse back => Press Tab and a half wheel opens at the side: You, Voice, People, Places and Help. Move the mouse to turn it and click to go in. Tab closes it, and you walk on. On a phone, it is at the right edge. Firefox keeps a panel at the right for now, with your settings and the people in it, and so does the host.
+- the wheel | side wheel | half wheel | wheel at the side | open the wheel | open the menu | open the settings | where are the settings | where is the menu | where is the panel | what does tab do | press tab | my mouse is gone | get my mouse back => Click the view once, then press Tab: a half wheel opens at the side, with You, Voice, People, Places and Help. Move the mouse to turn it and click to go in. Tab closes it, and you walk on. On a phone, it is at the right edge. Firefox keeps a panel at the right for now, with your settings and the people in it, and so does the host.
 - small map | mini map | minimap | the map | round map | is there a map | read the map | what is the gold arrow | gold arrow | what are the dots | dots on the map | get to another floor | change floors => The round map at the top right turns with you. The gold arrow is you, and the dots are the people in your room. Press a floor beside it to go there, or press the map for the whole house from the side. On a phone, it starts as a button. Firefox does not have it yet.
 - how do i jump | can i jump | how do i run | can i run => Space jumps. Tap Shift to run, and tap it again to walk. On a phone, there is a Jump button, and pushing the stick well past its rim makes you run.
 - to the lobby | the lobby is | where is the lobby => The lobby is between the Lounge and the hall: one stair up from the Lounge, one stair down from the hall. The front desk is there, and so is the street door.
@@ -1596,7 +1635,7 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - enter genuary | join genuary | join in genuary | take part in genuary | participate in genuary | submit to genuary | =how do i submit my art | mint for genuary | wallet for genuary | =how do i enter | =how do i take part => Genuary is open to everyone, for one day or all 31. Make a piece from code, tag it **genuary27** and publish it on Aleatory in January. The steps are at **aleatory.art/genuary**. For this place you need no entry: you are already in.
 - what is genuary | is this genuary | is it genuary | what does genuary mean | about genuary | explain genuary => Genuary is a month of art made with code: one theme for each day of January, open to anyone. The themes and the rules are at **aleatory.art/genuary**. Ask me what is on and I will read you the Globe's own page.
 - who made cattitude | who did cattitude | who worked on cattitude | what is cattitude | about cattitude | partner on cattitude | partner for cattitude | partner in cattitude | collaborator on cattitude | with him on cattitude | with yoeshi on cattitude => Cattitude is a song The Purrancers play, with LoveFromGaia's projection across the Sphere's dome.
-- start a show | what can i watch | what can we watch | something to watch | start the show | put on a show | play a show | see a show | watch a show | show on the dome | shows can i | what shows | which shows | butterfly queen | lmdesigns8 | cattitude | =acoustic christmas | play acoustic christmas | watch acoustic christmas | what is acoustic christmas => On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one for everyone here: **P** starts the lit one, **O** picks the next. There is Radiant Butterfly Queen by LMDesigns8, Cattitude with visuals by LoveFromGaia, and Acoustic Christmas. The picture fills the dome and the dance floor pulses along.
+- start a show | what can i watch | what can we watch | something to watch | start the show | put on a show | play a show | see a show | watch a show | show on the dome | shows can i | what shows | which shows | butterfly queen | lmdesigns8 | cattitude | =acoustic christmas | play acoustic christmas | watch acoustic christmas | what is acoustic christmas => On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one for everyone here: **P** starts the lit one, **O** picks the next. On a phone, the buttons come up at the sound booth. There is Radiant Butterfly Queen by LMDesigns8, Cattitude with visuals by LoveFromGaia, and Acoustic Christmas, the original and the remix. The picture fills the dome and the dance floor pulses along.
 - the balcony | balconies | the booths upstairs | velvet booth | round booth | vip => The balconies are off the concourse at the top of the house, past the stair heads, with round velvet booths on each side. When the gates stand open, anyone may sit.
 - dance floor light | floor lit up | floor is lit | the floor is moving | floor light up | floor lights up | floor is glowing | lights in the floor | the floor pulse => The dance floor is a light of its own. While a show plays on the dome, it pulses out from the stage with the music, for everyone here at once.
 - jukebox in the globe | jukebox at the globe => The Jukebox stands on the small stage in the Lounge here. Pick a song there and everyone in the Lounge hears it.
@@ -1644,6 +1683,15 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - where are his songs | where are yoeshis songs | listen without a wallet | hear his songs | where is the music => @Asking for a song
 - what happened this week | what happened lately | what happened recently | what did yoeshi do this week => @What is new
 - how big is the globe | how many can the globe | play my own music at the globe | play music at the globe | my own music at the globe => @Hold an event
+- the wheel | open the wheel | wheel in the globe | wheel at the globe | menu thing in the globe | where is the menu in the globe | hide him | hide her | hide this guy | what is the wheel | what does tab do | press tab | tab key | my settings in the globe | settings in the globe | menu in the globe | settings at the globe | hide somebody in the globe | hide someone in the globe | hide a person in the globe | hide people in the globe | hide somebody at the globe | wheel in firefox | what is the half wheel | the menu in the globe => @The wheel
+- small map | mini map | minimap | round map | map in the globe | the map go | the map gone | lost the map | cannot see the map | cant see the map | map of the globe | map at the globe | globe have a map | no map in firefox | map in firefox | where is the map | change floors in the globe | another floor in the globe => @The small map
+- dance in the globe | dance at the globe | dancing in the globe | wave in the globe | wave at someone in the globe | emotes in the globe | my moves in the globe => @Dancing in the Globe
+- change my microphone | mic isnt working in the globe | mic is not working | mic isnt working | mic does not work | mic doesnt work | microphone is not working | microphone isnt working | change my mic | choose my microphone | choose my mic | which microphone | wrong microphone | wrong mic | another microphone | microphone in the globe | mic in the globe | mic is not working in the globe | nobody can hear me in the globe => @Your microphone in the Globe
+- to the lounge in the globe | get to the lounge in the globe | where is the lounge in the globe | get downstairs in the globe | the lounge in the globe from | find the lounge in the globe | globe lounge from the lobby | to the globes lounge | downstairs in the globe => @To the Lounge in the Globe
+- keys in the lounge | lounge keys => @Lounge controls
+- is he live right now | is yoeshi live right now | is he live now => @Event announcements
+- his logo look like => @unknown
+- how do i walk in the globe | see my figure | see my avatar | how do i move around the globe | get around the globe | keys for the globe | how do i move at the globe => @Getting around the Globe
 - sit down in the globe | my name in the globe | avatar in the globe | figure in the globe | robot in the globe | keys in the globe | how do i move in the globe => @Getting around the Globe
 - yoeshi performing | will yoeshi perform | yoeshi play live | yoeshi playing live | next concert => @What is next
 - get in touch | reach yoeshi | contact yoeshi | message yoeshi | write to yoeshi | email list | mailing list | newsletter => @Where to follow
