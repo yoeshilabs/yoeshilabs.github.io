@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PCrdeL32kfI2JJuuApSYUJCiSdiQBbsi9PNfmkk3kVI=' 'sha256-vDeMCShT2Nr6RhwkXPqri18I24nqrH9S2NBwRoaWrqM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; frame-src 'self'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-43jvrDSJgwrLZXq9An2jh+u59+P1DZXgCGAhPcU62+Y=' 'sha256-vDeMCShT2Nr6RhwkXPqri18I24nqrH9S2NBwRoaWrqM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; frame-src 'self'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yoeshi Labs &middot; Maestro, the concierge (Beta)</title>
@@ -16,19 +16,22 @@
 <style>
   html, body { margin: 0; height: 100%; background: #1c1030; color: #f8eedc; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
   #desk { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #1c1030; z-index: 1; }
-  #flat { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #3a2550, #1c1030 72%); transition: opacity .7s ease; }
-  #flat img { display: block; width: auto; height: auto; max-width: min(78vw, 520px); max-height: 70vh; margin-bottom: 14vh; }
+  #flat { position: fixed; inset: 0; z-index: 2; overflow: hidden; container-type: size; background: #1c1030; transition: opacity .45s ease; }
+  #flat::after { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 80% at 50% 45%, transparent 55%, rgba(8, 4, 14, .5)); }
+  #still { position: absolute; left: 50%; top: 0; height: min(100vh, 94vw); height: min(100cqh, 94cqw); width: auto; max-width: none; transform: translateX(-50%); }
+  @media (max-aspect-ratio: 4/5) { #still { --w: min(100vw, (100vh - 136px) * .62); --w: min(100cqw, (100cqh - 136px) * .62); top: auto; bottom: calc(72px - var(--w) * .2872); width: calc(var(--w) * 1.4359); height: auto; } }
   html.live #flat { opacity: 0; pointer-events: none; }
   #home { position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); color: #fff6e8; text-decoration: none; font-weight: 800; font-size: 19px; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 1px 10px rgba(12, 6, 22, .7); }
   #home small { display: block; margin-top: 5px; font-weight: 600; font-size: 11px; letter-spacing: .14em; color: #ffd36e; }
+  body.mz-phone.mz-on #home small { display: none; }   /* (his chat says the same, and his ears need the room) */
   #home:focus-visible { outline: 2px solid #ffd36e; outline-offset: 4px; border-radius: 4px; }
   @media (prefers-reduced-motion: reduce) { #flat { transition: none; } }
 </style>
 </head>
 <body>
 <a id="home" href="../" aria-label="Back to Yoeshi's site">Yoeshi<small>Maestro, the concierge</small></a>
-<div id="flat"><img src="maestro.webp" alt="Maestro, a grey-brown tabby in round gold glasses and a cream sweater, holding a coffee"></div>
-<iframe id="desk" src="../desk.html" title="Maestro at his desk" tabindex="-1"></iframe>
+<div id="flat"><picture><source media="(max-aspect-ratio: 4/5)" srcset="desk/made/still-tall.webp"><img id="still" src="desk/made/still-wide.webp" fetchpriority="high" alt="Maestro, a grey-brown tabby in round gold glasses and a cream sweater, at his desk"></picture></div>
+<iframe id="desk" src="desk/index.html" title="Maestro at his desk" tabindex="-1"></iframe>
 <script>
 /* MAESTRO: the hooks brain.js uses (speak, think, look at you, a mood), handed on to the 3D Maestro in the frame when he is there */
 (function () {
@@ -39,11 +42,12 @@
   addEventListener("message", function (e) { if (e.origin === location.origin && e.source === f.contentWindow && e.data && e.data.type === "maestro-desk") live(); });
   f.addEventListener("load", function () { var n = 0, t = setInterval(function () { live(); if (root.classList.contains("live") || ++n > 120) clearInterval(t); }, 250); });
   /* on a wide screen his chat opens at one side: he is moved to the middle of what is left, so the two never overlap */
-  function place() { var m = document.getElementById("mz"), fx = 0.5; if (m && innerWidth >= 900) { var r = m.getBoundingClientRect(), cs = getComputedStyle(m);
+  function place() { var m = document.getElementById("mz"), fx = 0.5, fy = 1; if (m && innerWidth < 900) { var q = m.getBoundingClientRect(), c = getComputedStyle(m);   /* on a phone it lies over the foot of the window: his face goes into what is free above it */
+      if (c.pointerEvents !== "none" && +c.opacity > 0.5 && q.width > innerWidth * 0.6 && q.top > 90) fy = q.top / innerHeight; } call("above", [fy]); if (m && innerWidth >= 900) { var r = m.getBoundingClientRect(), cs = getComputedStyle(m);
       if (cs.pointerEvents !== "none" && +cs.opacity > 0.5 && r.width < innerWidth * 0.6) { if (r.left > innerWidth * 0.4) fx = r.left / 2 / innerWidth; else if (r.right < innerWidth * 0.6) fx = (r.right + innerWidth) / 2 / innerWidth; } } call("center", [fx]); }
   setInterval(place, 400); addEventListener("resize", place);
   window.MAESTRO = {
-    say: function (sec) { call("say", [sec]); }, hush: function () { call("hush", []); }, think: function (on) { call("think", [on]); }, attend: function (on) { call("attend", [on]); },
+    say: function (sec) { call("say", [sec]); }, words: function (s) { call("words", [s]); }, hush: function () { call("hush", []); }, think: function (on) { call("think", [on]); }, attend: function (on) { call("attend", [on]); },
     look: function (cx, cy) { call("look", [cx / Math.max(1, innerWidth), cy / Math.max(1, innerHeight)]); }, mood: function (k, secs) { call("mood", [k, secs]); },
     pet: function (p) { call("pet", [p]); }, breathe: function (ph, secs) { call("breathe", [ph, secs]); }, ripple: function () {}, sound: function () {}, chime: function () {}, bowl: function () {}, audio: false };
 })();
