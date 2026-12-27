@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New Year’s Around the Globe · New Year’s Eve, midnight everywhere</title>
+<meta name="description" content="Thursday night, December 31. Come at your own midnight, wherever you are. Once the doors open, they stay open all day and all night. A free test event, right in your browser. 18 and older.">
+<meta name="theme-color" content="#120a1c">
+<link rel="canonical" href="https://yoeshi.art/newyears2027/">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Yoeshi Labs">
+<meta property="og:title" content="New Year’s Around the Globe · New Year’s Eve, midnight everywhere">
+<meta property="og:description" content="Thursday night, December 31. Come at your own midnight, wherever you are. Once the doors open, they stay open all day and all night. A free test event, right in your browser. 18 and older.">
+<meta property="og:url" content="https://yoeshi.art/newyears2027/">
+<meta property="og:image" content="https://yoeshi.art/newyears2027/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The flyer: at the Lounge’s bar, a gray cat with round glasses stands behind the counter and a silver robot sits in front of it. It reads: No plans? Same. New Year’s Around the Globe. New Year’s Eve, midnight everywhere. A free test event, right in your browser. 18+">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="preload" as="font" type="font/woff2" href="league-gothic.woff2" crossorigin>
+<link rel="preload" as="image" href="night.jpg">
+<style>
+/* a sister of the Globe's own front door (genuary-sphere/center): the same night, glass, gold and steps */
+@font-face { font-family: "League Gothic"; src: url(league-gothic.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Nunito; src: url(nunito.woff2) format("woff2"); font-weight: 200 1000; font-display: swap; }
+:root { color-scheme: dark; --night: #120a1c; --ink: #fff7ef; --gold: #ffd36e; --pink: #ff5fa8; --soft: rgba(255,247,239,.78); --display: "League Gothic", Oswald, "Arial Narrow", sans-serif; --l: max(clamp(20px, 4vw, 56px), env(safe-area-inset-left)); --r: max(clamp(20px, 4vw, 56px), env(safe-area-inset-right)); }
+* { box-sizing: border-box; min-width: 0; } [hidden] { display: none !important; }
+html { background: var(--night); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 17px/1.5 Nunito, ui-rounded, system-ui, sans-serif; color: var(--ink); touch-action: manipulation; }
+a { color: var(--gold); } p { margin: 0; }
+.night { position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
+.night img, .night canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; } .night img { object-fit: cover; object-position: 50% 40%; }
+.night::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,10,28,.88) 0%, rgba(18,10,28,.66) 28%, rgba(18,10,28,.06) 48%, rgba(18,10,28,0) 100%), linear-gradient(0deg, rgba(18,10,28,.7), rgba(18,10,28,0) 34%); }
+main { position: relative; max-width: 660px; min-height: 100vh; min-height: 100dvh; padding: clamp(22px, 5vh, 52px) var(--r) max(28px, env(safe-area-inset-bottom)) var(--l); display: flex; flex-direction: column; gap: clamp(16px, 2.6vh, 26px); }
+.home { display: inline-block; padding: 8px 0; margin: -8px 0; font-weight: 800; font-size: 13px; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,247,239,.7); text-decoration: none; } .home:hover { color: var(--ink); }
+h1 { margin: 12px 0 0; font: 400 clamp(60px, 7.4vw, 112px)/.9 var(--display); letter-spacing: .01em; text-transform: uppercase; color: var(--gold); white-space: nowrap; text-shadow: 0 2px 22px rgba(18,10,28,.6); } h1 span { display: block; width: fit-content; }
+.when { margin-top: 12px; font-size: clamp(20px, 1.7vw, 24px); font-weight: 750; line-height: 1.25; } .date { font-size: 17px; color: rgba(255,247,239,.88); margin-top: 2px; }
+.come { margin-top: 8px; font-size: 18px; }
+.glass { border-radius: 20px; text-shadow: 0 1px 4px rgba(5,2,12,.85); background: linear-gradient(170deg, rgba(255,255,255,.17), rgba(255,255,255,.035) 46%, rgba(255,255,255,.09)); box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.13), inset 0 -10px 18px -10px rgba(255,255,255,.2), 0 10px 30px rgba(3,1,8,.35); -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(.58); backdrop-filter: blur(14px) saturate(1.5) brightness(.58); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: rgba(28,16,41,.88); } }
+.tag { font-weight: 800; font-size: 12px; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.row { display: grid; gap: clamp(16px, 2.6vh, 26px); }
+.card { padding: 16px 20px; max-width: 500px; }
+.count > div { display: flex; gap: 22px; margin-top: 8px; } .count div p { min-width: 58px; font-size: 14px; line-height: 1.3; color: var(--soft); } .count b { display: block; font: 400 clamp(50px, 4.4vw, 66px)/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.card h2 { margin: 0; font: 400 clamp(44px, 4.2vw, 60px)/1 var(--display); color: var(--gold); } .card h2 + p { margin-top: 6px; }
+.go { display: grid; gap: 10px; justify-items: start; }
+.locked, .walk { display: inline-flex; align-items: center; border-radius: 999px; font: 800 19px/1.15 Nunito, ui-rounded, system-ui, sans-serif; text-align: left; }
+.locked { gap: 14px; padding: 12px 28px 12px 20px; min-height: 62px; border: 1.5px solid rgba(255,247,239,.3); background: rgba(18,10,28,.62); color: rgba(255,247,239,.86); cursor: not-allowed; } .locked svg { width: 24px; height: 28px; flex: none; color: var(--gold); } .locked small { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; color: var(--soft); }
+.locked.no svg { animation: no .36s; } @keyframes no { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.walk { padding: 0 38px; min-height: 58px; background: var(--gold); color: var(--night); text-decoration: none; box-shadow: 0 8px 28px rgba(255,211,110,.22); transition: transform .15s, box-shadow .15s; } .walk:hover { transform: translateY(-1px); box-shadow: 0 10px 34px rgba(255,211,110,.34); } .walk.wait { opacity: .6; }
+html:not(.open) .walk, .open .locked { display: none; }
+:is(a, button, input, video):focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+.first { font-weight: 700; color: var(--gold); } .isopen { font-size: 19px; font-weight: 750; } .first:empty, .isopen:empty, html:not(.open) .ok { display: none; }
+.host { font-size: 16px; line-height: 1.45; } .small { font-size: 14px; color: var(--soft); }
+html:not(.mine) .new, html:not(.mine) .others, .mine .count, .over .others, .gone .host, html:not(.gone) .quiet, html:not(.after) .thanks, .after .before { display: none; }
+.ready { overflow: hidden; } .ready .rh { padding: 18px 20px 12px; border-bottom: 1px solid rgba(255,247,239,.12); } .ready h2 { margin: 4px 0 0; font: 400 30px/1 var(--display); letter-spacing: .02em; text-transform: uppercase; color: var(--gold); }
+.ready ol { margin: 0; padding: 0; list-style: none; } .ready li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 15px 20px; border-bottom: 1px solid rgba(255,247,239,.1); } .ready li:last-child { border: 0; }
+.ready .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--gold); color: var(--gold); font: 800 14px/1 Nunito, sans-serif; } .ready li > div { display: grid; gap: 6px; } .ready b { font-weight: 750; font-size: 17px; line-height: 1.6; } .sub { font-size: 14.5px; color: var(--soft); } .sub.plain { color: var(--ink); } .note { font-size: 13.5px; color: var(--soft); } .note:empty { display: none; }
+.ready input[type=text] { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,247,239,.4); background: rgba(10,5,18,.45); color: var(--ink); font: 400 16px/1.2 Nunito, sans-serif; } .ready input::placeholder { color: rgba(255,247,239,.62); }
+.ok { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; padding-right: 6px; border-radius: 12px; font-size: 15.5px; cursor: pointer; } .ok input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--gold); } .ok.want { background: rgba(255,211,110,.16); outline: 1.5px solid var(--gold); outline-offset: 5px; box-shadow: 0 0 26px 8px rgba(255,211,110,.3); }
+.lines { display: grid; gap: 14px; padding-top: 24px; margin-top: 8px; border-top: 1px solid rgba(255,247,239,.18); } .lines h2 { margin: 0; font-size: clamp(22px, 1.9vw, 27px); line-height: 1.25; font-weight: 750; text-wrap: balance; } .lines h2 span { display: block; } .lines p { font-size: 17px; max-width: 34em; } .hall { color: var(--gold); font-weight: 700; }
+.film { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden; } video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; } .play { position: absolute; inset: 0; margin: auto; width: 76px; height: 76px; border: 0; border-radius: 50%; background: var(--gold); color: var(--night); cursor: pointer; display: grid; place-items: center; } .play svg { width: 30px; height: 30px; margin-left: 5px; }
+footer { margin-top: auto; padding-top: 12px; display: flex; gap: 8px 24px; flex-wrap: wrap; font-size: 14px; color: var(--soft); } footer a { padding: 10px 0; margin: -10px 0; color: inherit; }
+@media (min-width: 1000px) {
+  .night img { width: 108%; }
+  .ready { position: fixed; z-index: 2; right: var(--r); top: 50%; transform: translateY(-50%); width: min(410px, 32vw); max-height: calc(100vh - 40px); overflow: auto; }
+  main { max-width: none; width: calc(100% - min(410px, 32vw) - var(--r)); } main > * { max-width: 560px; } header { max-width: none; } footer { width: 560px; max-width: 100%; }
+}
+@media (max-width: 999px) and (orientation: portrait) {   /* the whole dome in its own place, between the words and the count */
+  :root { --u: min(1vw, 5.2px); } .night { background: linear-gradient(180deg, #17131f, #1d1a2b calc(34 * var(--u))) no-repeat, var(--night); }
+  .night img { height: calc(143 * var(--u)); width: calc(254.2 * var(--u)); top: calc(24 * var(--u)); left: 50%; transform: translateX(-50%); object-fit: fill; -webkit-mask-image: linear-gradient(180deg, transparent, #000 16%, #000 66%, transparent 92%); mask-image: linear-gradient(180deg, transparent, #000 16%, #000 66%, transparent 92%); } .night::after { background: none; }
+  main { max-width: 720px; margin: 0 auto; padding-top: max(16px, env(safe-area-inset-top)); } h1 { font-size: min(16.2vw, 118px); margin-top: 6px; } .when { font-size: min(4.9vw, 26px); } .come { font-size: min(4.05vw, 19px); } .when { margin-top: 10px; } .row { margin-top: calc(42.5 * var(--u)); gap: 14px; } .card { max-width: none; padding: 13px 20px; } .count b { font-size: 46px; } .count > div { justify-content: space-between; gap: 8px; } .count div p { min-width: 0; } .locked, .walk { width: 100%; justify-content: center; }
+}
+@media (min-width: 600px) and (max-width: 999px) and (orientation: portrait) { .night img { top: calc(30 * var(--u)); } .row { margin-top: calc(50 * var(--u)); } }
+@media (max-height: 460px) and (orientation: landscape) {
+  main { max-width: 860px; padding-top: 12px; gap: 14px; } .night::after { background: linear-gradient(90deg, rgba(18,10,28,.86), rgba(18,10,28,.62) 50%, rgba(18,10,28,.25)); } h1 { font-size: min(8.6vw, 70px); margin-top: 6px; } h1 span { display: inline; } .when { font-size: 18px; margin-top: 6px; display: inline-block; margin-right: 10px; } .date { display: inline-block; font-size: 15px; }
+  .row { grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .card { padding: 12px 16px; } .count > div { gap: 14px; margin-top: 4px; } .count div p { min-width: 0; font-size: 13px; } .count b { font-size: 42px; } .host { font-size: 14px; } .locked { min-height: 54px; padding: 8px 22px 8px 16px; font-size: 17px; } .locked small { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .walk { transition: none; } .locked.no svg { animation: none; } }
+</style>
+</head>
+<body>
+<div class="night" aria-hidden="true"><img src="night.jpg" alt="" width="1600" height="900"><canvas id="sky"></canvas></div>
+<main>
+  <header>
+    <a class="home" href="https://yoeshi.art/">Yoeshi Labs</a>
+    <h1><span>New Year’s</span> <span>Around the Globe</span></h1>
+    <p class="when before">New Year’s Eve, midnight everywhere</p>
+    <p class="date before">Thursday night, December 31</p>
+    <p class="come before">Come at your own midnight, wherever you are.</p>
+  </header>
+  <div class="row">
+    <div class="glass card count before" id="count" role="timer" aria-live="off" hidden><p class="tag">Your midnight is in</p><div><p data-u="d"><b>0</b><span>days</span></p><p data-u="h"><b>0</b><span>hours</span></p><p data-u="m"><b>0</b><span>minutes</span></p><p data-u="s"><b>0</b><span>seconds</span></p></div></div>
+    <div class="glass card new before"><h2>Happy New Year!</h2><p class="others">Elsewhere, midnight is still on its way.</p></div>
+    <div class="glass card thanks"><h2>Happy New Year!</h2><p>Thank you to everyone who came by the Globe on New Year’s Eve. The door is still open, so come in and look around.</p></div>
+    <div class="go">
+      <button class="locked" id="locked" type="button" aria-disabled="true"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M6 12V8a6 6 0 0 1 12 0v4" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="2" y="12" width="20" height="14" rx="3.5" fill="currentColor"/><circle cx="12" cy="18" r="2" fill="#120a1c"/><path d="M12 18v4" stroke="#120a1c" stroke-width="2"/></svg><span><span id="opens">Doors open Thursday, 4:30 AM Eastern</span><small id="opens-at" hidden></small></span></button>
+      <p class="isopen" id="isopen" role="status"></p>
+      <a class="walk" id="walk" href="../globe/show3d/event.html">Walk in</a>
+      <p class="first" id="first" role="status"></p>
+      <p class="host before">Yoeshi is there from 11:30 PM Eastern<span id="yours"></span>. To count down with Yoeshi, be in the hall by 11:45 PM Eastern<span id="hall"></span>.</p>
+      <p class="small before">Once the doors open, they stay open all day and all night.</p>
+      <p class="small">No access pass, no wallet needed. Best on a computer.</p>
+      <noscript><p class="small">The count and the door need JavaScript. Please turn it on, then come back.</p></noscript>
+    </div>
+  </div>
+  <aside class="glass ready" aria-labelledby="ready-h">
+    <div class="rh"><p class="tag">Before you walk in</p><h2 id="ready-h">Get ready</h2></div>
+    <ol>
+      <li><span class="n" aria-hidden="true">1</span><div><b>Your name</b><span class="sub">Shown above your head, and already there when you walk in. You choose your figure and try your microphone inside.</span><input id="r-name" type="text" maxlength="20" autocomplete="nickname" placeholder="Your name, as others see it" aria-label="Your name"><span class="note" id="r-name-note" role="status"></span></div></li>
+      <li><span class="n" aria-hidden="true">2</span><div><b>Good to know</b><span class="sub before">It’s a last minute test, so something may wobble.</span><span class="sub">It’s for grown-ups, 18 and older.</span><span class="sub plain">The show has bright, moving lights.</span><span class="sub host">Yoeshi is there from 11:30 PM Eastern. At other hours it may be quiet, and the hall is yours.</span><span class="sub quiet">It may be quiet now, and the hall is yours.</span><span class="sub">You don’t have to know anyone. Come for five minutes or stay a while.</span><label class="ok" id="r-ok"><input id="r-18" type="checkbox"> <span>I’m 18 or older, and I’ll be kind.</span></label></div></li>
+    </ol>
+  </aside>
+  <footer><a href="https://yoeshi.art/">yoeshi.art</a><span>18 and older</span></footer>
+</main>
+<script src="page.js"></script>
+</body>
+</html>
