@@ -26,12 +26,12 @@
 @font-face { font-family: Nunito; src: url(nunito.woff2) format("woff2"); font-weight: 200 1000; font-display: swap; }
 :root { --ink: #fff7ef; --gold: #ffd36e; --ground: #0b0807; --soft: rgba(255,247,239,.74); --line: rgba(255,225,170,.2); --strip: 84px; }
 * { box-sizing: border-box; }
-html { background: var(--ground); }
+html { background: var(--ground); overscroll-behavior: none; }
 body { margin: 0; font: 400 17px/1.55 Nunito, ui-rounded, system-ui, sans-serif; color: var(--ink); background: var(--ground); }
 a { color: inherit; } a:focus-visible, button:focus-visible, iframe:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .stage { height: calc(100vh - var(--strip)); height: calc(100svh - var(--strip)); min-height: 340px; position: relative; overflow: hidden; background: radial-gradient(60% 70% at 40% 45%, #3a2415, #14100b 75%); }
 .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
-.strip { min-height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 12px 28px; padding: 8px max(24px, env(safe-area-inset-left)); border-top: 1px solid var(--line); }
+.strip { touch-action: manipulation; min-height: var(--strip); display: flex; align-items: center; justify-content: space-between; gap: 12px 28px; padding: 8px max(24px, env(safe-area-inset-left)); border-top: 1px solid var(--line); }
 h1 { font: 400 clamp(28px, 2.6vw, 38px)/1 "League Gothic", Oswald, "Arial Narrow", sans-serif; letter-spacing: .02em; margin: 0; color: var(--gold); } h1 small { display: block; font: 600 14px/1.3 Nunito, system-ui, sans-serif; letter-spacing: 0; color: var(--soft); margin-top: 5px; }
 nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 17px; border-radius: 999px; font: 650 15px/1 Nunito, system-ui, sans-serif; text-decoration: none; color: var(--ink); background: rgba(255,247,239,.08); border: 1px solid var(--line); cursor: pointer; white-space: nowrap; } .pill:hover { background: rgba(255,247,239,.16); border-color: rgba(255,225,170,.45); }
