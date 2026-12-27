@@ -62,7 +62,8 @@ html:not(.mine) .new, html:not(.mine) .others, .mine .count, .over .others, .gon
 .ready input[type=text] { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,247,239,.4); background: rgba(10,5,18,.45); color: var(--ink); font: 400 16px/1.2 Nunito, sans-serif; } .ready input::placeholder { color: rgba(255,247,239,.62); }
 .ok { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; padding-right: 6px; border-radius: 12px; font-size: 15.5px; cursor: pointer; } .ok input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--gold); } .ok.want { background: rgba(255,211,110,.16); outline: 1.5px solid var(--gold); outline-offset: 5px; box-shadow: 0 0 26px 8px rgba(255,211,110,.3); }
 .lines { display: grid; gap: 14px; padding-top: 24px; margin-top: 8px; border-top: 1px solid rgba(255,247,239,.18); } .lines h2 { margin: 0; font-size: clamp(22px, 1.9vw, 27px); line-height: 1.25; font-weight: 750; text-wrap: balance; } .lines h2 span { display: block; } .lines p { font-size: 17px; max-width: 34em; } .hall { color: var(--gold); font-weight: 700; }
-.film { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden; } video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; } .play { position: absolute; inset: 0; margin: auto; width: 76px; height: 76px; border: 0; border-radius: 50%; background: var(--gold); color: var(--night); cursor: pointer; display: grid; place-items: center; } .play svg { width: 30px; height: 30px; margin-left: 5px; }
+.film { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 16px; overflow: hidden; } video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; } .film img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .film.on picture, .film.on .play { display: none; } html:not(.js) .film picture { display: none; }
+.play { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: 999px; background: var(--gold); color: var(--night); font: 800 17px/1.1 Nunito, ui-rounded, system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 22px rgba(5,2,12,.5); } .play svg { width: 18px; height: 18px; } .play small { font-size: 14px; font-weight: 700; opacity: .78; }
 footer { margin-top: auto; padding-top: 12px; display: flex; gap: 8px 24px; flex-wrap: wrap; font-size: 14px; color: var(--soft); } footer a { padding: 10px 0; margin: -10px 0; color: inherit; }
 @media (min-width: 1000px) {
   .night img { width: 108%; }
@@ -70,13 +71,16 @@ footer { margin-top: auto; padding-top: 12px; display: flex; gap: 8px 24px; flex
   main { max-width: none; width: calc(100% - min(410px, 32vw) - var(--r)); } main > * { max-width: 560px; } header { max-width: none; } footer { width: 560px; max-width: 100%; }
 }
 @media (max-width: 999px) and (orientation: portrait) {   /* the whole dome in its own place, between the words and the count */
-  :root { --u: min(1vw, 5.2px); } .night { background: linear-gradient(180deg, #17131f, #1d1a2b calc(34 * var(--u))) no-repeat, var(--night); }
+  :root { --u: min(1vw, 5.2px); } .night { background: linear-gradient(180deg, #17131f, #1d1a2b calc(34 * var(--u)), #1d1a2b calc(118 * var(--u)), var(--night) calc(158 * var(--u))) no-repeat, var(--night); }
   .night img { height: calc(143 * var(--u)); width: calc(254.2 * var(--u)); top: calc(24 * var(--u)); left: 50%; transform: translateX(-50%); object-fit: fill; -webkit-mask-image: linear-gradient(180deg, transparent, #000 16%, #000 66%, transparent 92%); mask-image: linear-gradient(180deg, transparent, #000 16%, #000 66%, transparent 92%); } .night::after { background: none; }
   main { max-width: 720px; margin: 0 auto; padding-top: max(16px, env(safe-area-inset-top)); } h1 { font-size: min(16.2vw, 118px); margin-top: 6px; } .when { font-size: min(4.9vw, 26px); } .come { font-size: min(4.05vw, 19px); } .when { margin-top: 10px; } .row { margin-top: calc(42.5 * var(--u)); gap: 14px; } .card { max-width: none; padding: 13px 20px; } .count b { font-size: 46px; } .count > div { justify-content: space-between; gap: 8px; } .count div p { min-width: 0; } .locked, .walk { width: 100%; justify-content: center; }
+  .after header .before { display: block; visibility: hidden; }   /* (the words go, their room stays: the thank-you never slides up over the 2027) */
 }
+@media (max-width: 599px) and (orientation: portrait) { .film { aspect-ratio: 9 / 16; width: min(100%, 47vh); width: min(100%, 47svh); margin: 0 auto; } }
 @media (min-width: 600px) and (max-width: 999px) and (orientation: portrait) { .night img { top: calc(30 * var(--u)); } .row { margin-top: calc(50 * var(--u)); } }
 @media (max-height: 460px) and (orientation: landscape) {
   main { max-width: 860px; padding-top: 12px; gap: 14px; } .night::after { background: linear-gradient(90deg, rgba(18,10,28,.86), rgba(18,10,28,.62) 50%, rgba(18,10,28,.25)); } h1 { font-size: min(8.6vw, 70px); margin-top: 6px; } h1 span { display: inline; } .when { font-size: 18px; margin-top: 6px; display: inline-block; margin-right: 10px; } .date { display: inline-block; font-size: 15px; }
+  .film { width: min(100%, 149vh); width: min(100%, 149svh); }   /* (the whole film on the screen at once) */
   .row { grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .card { padding: 12px 16px; } .count > div { gap: 14px; margin-top: 4px; } .count div p { min-width: 0; font-size: 13px; } .count b { font-size: 42px; } .host { font-size: 14px; } .locked { min-height: 54px; padding: 8px 22px 8px 16px; font-size: 17px; } .locked small { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .walk { transition: none; } .locked.no svg { animation: none; } }
@@ -114,8 +118,11 @@ footer { margin-top: auto; padding-top: 12px; display: flex; gap: 8px 24px; flex
       <li><span class="n" aria-hidden="true">2</span><div><b>Good to know</b><span class="sub before">It’s a last minute test, so something may wobble.</span><span class="sub">It’s for grown-ups, 18 and older.</span><span class="sub plain">The show has bright, moving lights.</span><span class="sub host">Yoeshi is there from 11:30 PM Eastern. At other hours it may be quiet, and the hall is yours.</span><span class="sub quiet">It may be quiet now, and the hall is yours.</span><span class="sub">You don’t have to know anyone. Come for five minutes or stay a while.</span><label class="ok" id="r-ok"><input id="r-18" type="checkbox"> <span>I’m 18 or older, and I’ll be kind.</span></label></div></li>
     </ol>
   </aside>
+  <div class="film before" id="film-box"><video id="film" controls playsinline preload="none" aria-label="The film for the evening, 47 seconds, with music"><source src="film-tall.mp4" type="video/mp4" media="(max-width: 599px) and (orientation: portrait)"><source src="film.mp4" type="video/mp4"></video>
+    <picture id="still"><source srcset="film-tall.jpg" media="(max-width: 599px) and (orientation: portrait)"><img src="film.jpg" alt="Guests raise a glass at the Lounge’s bar: cats, robots and people together." width="1280" height="720" loading="lazy"></picture>
+    <button class="play" id="play" type="button" hidden><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 3.5v29L32 18z" fill="currentColor"/></svg>Watch the film<small>0:47, with music</small></button></div>
   <footer><a href="https://yoeshi.art/">yoeshi.art</a><span>18 and older</span></footer>
 </main>
-<script src="page.js"></script>
+<script src="page.js?bccf8b5b"></script>
 </body>
 </html>

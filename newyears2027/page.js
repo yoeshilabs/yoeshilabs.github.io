@@ -25,6 +25,9 @@
     timer = setTimeout(tick, 1000 - now % 1000);
   }
   tick(); addEventListener("pageshow", tick); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  /* a phone turned while the page loads: Safari leaves everything pushed aside by the width of its camera's edge (scrollX -62) until a reload. Nothing here ever scrolls sideways, so back it goes */
+  const level = () => { if (scrollX && !(window.visualViewport && visualViewport.scale > 1.01)) scrollTo(0, scrollY); }, soon = () => { for (const t of [0, 120, 400, 900, 1600]) setTimeout(level, t); };
+  soon(); for (const e of ["load", "pageshow", "resize", "orientationchange"]) addEventListener(e, soon); setInterval(level, 1000);
   const say = (t) => { first.textContent = ""; requestAnimationFrame(() => { first.textContent = t; }); };   // (emptied first, so a second press is said again)
   locked.addEventListener("click", () => { locked.classList.remove("no"); void locked.offsetWidth; locked.classList.add("no"); say(SHUT ? "Still locked." : `Still locked. ${$("opens").textContent}.`); });
 
@@ -73,8 +76,8 @@
   const start = () => { if (calm.matches) { shells = []; still(); } else if (!frame && !document.hidden) { shells = []; next = 0; frame = requestAnimationFrame(go); } };
   size(); start(); new ResizeObserver(size).observe(sky); if (document.fonts) document.fonts.ready.then(() => { room(); if (calm.matches) still(); }); document.addEventListener("visibilitychange", start); calm.addEventListener("change", start);
 
-  /* the film, once there is one: one large button to start it; from then on the film's own controls */
-  const film = $("film"), play = $("play"); if (!film) return; play.hidden = false; film.controls = false;
-  play.addEventListener("click", () => { const p = film.play(); if (p) p.catch(() => { play.hidden = false; }); film.focus({ preventScroll: true }); });
-  film.addEventListener("play", () => { play.hidden = true; film.controls = true; });
+  /* the film, once there is one: a still and one button. Nothing of it is fetched before somebody presses; then the copy that fits how the phone is held at that moment, wide or tall */
+  const film = $("film"), play = $("play"), filmBox = $("film-box"); if (!film) return; root.classList.add("js"); play.hidden = false; film.controls = false;
+  const begun = () => { filmBox.classList.add("on"); film.controls = true; };
+  play.addEventListener("click", () => { film.load(); begun(); const p = film.play(); if (p) p.catch(() => {}); film.focus({ preventScroll: true }); }); film.addEventListener("play", begun);
 })();
