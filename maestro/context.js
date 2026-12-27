@@ -741,6 +741,32 @@ only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
 The Globe is for grown-ups, eighteen and over. It is a live room where people walk, chat and talk with one another, and nobody watches over it. So at the door, everyone says that they are 18 or older and will be kind.
 
+## New Year\u2019s Around the Globe
+keys: new years around the globe, new year around the globe, new years eve, new year eve, nye, new years party, new years 2027, midnight everywhere, new years event, new years at the globe
+ask: Visiting the Globe | Eighteen and over | Getting around the Globe
+only: site
+until: 2027-01-01T11:10:00Z
+link: New Year\u2019s Around the Globe | https://yoeshi.art/newyears2027/
+**"New Year\u2019s Around the Globe"** is New Year\u2019s Eve in the Globe, on Thursday night, December 31: midnight everywhere. Come at your own midnight, wherever you are.
+
+- **The doors** open Thursday at 4:30 AM Eastern, and stay open all day and all night.
+- **Yoeshi** is there from 11:30 PM Eastern. To count down with him, be in the hall by 11:45 PM Eastern.
+- **It is free**, right in your browser, for 18 and older. No access pass, no wallet needed. A computer shows it at its best.
+
+The count to your own midnight is at **yoeshi.art/newyears2027**, and that is the door as well.
++++
+It is a last minute test, so something may wobble. The show has bright, moving lights. Outside of Yoeshi\u2019s hour it may be quiet, and the hall is yours. You do not have to know anyone: come for five minutes, or stay a while.
+
+## New Year\u2019s Around the Globe
+keys: new years around the globe, new year around the globe, new years eve, new year eve, nye, new years party, new years 2027, midnight everywhere, new years event, new years at the globe
+ask: Visiting the Globe | Getting around the Globe | Event announcements
+only: site
+from: 2027-01-01T11:10:00Z
+link: Walk into the Globe | https://yoeshi.art/globe/
+**"New Year\u2019s Around the Globe"** was New Year\u2019s Eve in the Globe, midnight everywhere, and it is over now. Thank you to everyone who came by.
+
+The door of the Globe is still open, so come in and look around. Happy New Year.
+
 ## Event announcements
 keys: any events, events, next event, upcoming guests, when is the next event, upcoming events, event calendar, event schedule
 ask: The Globe | A show at the Globe | Where to follow
@@ -1666,6 +1692,10 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - who is hosting | who is the host | is there a host | who runs this => At an event, the host runs the room, and their name says so. Between events nobody does: the doors are open and the house is yours to walk.
 
 # Meanings
+- song in the new years | music in the new years | song on the new years | song in the new year | song from the new years | music from the new years | song for new years => @unknown
+- happening on new years | going on for new years | ticket for new years | ticket for the new years | tickets for new years | wallet for new years | wallet for the new years | access pass for new years | fireworks on new years | fireworks for new years | ball drop on new years | is new years free | join new years | new years at yoeshi labs | new years invitation | new years eve | new year eve | nye | new years party | new year party | party for new years | new years around the globe | around the globe on new years | new years at the globe | new years in the globe | globe on new years | globe for new years | new years event | new years show | new years celebration | celebrate new years | celebrate the new year | celebrate midnight | new years countdown | new years page | new years film | new years reel | new years video | new years 2027 | newyears2027 | art/newyears2027 | midnight everywhere | midnight party | at my own midnight | at my midnight | my own midnight | count down with yoeshi | countdown with yoeshi | december 31 | december 31st | dec 31 | 31st of december => @New Year\u2019s Around the Globe
+- any events | next event | upcoming event | upcoming events | event this week | events this week | event coming | events coming | events are coming | there a party | coming up at the globe | coming up in the globe | about the event | is the event free | wallet for the event | wallet for the party | is the party | about the party | at the party | when do the doors open | when does the door open | doors open | last minute test | what time does it start | when does it start | what time is it on | ball drop | the countdown | what happens at midnight | what time is the count | come at midnight => @New Year\u2019s Around the Globe during 2026-12-27T00:00:00Z..2027-01-01T11:10:00Z
+- what is on tonight | anything on tonight | anything on | event tonight | events tonight | event today | happening tonight | happening today | anything happening | something happening | tonight at the globe | globe tonight | yoeshi there tonight | yoeshi be there => @New Year\u2019s Around the Globe during 2026-12-31T08:00:00Z..2027-01-01T11:10:00Z
 - portrait of my | my dog into | my cat into | my pet into | my pet as a | avatar of my pet | avatar of my dog => @Work with Yoeshi
 - venue for my | build a venue | build me a venue | make a venue | a place for my party | a place for my guests => @Work with Yoeshi
 - price for a website | price of a website | website cost | cost of a website | how much is a website | how much for a website | song cost | cost of a song | price for a song | price of a song | how much for a song | how much is a custom song | how much is a pet portrait | pet portrait cost | rough price | ballpark | his rates | his fee | your rates | a quote for => @Work with Yoeshi
