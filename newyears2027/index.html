@@ -79,6 +79,7 @@ footer { margin-top: auto; padding-top: 12px; display: flex; gap: 8px 24px; flex
 @media (max-width: 599px) and (orientation: portrait) { .film { aspect-ratio: 9 / 16; width: min(100%, 47vh); width: min(100%, 47svh); margin: 0 auto; } }
 @media (min-width: 600px) and (max-width: 999px) and (orientation: portrait) { .night img { top: calc(30 * var(--u)); } .row { margin-top: calc(50 * var(--u)); } }
 @media (max-height: 460px) and (orientation: landscape) {
+  .night { left: -70px; right: -70px; } .night canvas { left: 70px; width: calc(100% - 140px); }   /* (a phone turned while the page loads: Safari can leave the sky aside by its camera's edge, 62 px, until the first scroll. So the sky is wider than the screen, and no dark strip shows) */
   main { max-width: 860px; padding-top: 12px; gap: 14px; } .night::after { background: linear-gradient(90deg, rgba(18,10,28,.86), rgba(18,10,28,.62) 50%, rgba(18,10,28,.25)); } h1 { font-size: min(8.6vw, 70px); margin-top: 6px; } h1 span { display: inline; } .when { font-size: 18px; margin-top: 6px; display: inline-block; margin-right: 10px; } .date { display: inline-block; font-size: 15px; }
   .film { width: min(100%, 149vh); width: min(100%, 149svh); }   /* (the whole film on the screen at once) */
   .row { grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .card { padding: 12px 16px; } .count > div { gap: 14px; margin-top: 4px; } .count div p { min-width: 0; font-size: 13px; } .count b { font-size: 42px; } .host { font-size: 14px; } .locked { min-height: 54px; padding: 8px 22px 8px 16px; font-size: 17px; } .locked small { font-size: 14px; }
@@ -121,6 +122,7 @@ footer { margin-top: auto; padding-top: 12px; display: flex; gap: 8px 24px; flex
   <div class="film before" id="film-box"><video id="film" controls playsinline preload="none" aria-label="The film for the evening, 47 seconds, with music"><source src="film-tall.mp4" type="video/mp4" media="(max-width: 599px) and (orientation: portrait)"><source src="film.mp4" type="video/mp4"></video>
     <picture id="still"><source srcset="film-tall.jpg" media="(max-width: 599px) and (orientation: portrait)"><img src="film.jpg" alt="Guests raise a glass at the Lounge’s bar: cats, robots and people together." width="1280" height="720" loading="lazy"></picture>
     <button class="play" id="play" type="button" hidden><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 3.5v29L32 18z" fill="currentColor"/></svg>Watch the film<small>0:47, with music</small></button></div>
+  <section class="lines before"><p class="hall">A world clock runs from 5 AM Eastern on Thursday, all by itself.</p><p class="hall">When your midnight comes, look up in the hall. Every one gets its own celebration.</p></section>
   <footer><a href="https://yoeshi.art/">yoeshi.art</a><span>18 and older</span></footer>
 </main>
 <script src="page.js?bccf8b5b"></script>
