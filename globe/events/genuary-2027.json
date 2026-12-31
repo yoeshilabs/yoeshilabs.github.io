@@ -63,5 +63,6 @@
  ],
  "year": { "lights": "2027", "until": "2027-01-01T11:10:00Z" },
  "midnight": { "call": true, "at": ["2027-01-01T05:00:00Z"], "song": { "media": "works/night2/midnight-song.m4a", "after": -48.65, "secs": 200, "gain": 0.62 }, "sounds": "works/night2/", "shells": "ball" },
+ "franksRest": { "from": "2026-12-31T09:30:00Z", "to": "2027-01-01T11:10:00Z" },
  "world": { "from": "2026-12-31T09:50:00Z", "to": "2027-01-01T11:10:00Z", "party": true }
 }
