@@ -37,6 +37,7 @@
  ],
  "backwall": "screen",
  "canopy": "vault",
+ "garden": "rising",
  "banner": "genuary",
  "atrium": {
   "backdrop": "glow",
@@ -59,7 +60,17 @@
  "house": {
   "look": "flow",
   "where": "outside",
-  "inside": true
+  "inside": {
+   "days": {
+    "at": "works/genuary-days/",
+    "from": "2027-01-01",
+    "have": [
+     1,
+     2
+    ],
+    "of": 31
+   }
+  }
  },
  "wall": {
   "look": "night",
