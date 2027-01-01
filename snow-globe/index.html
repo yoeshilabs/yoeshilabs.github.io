@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Globe, Under Glass</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="description" content="Pick it up and shake it. The Globe under glass, with snow falling, the Tezos dome glowing, and the whole crew out on the steps.">
+<link rel="canonical" href="https://yoeshi.art/snow-globe/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Yoeshi Labs">
+<meta property="og:title" content="The Globe, Under Glass">
+<meta property="og:description" content="Pick it up and shake it. The Globe under glass, with snow falling, the Tezos dome glowing, and the whole crew out on the steps.">
+<meta property="og:url" content="https://yoeshi.art/snow-globe/">
+<meta property="og:image" content="https://yoeshi.art/snow-globe/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A snow globe on a walnut base. Inside: a glowing dome on a snowy plaza, under falling snow.">
+<meta name="twitter:card" content="summary_large_image">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#120a1c;color:#fff7ef;font:600 16px/1.4 "Nunito",ui-rounded,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}canvas{position:fixed;inset:0;display:block;touch-action:none;transition:opacity .25s}canvas.cut{opacity:0}#wait{position:fixed;top:0;left:50%;height:100%;max-width:none;transform:translateX(-50%);transition:opacity .6s;pointer-events:none}#wait.gone{opacity:0}header{position:fixed;top:max(18px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));max-width:min(320px,26vw);pointer-events:none;text-shadow:0 1px 10px #120a1c}h1{margin:0;font-size:26px;line-height:1.15;font-weight:800;text-wrap:balance}header a{color:#ffd98a;pointer-events:auto;text-decoration:none;display:inline-block;padding:6px 0}header a:hover{text-decoration:underline}header p{margin:4px 0 0;text-wrap:balance;color:#ddd3e6;transition:opacity .5s}header p.gone{opacity:0}#with{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));max-width:min(230px,24vw);margin:0;text-align:right;font-size:14px;color:#cfc4da;text-shadow:0 1px 10px #120a1c;pointer-events:none;transition:opacity .3s}nav{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;justify-content:center;width:max-content;max-width:calc(100vw - 24px);flex-wrap:wrap}button{min-height:48px;padding:10px 22px;border:0;border-radius:99px;cursor:pointer;font:750 17px/1.2 "Nunito",ui-rounded,system-ui,sans-serif;color:#fff7ef;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 6px 22px rgba(8,3,16,.35);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);text-shadow:0 1px 5px rgba(18,10,28,.9)}button:hover{background:rgba(255,255,255,.2)}.in button:not(.main){color:#22122f;background:rgba(255,255,255,.62);text-shadow:none}.in button:not(.main):hover{background:rgba(255,255,255,.8)}.in #with{opacity:0}button.main{color:#2a1604;background:rgba(255,211,110,.88);text-shadow:none}button.main:hover{background:#ffdc8b}:focus-visible{outline:3px solid #ffd36e;outline-offset:3px}[hidden]{display:none!important}#first{position:fixed;left:50%;bottom:max(7vh,30px);transform:translateX(-50%);text-align:center;width:min(340px,88vw);text-shadow:0 1px 10px #120a1c}#first p{margin:10px 0 0}@media (max-aspect-ratio:1/1){header{left:0;right:0;max-width:none;text-align:center;padding:0 20px;top:max(7vh,env(safe-area-inset-top))}h1{font-size:30px}#with{left:0;right:0;max-width:none;text-align:center;bottom:max(16px,env(safe-area-inset-bottom));padding:0 24px}nav{bottom:max(9vh,70px)}#first{bottom:max(13vh,90px)}.in nav{bottom:max(14px,env(safe-area-inset-bottom));gap:7px;flex-wrap:nowrap}.in button{font-size:clamp(13px,3.9vw,17px);padding:8px clamp(9px,3.2vw,20px);white-space:nowrap}}@media (max-height:520px){h1{font-size:20px}header p{display:none}#with{font-size:12px}button{min-height:44px;padding:8px 16px;font-size:15px}}@media (prefers-reduced-motion:reduce){#wait,canvas,header p{transition:none}}</style>
+</head>
+<body>
+<picture><source media="(max-aspect-ratio:1/1)" srcset="wait-tall.jpg"><img id="wait" src="wait-wide.jpg" alt="The Globe under glass: the glowing Tezos dome on a snowy plaza, with the crew on its steps, on a walnut base."></picture>
+<header><h1>The Globe, Under Glass</h1><a href="https://yoeshi.art/">Yoeshi Labs</a><p id="how">Pick it up and shake it. Come closer, and say hello.</p></header>
+<div id="first"><button id="open" class="main" hidden>Pick it up</button><p id="say" role="status"></p></div>
+<nav aria-label="The snow globe" hidden><button id="shake" class="main" aria-keyshortcuts="s">Shake it</button><button id="near" aria-keyshortcuts="+">Step inside</button><button id="wave" aria-keyshortcuts="w" hidden>Say hello</button><button id="hold" aria-keyshortcuts="p">Pause</button></nav>
+<p id="with">With love to Tezzardz, and Ottez by wwwombats.</p>
+<noscript><p style="position:fixed;top:50%;width:100%;text-align:center">The globe needs JavaScript to open.</p></noscript>
+<script type="module" src="page.js"></script>
+</body>
+</html>
