@@ -1,0 +1,1 @@
+export const EVERY=3e3;export const wish=(p,now)=>{if(!p.redo)p.redo=Math.max(1,now)};export function nextRedo(people,now){let best=null;for(const p of people)if(p.redo&&!p.hidden&&!(now-p.made<EVERY)&&(!best||p.redo<best.redo))best=p;if(best){best.redo=0;best.made=now}return best}
