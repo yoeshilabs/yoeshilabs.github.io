@@ -15,7 +15,19 @@
    "2027-01-25",
    "2027-02-08"
   ],
-  "line": "Artists talk on our stage {days}. The time isn't out yet. Ask me again soon!"
+  "line": "Artists talk on our stage {days}. The time isn't out yet. Ask me again soon!",
+  "today": [
+   {
+    "from": "06:00",
+    "to": "12:00",
+    "line": "Today is a talk day! Artists are on our stage later today. Come back and find a seat."
+   },
+   {
+    "from": "12:00",
+    "to": "20:00",
+    "line": "Today is a talk day! Artists are on our stage today. Come and find a seat."
+   }
+  ]
  },
  "evenings": [
   {
@@ -36,13 +48,17 @@
   }
  ],
  "backwall": "screen",
+ "alley": {
+  "screens": "stills"
+ },
  "canopy": "vault",
  "garden": "rising",
  "banner": "genuary",
  "atrium": {
   "backdrop": "glow",
   "fronts": 2,
-  "works": "stills"
+  "works": "stills",
+  "news": "genuary"
  },
  "guestbook": {
   "until": "2027-01-01T00:00:00-05:00"
@@ -332,6 +348,7 @@
  "jukebox": true,
  "relay": "https://sphere-relay.lounge-relay.workers.dev",
  "relayEvent": "gen27",
+ "shows": "event",
  "pieces": [
   {
    "media": "works/lmdesigns8-rbq/rbq.m3u8",
