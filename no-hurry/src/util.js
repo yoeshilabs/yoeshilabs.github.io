@@ -1,0 +1,1 @@
+export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));export const lerp=(a,b,k)=>a+(b-a)*k;export const sm=(a,b,t)=>{if(a===Infinity)return 0;const x=clamp((t-a)/(b-a));return x*x*(3-2*x)};export const rnd=(i,k=0)=>{const v=Math.sin(i*127.1+k*311.7+7)*43758.5453;return v-Math.floor(v)};export const DEG=Math.PI/180;

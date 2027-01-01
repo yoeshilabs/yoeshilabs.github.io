@@ -1,0 +1,20 @@
+[
+ { "at": 0, "yaw": 57, "pitch": -13, "fov": 60, "ease": 0 },
+ { "at": 2.5, "yaw": 0, "pitch": 0, "fov": 60, "ease": 1.9 },
+ { "at": 22.1, "yaw": 58, "pitch": -12, "fov": 60, "ease": 0.85 },
+ { "at": 24.6, "yaw": 0, "pitch": 0, "fov": 60, "ease": 2.2 },
+ { "at": 28.6, "yaw": 7, "pitch": 0, "fov": 60, "ease": 2 },
+ { "at": 30.6, "yaw": 7, "pitch": 0, "fov": 60, "ease": 0, "light": "drinks" },
+ { "at": 38.4, "yaw": 0, "pitch": 0, "fov": 60, "ease": 2.4 },
+ { "at": 41.2, "yaw": -7, "pitch": 0, "fov": 60, "ease": 2 },
+ { "at": 43.2, "yaw": -7, "pitch": 0, "fov": 60, "ease": 0, "light": "ice-cream" },
+ { "at": 53, "yaw": 9, "pitch": 0, "fov": 60, "ease": 1.9 },
+ { "at": 54.9, "yaw": 9, "pitch": 0, "fov": 60, "ease": 0, "light": "third" },
+ { "at": 67.2, "yaw": 0, "pitch": 0, "fov": 60, "ease": 2 },
+ { "at": 99, "yaw": 0, "pitch": 8, "fov": 60, "ease": 5 },
+ { "at": 104.4, "yaw": 0, "pitch": -2.5, "fov": 60, "ease": 4.2 },
+ { "at": 110.6, "yaw": 20, "pitch": -2.5, "fov": 60, "ease": 2.6 },
+ { "at": 114.3, "yaw": 0, "pitch": -2.5, "fov": 60, "ease": 3.1 },
+ { "at": 153.5, "yaw": 0, "pitch": 1, "fov": 60, "ease": 7 },
+ { "at": 168.4, "yaw": 73, "pitch": -14, "fov": 60, "ease": 2.8 }
+]
