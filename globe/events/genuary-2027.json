@@ -85,6 +85,7 @@
  "podium": {
   "hear": false
  },
+ "hall": "rich",
  "house": {
   "look": "flow",
   "where": "outside",
