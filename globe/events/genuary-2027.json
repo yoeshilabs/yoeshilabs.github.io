@@ -53,6 +53,14 @@
   "from": "genuary"
  },
  "canopy": "vault",
+ "canopydays": {
+  "at": "works/canopy-days/",
+  "from": "2027-01-01",
+  "have": [
+   2
+  ],
+  "of": 31
+ },
  "garden": "rising",
  "collect": true,
  "banner": "genuary",
@@ -60,7 +68,8 @@
   "backdrop": "glow",
   "fronts": 2,
   "works": "stills",
-  "news": "genuary"
+  "news": "genuary",
+  "from": "genuary"
  },
  "guestbook": {
   "until": "2027-01-01T00:00:00-05:00"
