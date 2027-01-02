@@ -704,7 +704,7 @@ link: Walk into the Globe | https://yoeshi.art/globe/
 link: Look around first | https://yoeshi.art/the-globe/
 The Globe is an event center you walk into from your browser: a stage under a dome, rows of seats and an open dance floor, round velvet booths up on the balconies, a lobby with a gallery round the hallway, and a Lounge of its own downstairs, under the glass eye in the dance floor.
 
-Patterns of light flow over the outside of the dome, made from the Tezos mark. Inside, they flow over the dome and the wall behind the stage whenever no guest's art is up.
+Patterns of light flow over the outside of the dome, made from the Tezos mark.
 
 Between events the doors are open, so you can walk the house while it is quiet. No access pass and no wallet needed. All you need is a browser. It is for grown-ups, eighteen and over.
 
@@ -739,7 +739,7 @@ keys: eighteen, eighteen and over, age limit, age restriction, minimum age, grow
 ask: The Globe | Getting around the Globe | Event announcements
 only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
-The Globe is for grown-ups, eighteen and over. It is a live room where people walk, chat and talk with one another, and nobody watches over it. So at the door, everyone says that they are 18 or older and will be kind.
+The Globe is for grown-ups, eighteen and over. It is a live room where people walk, chat and talk with one another, and between events nobody watches over it. So at the door, everyone says that they are 18 or older and will be kind.
 
 ## New Year\u2019s Around the Globe
 keys: new years around the globe, new year around the globe, new years eve, new year eve, nye, new years party, new years 2027, midnight everywhere, new years event, new years at the globe
@@ -788,9 +788,18 @@ Aleatory Alley is the lane outside the Globe, under a canopy of light, with its 
 
 The canopy is a long steel vault hung with thousands of small bulbs. Warm gold lines are drawn along it one by one, stand for a while, then go out softly, and it begins again. Nothing blinks, and everyone there sees the same.
 
+In January the screens along the lane show works made for Genuary on Aleatory, each with its title and its artist.
+
 To find it, go out by the street door, turn along the plaza to your right, and walk in under the lights.
 +++
-Down the lane there are trees, benches with a lantern behind each, and at the far end two pergolas with seats round a low table. The tall screens along the sides are at rest: nothing to press, and nothing for sale. Yoeshi Labs built it, like the rest of the Globe.
+Down the lane there are trees, benches with a lantern behind each, and at the far end two pergolas with seats round a low table. Yoeshi Labs built it, like the rest of the Globe.
+
+## Outside the Globe
+keys: glass garden, garden outside the globe
+ask: The Globe | Aleatory Alley | Getting around the Globe
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+Walk into the Globe, go outside and read the sign there. It says it best.
 
 ## Getting around the Globe
 keys: sit in the globe, sit down in the globe, walk in the globe, move in the globe, controls in the globe, globe controls, my name in the globe, change my name in the globe, my figure in the globe, avatar in the globe, my avatar in the globe, avatar at the globe, my avatar at the globe, change my avatar at the globe, talk in the globe, chat in the globe, mute someone in the globe, hide someone in the globe, turn on my mic in the globe
@@ -799,9 +808,9 @@ only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
 In the Globe you **walk** with W A S D or the arrows, and **click** the view once to look around with the mouse. **E** sits you down or starts a talk with a host, **Enter** is chat, **M** turns your microphone on and off, and **?** shows every key.
 
-Press **Tab** and a half wheel opens at the side: **You**, **Voice**, **People**, **Places** and **Help**. Move the mouse to turn it and click to go in. Tab closes it, and you walk on. Firefox keeps a panel at the right for now, with your settings and the people in it. Your name and **Your figure** are under You, where you choose from the Globe's own figures.
+Press **Tab** and a half wheel opens at the side: **You**, **Voice**, **People**, **Places** and **Help**. Move the mouse or scroll to turn it, and each part shows what is inside. Click to use it. Tab closes it, and you walk on. Firefox keeps a panel at the right for now, with your settings and the people in it. Your name and **Your figure** are under You, where you make your own robot.
 +++
-There too, by anybody's name, **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. If the picture is slow, find **Picture** there and press **Low**. On a phone, the stick walks, a drag looks round, a tap sits, and the wheel is at the right edge.
+There too, by anybody's name, **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. If the picture is slow, find **Picture** there and press **Low**, then once more. On a phone, the stick walks, a drag looks round, a tap sits, and **Menu** at the right edge opens the wheel.
 
 The round map at the top right turns with you. The gold arrow is you, and the dots are the people in your room. Press a floor beside it to go there, or press the map for the whole house from the side. On a phone, it starts as a button. Firefox does not have it yet.
 
@@ -810,7 +819,7 @@ keys: side wheel, half wheel, wheel at the side, open the wheel, wheel in the gl
 ask: The small map | Dancing in the Globe | Getting around the Globe
 only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
-In the Globe, click the view once, then press **Tab**: a half wheel opens at the side, with **You**, **Voice**, **People**, **Places** and **Help**. Move the mouse to turn it and click to go in. Tab closes it, and you walk on. On a phone, it is at the right edge.
+In the Globe, click the view once, then press **Tab**: a half wheel opens at the side, with **You**, **Voice**, **People**, **Places** and **Help**. Move the mouse or scroll to turn it, and each part shows what is inside. Click to use it. Tab closes it, and you walk on. On a phone, tap **Menu** at the right edge.
 
 Your settings are in it. Under **People**, by anybody's name, **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. Firefox keeps a panel at the right for now, with your settings and the people in it.
 
@@ -826,7 +835,7 @@ keys: dance in the globe, dance at the globe, dancing in the globe
 ask: The wheel | Getting around the Globe | The Globe
 only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
-In the Globe, press **Q** and pick a dance or an expression from the half wheel at the bottom: your figure does it, and everyone near you sees it. The keys work too: 6 waves, 7 claps and 8 dances. On a phone, touch the bottom edge. Firefox has the three keys, without the wheel.
+In the Globe, press **Q** for the half wheel at the bottom. The dances come first; the down arrow takes you to the expressions, and up brings you back. Left and right turn it, a click does it, and everyone near you sees it. The keys work too: 6 waves, 7 claps and 8 dances. On a phone, touch the bottom edge. Firefox has the three keys, without the wheel.
 
 ## Your microphone in the Globe
 keys: change my microphone, choose my microphone, microphone in the globe, mic in the globe, check my mic
@@ -846,12 +855,12 @@ The Globe's own Lounge is at the bottom of the house, under the glass eye. From 
 
 ## Genuary
 keys: genuary, what is genuary, genuary 2027, #genuary, genuary27, art made with code in january
-ask: Genuary's themes | Entering Genuary | Genuary's prizes and rules | Visiting the Globe
+ask: Genuary's themes | Entering Genuary | The piece of the day | Visiting the Globe
 only: site
 link: Genuary 2027 on Aleatory | https://aleatory.art/genuary
 Genuary is a month of art made with code: one theme for each day of January, open to anyone, anywhere. The 31 themes for 2027 are out, at **aleatory.art/genuary**.
 
-What happens for it at the Globe is for the Globe's own page to say, and for Yoeshi to announce.
+At the Globe, the dome shows a new piece for it each day of January. Anything more is for the Globe's own page to say, and for Yoeshi to announce.
 
 ## Genuary's themes
 keys: genuary themes, genuary theme, genuary prompts, genuary prompt, themes of genuary, prompts for genuary
@@ -899,13 +908,55 @@ only: site
 link: Walk into the Globe | https://yoeshi.art/globe/
 link: Radiant Butterfly Queen on objkt | https://objkt.com/tokens/KT1SFZFrM55NRBVmJJsD1ZkancL2aSkBxGxM/3
 link: CATTITUDE on objkt | https://objkt.com/tokens/KT1EhGnbdTA3QyKNZNxquqwnPPM2zBhNDudH/7
-On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one. On a phone, go to the sound booth, and the buttons for the shows come up. It plays for everyone in the house: the picture across the whole dome, the sound through the hall, and the dance floor pulsing to the music. There are four to choose from:
-- **Radiant Butterfly Queen, "Pride" Remix**, by LMDesigns8
-- **Cattitude**, visuals by LoveFromGaia, song by The Purrancers
-- **Acoustic Christmas**, by Yoeshi
-- **Acoustic Christmas (Remix)**, by Yoeshi & Autonomous
+In January the dome belongs to Genuary: there is a new piece every day, and it is on when you walk into the hall. Look up.
+
+Most days **Frank Jr**, at the sound booth, has other versions of the day's piece. On a computer, walk up to him and press **R**. On a phone, go to the booth and tap the button that comes up. Everyone in the hall sees it with you.
+
+The two shows of December are resting this month: **Radiant Butterfly Queen, "Pride" Remix**, by LMDesigns8, and **Cattitude**, visuals by LoveFromGaia, song by The Purrancers.
 +++
-Stand by Frank and press P to start the lit one, or O to pick the next. The hall goes dark for five seconds, then it begins. If a talk or an event is on, the shows wait until it is over.
+After each change the dome rests for half a minute. While somebody is on the stage, they have the room.
+
+## The Globe in A Globe
+keys: the globe in a globe, globe in a globe, snow globe, the snow globe, yoeshi snow globe, snow globe nft, snow globe token, snow globe gift, snow globe on objkt, snow globe page, guest book gift, gift for the guest book, shake the snow globe, signed the guest book, where is my gift, my gift from the guest book
+ask: The Globe | Prancers On Objkt | The music video
+only: site
+link: Pick it up and shake it | https://yoeshi.art/snow-globe/
+there: It has a page of its own, **yoeshi.art/snow-globe**. Open it, pick the globe up and give it a shake.
+made: Yoeshi made it, as a thank-you to everyone who signed the guest book in the Globe's first December.
+collect: It was a gift for everyone who signed the guest book in the Globe's first December: 15 editions, and no names from me. The one on its page is open to everybody: **yoeshi.art/snow-globe**.
+sign: **"The Globe in A Globe"**
+**"The Globe in A Globe"** is the Globe as a 3D snow globe: the glowing dome, falling snow, and the whole crew out on the steps. Yoeshi minted it on objkt as a gift for everyone who signed the guest book in the Globe's first December. There are 15 editions.
+
+Anybody can pick it up and shake it at **yoeshi.art/snow-globe**. You need no wallet for that.
++++
+Step inside the glass on that page and tap somebody on the steps. They greet you.
+
+## The piece of the day
+keys: piece of the day, daily piece, one breath, new piece every day, new piece each day, piece on the dome today, genuary on the dome, genuary in the globe, genuary at the globe, genuary pieces by yoeshi, yoeshi genuary piece, yoeshi genuary generator
+ask: Genuary | The Globe | Entering Genuary
+only: site
+link: Walk into the Globe | https://yoeshi.art/globe/
+link: One Breath on Aleatory | https://aleatory.art/generator/KT193LpjdqRmSSJDfxa3ZY7QmDy8V7u3req7
+there: The piece of the day is on the Globe's dome: walk into the hall and look up. **One Breath**, the first of them, is out on **aleatory.art**.
+made: Yoeshi made the first one, **One Breath**, a generator for the first day of Genuary.
+collect: **One Breath**, the first of them, has a page of its own on **aleatory.art**. That page says all there is to know before you choose, so read it there.
+sign: **One Breath**
+For Genuary, the Globe's dome shows a new piece each day of January. You see it from inside: walk into the hall and look up.
+
+The first is **One Breath**: one color, one shape. Yoeshi made it as a generator, and it is out on **aleatory.art**.
++++
+While a show plays, the dome belongs to the show. The piece of the day comes back after it.
+
+## Soft Chrome
+keys: soft chrome, editions of soft chrome, soft chrome editions, liquid chrome, gel buttons, day 2 of genuary, day two of genuary, second day of genuary, genuary day 2, genuary day two
+ask: The piece of the day | Genuary | What is new
+only: site
+link: Soft Chrome on Aleatory | https://aleatory.art/generator/KT1WLExMdkUXqdLuJU8A7QJK6fuDobFZBtDM
+there: **Soft Chrome** has a page of its own on **aleatory.art**.
+made: Yoeshi made **Soft Chrome**, a generator for the second day of Genuary.
+collect: **Soft Chrome** has a page of its own on **aleatory.art**. That page says all there is to know before you choose, so read it there.
+sign: **Soft Chrome**
+**Soft Chrome** is a generator by Yoeshi for the second day of Genuary: liquid chrome and gel buttons. It is out on **aleatory.art**.
 
 ## Hold an event
 keys: hold an event, host an event, host my event, my own event, hold my event, event at the globe, event in the globe, use the globe, rent the globe, book the globe, venue for my event, venue, panel, hold a panel, give a talk, perform at the globe, play a concert at the globe, how many people fit, how many people can the globe hold, capacity
@@ -915,7 +966,7 @@ link: What a host can do | https://yoeshi.art/the-globe/
 link: @YinYangYoeshi on X | https://x.com/YinYangYoeshi
 The Globe is made for people to gather around art and music, and a host has the run of the house: who is on the stage, a panel or a talk set up while you watch, live singing and playing that everyone hears, and a helper by name. To keep the room kind, a host can quiet somebody, ask them to leave, or turn off the chat.
 
-Forty people share one hall, and twelve share one Lounge. The art on the walls and the dome is chosen for each event.
+Sixty people share one hall, and twelve share one Lounge. The art on the walls and the dome is chosen for each event.
 
 If you have an event in mind, write to Yoeshi, on X as @YinYangYoeshi. The yes is his to give, and I do not take bookings.
 
@@ -1353,7 +1404,7 @@ Yes, it is free. yoeshi.art, the Lounge and I are open to everyone: no account, 
 A wallet only comes into it if you collect. Holders who sync one get a few perks in the Lounge, and The Purrancers' live shows are the one door that asks for an access pass. Ask me about either.
 
 ## Phones and apps
-keys: on my phone, phone, mobile, iphone, android, tablet, ipad, is there an app, an app, app store, download, install, does it work on my phone, which browser, what do i need
+keys: on my phone, phone, mobile, iphone, android, tablet, ipad, is there an app, an app, app store, download, install, does it work on my phone, which browser, work in chrome, work on chrome, on chrome, google chrome, chrome browser, work in safari, work in firefox, what do i need
 ask: Lounge controls | Free and open | Where can I go?
 only: site
 There is no app and nothing to install. Everything here is a website, so it runs in the browser on a phone, a tablet or a computer.
@@ -1564,17 +1615,17 @@ keys: what is new, whats new, what's new, news, the news, latest, the latest, re
 ask: The Lounge | Prancer 3D | Where can I go?
 only: site
 Here is the latest, newest first:
-- **25 December 2026**: "An Acoustic Christmas Morning" is minted on Teia, 100 editions: a television on Christmas morning with two channels, the 2012 recording of "Acoustic Christmas" on one and the music video of the remix on the other, in a room you can play with.
-- **24 December 2026**: The music video of "Acoustic Christmas (Remix)", by Yoeshi & Autonomous, is out: on YouTube, on X, and on the music page of yoeshi.art.
-- **22 December 2026**: "Acoustic Christmas (Remix)", by Yoeshi & Autonomous, is out on AethrMusik.
+- **2 January 2027**: "Soft Chrome", a generator by Yoeshi, is out on Aleatory: liquid chrome and gel buttons, for the second day of Genuary.
+- **1 January 2027**: "One Breath", a generator by Yoeshi, is out on Aleatory: one color, one shape, for the first day of Genuary.
+- **1 January 2027**: The Globe's dome shows a new piece every day of Genuary, starting with "One Breath".
 
 My scroll was last brought up to date on 22 December 2026.
 +++
 Before that:
-- **21 December 2026**: yoeshi.art opens in its new form: a lit dome on dark water with every place round it, the songs to play from the first page, a page for collecting, and the Globe linked from the front for the first time, an event center anyone can walk into from a browser.
-- **2 December 2026**: Prancer 3D's minting is paused by Yoeshi with five cats minted (tokens 0 to 4, all on 11 November 2026); the five stay Prancer 3D cats and access passes.
-- **1 December 2026**: "Virtual Colosseum" is minted on Teia, a 1/1: the custom virtual Colosseum that Prancers Do America was filmed inside, as the actual GLB file in its original form (the band at center field, the flying cars on the raceway, the jousting, fighting and the crowd, all moving on a 27 second loop); tagged postamericana; its description says it will be a main place of interest in the upcoming Prancer Partyverse game and that its holder receives lifetime access to the game's premium features, which will evolve along with the game.
-- **27 November 2026**: "Prancerland" is minted on Teia, Yoeshi's entry in Teia Teatime (#teiateatime26, an Alice in Wonderland call): an interactive piece, his spin on the Cheshire Cat, a Prancer on a branch at dusk who slips out of sight for a sip of tea and returns with a warm glow, watching you as you move (tap the cat, tap the cup); shown on the Teia Teatime gallery; holders of an edition may ask him for a GLB version for their own metaverse builds (his promise in the description; he checks holdings and sends it himself).
+- **1 January 2027**: "The Globe in A Globe" is minted on objkt: the Globe as a 3D snow globe, 15 editions, a gift for everyone who signed the guest book in the Globe's first December; it can be picked up and shaken at yoeshi.art/snow-globe.
+- **25 December 2026**: "An Acoustic Christmas Morning" is minted on Teia, 100 editions: a television on Christmas morning with two channels, the 2012 recording of "Acoustic Christmas" on one and the music video of the remix on the other, in a room you can play with.
+- **24 December 2026**: The music video of "Acoustic Christmas (Remix)", by Yoeshi & Autonomous, is out: on YouTube, on X, and on the music page of yoeshi.art.
+- **22 December 2026**: "Acoustic Christmas (Remix)", by Yoeshi & Autonomous, is out on AethrMusik.
 
 ## Prices and editions
 keys: prices, price, cost, how much, how much do they cost, editions, how many, supply, edition size, sold out, minted, remaining
@@ -1622,7 +1673,12 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - Let Everybody Love | let-everybody-love
 
 # In the Globe
-- what is this place | what is this | what happens here | where am i | what do you do here | is this a game | what kind of place | what is the globe | tell me about the globe => This is the Globe, an event center you walk into from your browser: a stage under a dome, a lobby with a hallway round it, and a Lounge downstairs, under the glass eye. Patterns of light flow over the dome, outside and in. The doors are open between events, so wander as you like.
+- work in chrome | google chrome | which browser | work in safari | work in firefox => You are standing in the Globe now, so your browser can open it. If it runs slowly, press Tab, find **Picture** at the side (under **You** in the wheel) and press **Low**.
+- soft chrome | liquid chrome | gel buttons | second day of genuary | day 2 of genuary | day two of genuary => **Soft Chrome** is a generator by Yoeshi for the second day of Genuary: liquid chrome and gel buttons. You find it on **aleatory.art**.
+- piece of the day | daily piece | one breath | a new piece every day | a new piece each day | genuary on the dome | on the dome today | on the dome tonight | on the dome right now | on the dome tomorrow | dome change every => For Genuary the dome over the hall shows a new piece each day of January. The first is **One Breath**: one color, one shape. You find it on **aleatory.art**. Walk into the hall and look up.
+- snow globe | what is the snow globe | tell me about the snow globe | globe in a globe | snowglobe | guest book where is my gift | gift for the guest book | guest book gift => **"The Globe in A Globe"** is this place as a 3D snow globe, Yoeshi's gift for everyone who signed the guest book in our first December. Anybody can pick it up and shake it at **yoeshi.art/snow-globe**.
+- garden outside | garden in the globe | garden at the globe | glass garden | glass flowers | flowers outside | flower garden | the sign outside | who made the garden | garden for => Walk outside and read the sign there. It says it best.
+- what is this place | what is this | what happens here | where am i | what do you do here | is this a game | what kind of place | what is the globe | tell me about the globe => This is the Globe, an event center you walk into from your browser: a stage under a dome, a lobby with a hallway round it, and a Lounge downstairs, under the glass eye. Patterns of light flow over the outside of the dome. The doors are open between events, so wander as you like.
 - =i am lost | =i am so lost | =lost | where do i go | where should i go | where am i supposed to go => Easily done, it is a big place. The Lounge is at the bottom of the house, the lobby is one stair up, and the hall with its stage is above that. Ask me where any of them is.
 - is anyone else here | anyone here | anybody here | anyone else here | am i alone | who else is here | who is here | can people see me | can others see me | how many people | how many are here | nobody is talking to me | nobody talking | no one is talking to me | no one talks to me => Whoever walks into the Globe shares its rooms with you. Press Tab, and everyone near you is listed at the side, under **People** in the wheel. You can wave, type or talk to them.
 - why is it empty | it is empty | so empty | nobody here | no one here | where is everybody | where is everyone | where are all the people | where did everyone go | where did everybody go | is it always this quiet | this place is dead => It is quiet between events, and a quiet house is a good one to walk. Send a friend the address at the top of your browser and you can meet in here.
@@ -1634,7 +1690,7 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - do i have to pay | is it free | is this free | need an account | need to sign up | need to register | need a pass | need an access pass | need a wallet | need a ticket | is there a cover | does this cost | does it cost | how much is it to get in => Nothing to pay, nothing to sign up for, and no access pass needed to walk in. All you need is a browser.
 - cannot hear | no sound | there is no sound | why is it silent | why is it so quiet | is my sound broken => It may be that nothing is on just now: between events the house is quiet. If you expected a voice, check that this tab and your computer are not muted, then step closer. People here sound nearer as you walk up to them.
 - screen is black | screen is blank | everything is black | nothing is loading | it is not loading | will not load | it is stuck loading | it froze | it is frozen => Give it a minute: it is a big place, and it opens in steps. If it stays that way, reload the page. If you are on a phone, a computer will have an easier time of it.
-- it is slow | really slow | so slow | it is laggy | so laggy | it lags | it is choppy | my computer is loud => It is a big place to draw. Press Tab, find **Picture** at the side (under **You** in the wheel) and press **Low**: the house stays, with lighter light. Closing your other tabs helps too. If you are on a phone, a computer will have an easier time of it.
+- it is slow | really slow | so slow | it is laggy | so laggy | it lags | it is choppy | my computer is loud => It is a big place to draw. Press Tab, find **Picture** at the side (under **You** in the wheel) and press **Low**, then once more: the room loads again where you stand, with lighter light. Closing your other tabs helps too. If you are on a phone, a computer will have an easier time of it.
 - cannot move | cannot walk | cannot i move | cannot i walk | i am stuck | how do i move | how do i walk => Click the view once, then walk with W, A, S and D or the arrow keys. If you were typing, Esc closes the chat first. If you are sitting, a step stands you up. On a phone, the stick walks you.
 - can i smoke | smoke in here | something to eat | get some food | serve food | have food | i am hungry | have snacks | any food | are there snacks => Nothing to light and nothing to eat: this is a room made of light already. The stools are real enough to sit on, though.
 - bathroom | bathrooms | restroom | restrooms | toilet | toilets | the loo => There are none to find here: this is a room made of light. Take a break whenever you like and come back.
@@ -1644,10 +1700,10 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - do you recommend | what should i do | what should i see | what is there to do | anything to do | what can i do in this place | what can i do here | what can you do here | i am bored | this is boring => Stand on the glass eye in the hall and look down, then come to the Lounge and look up. Walk the hallway right round the lobby. Then step out of the street door, walk back across the plaza and watch the light flow over the outside.
 - what is upstairs | what is up there | what else is here | what is down here | what rooms are there | is there more to see => From the bottom up: the Lounge, then the lobby with its front desk and the hallway round it, then the hall with the stage, the rows and the dance floor, and the concourse at the top behind the last row. Outside is the plaza.
 - who is performing | who is playing tonight | who is the performer | who is the act | who is the band tonight | who is speaking => Ask me what is on and I will read you the program. I name nobody before the program does.
-- take a picture | take a photo | take a screenshot | take pictures | take photos | can i film | can i record this => Your own screenshot keys do it. Where other people are in view, or talking, ask them first.
+- take a picture | take a photo | take a screenshot | take pictures | take photos | can i film | can i record this => Press **T**, or the round camera button. You can take the view, or you and your friends, and the picture goes to your own device and nowhere else. Anyone may stay out of photos: the switch is at the side, under You. For a film of the room, ask the people in view first.
 - it is dark in here | it is so dark | too dark | it is too bright => The house is set for night, so the light on the dome can show. In the hall it calms down when someone steps on stage. If you see nothing at all, reload the page and give it a minute.
-- someone is being rude | someone is rude | someone is bothering me | someone is annoying me | someone is harassing me | being mean to me | report someone | report a person | block someone | there is a troll => I am sorry. Press Tab and find their name at the side, under **People** in the wheel: **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. At an event, tell the host, who can ask someone to leave. You can walk away from anyone here, too.
-- the wheel | side wheel | half wheel | wheel at the side | open the wheel | open the menu | open the settings | where are the settings | where is the menu | where is the panel | what does tab do | press tab | my mouse is gone | get my mouse back => Click the view once, then press Tab: a half wheel opens at the side, with You, Voice, People, Places and Help. Move the mouse to turn it and click to go in. Tab closes it, and you walk on. On a phone, it is at the right edge. Firefox keeps a panel at the right for now, with your settings and the people in it, and so does the host.
+- someone is being rude | someone is rude | someone is bothering me | someone is annoying me | someone is harassing me | being mean to me | report someone | report a person | block someone | there is a troll => I am sorry. Press Tab and find their name at the side, under **People** in the wheel: **Hide** takes them off your screen and **Mute** takes their voice away, and nobody is told. At an event, tell the host, who can remove them. You can walk away from anyone here, too.
+- the wheel | side wheel | half wheel | wheel at the side | open the wheel | open the menu | open the settings | where are the settings | where is the menu | where is the panel | what does tab do | press tab | my mouse is gone | get my mouse back => Click the view once, then press Tab: a half wheel opens at the side, with You, Voice, People, Places and Help. Move the mouse or scroll to turn it, and each part shows what is inside. Click to use it. Tab closes it, and you walk on. On a phone, tap Menu at the right edge. Firefox keeps a panel at the right for now, with your settings and the people in it, and so does the host.
 - small map | mini map | minimap | the map | round map | is there a map | read the map | what is the gold arrow | gold arrow | what are the dots | dots on the map | get to another floor | change floors => The round map at the top right turns with you. The gold arrow is you, and the dots are the people in your room. Press a floor beside it to go there, or press the map for the whole house from the side. On a phone, it starts as a button. Firefox does not have it yet.
 - how do i jump | can i jump | how do i run | can i run => Space jumps. Tap Shift to run, and tap it again to walk. On a phone, there is a Jump button, and pushing the stick well past its rim makes you run.
 - to the lobby | the lobby is | where is the lobby => The lobby is between the Lounge and the hall: one stair up from the Lounge, one stair down from the hall. The front desk is there, and so is the street door.
@@ -1666,12 +1722,12 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - moving patterns | flowing patterns | the patterns | pattern outside | patterns outside | lights outside | light outside | light show | lights on the outside | those lights | the lights moving | shapes outside | shapes moving | shapes on the outside | the projection | projections | projection mapping | projected on | why is it glowing | what is glowing | outside of the globe | outside of the building | on the building | the colors outside | flower outside | the flower | the star outside | the spiral | seed of life | metatron | building glowing | those shapes | these shapes | the colors | these colors | such colors | on the dome | on the outside of the dome | dome glowing | dome moving | dome showing | dome art | dome change => That is the house's own light. Patterns flow over the outside, one opening into the next: a star, a flower, a spiral. Your browser draws them as you watch. Walk back across the plaza to take in the whole of it.
 - that logo | the logo | a logo | that symbol | the symbol | that mark | what does the mark => That mark belongs to the network this community's art lives on. The patterns on the outside are made from it.
 - what is new in the globe | what is new at the globe | new in the globe | new at the globe | globe update | what changed | what is new here | what is new in here | look different | looks different | it was different => The Lounge has a Jukebox now, on its small stage, and everyone down there hears the same song. Outside, the two pools are frozen through January: walk onto the ice and you skate. In the hall, the lights go down for five seconds before a show. The sound is fuller too, and late voices reach you without a refresh.
-- night sky | the stars | stars inside | stars overhead | stars above | sky inside | sky in the hall | sky above | real sky | the nebula | above the stage | behind the stage | the ceiling | look up | patterns inside | pattern inside | lights inside | inside the dome | where did the stars go | what happened to the stars | what happened to the sky | on the wall | in the hall now => The night sky has made way for the house's flowing patterns, the same light you see outside. They run across the inside of the dome and down the wall behind the stage, and calm down when someone steps on stage. A guest's art takes their place when there is some to show. A computer that finds them heavy shows the night sky as before.
-- see myself | see my figure | see my avatar | see my character | see my face | see my outfit | see my own | look at myself | watch myself | what do i look like | how do i look | third person | 3rd person | from behind | behind me | is there a mirror | mirror | =see me | =see yourself | see me button | show my moves | my own eyes | first person | change the view | camera view => Press V, or **See yourself** at the side (under **You** in the wheel), and you watch your own figure from behind. On a phone, tap **See me**. The same again takes you back to your own eyes. Wave, clap or dance and the view comes round to your face, unless **Show my moves** is off. On the stage you always look through your own eyes.
+- night sky | the stars | stars inside | stars overhead | stars above | sky inside | sky in the hall | sky above | real sky | the nebula | above the stage | behind the stage | the ceiling | look up | patterns inside | pattern inside | lights inside | inside the dome | where did the stars go | what happened to the stars | what happened to the sky | on the wall | in the hall now => The night sky has made way for what the house shows on the dome, and that changes. For Genuary it is a new piece each day of January. A guest's art takes its place when there is some to show.
+- see myself | see my figure | see my avatar | see my character | see my face | see my outfit | see my own | look at myself | watch myself | what do i look like | how do i look | third person | 3rd person | from behind | behind me | is there a mirror | mirror | =see me | =see yourself | see me button | show my moves | my own eyes | first person | change the view | camera view => Press V, or **See yourself** at the side (under **You** in the wheel), and you watch your own figure from behind. On a phone, tap **See me**. The same again takes you back to your own eyes. Wave, clap or dance and the view comes round to your face, unless **Show my moves** is off. It works on the stage too.
 - go outside | get outside | how do i go out | to the plaza | where is the plaza | see it from outside | see the globe from outside | step outside | see the outside | look at the outside => The street door is off the lobby, one stair up from the Lounge and one stair down from the hall. Walk back across the plaza and turn round: the light on the outside is worth the steps.
 - kids come | what kids can | which kids can | kids can play the globe | kids play the globe | kids play in the globe | kids play at the globe | children play the globe | children play in the globe | kids go | kids allowed | kids use | kids visit | kids to the globe | kids in the globe | bring kids | bring my kids | bring my kid | bring my son | bring my daughter | can my son | can my daughter | can my kid | can my kids | can she visit | can he visit | can she come | can he come | can she join | can he join | son wants | daughter wants | kid wants | kids want | year old come | year old go | year old in | year old enter | year old join | year old visit | safe for kids | ok for kids | okay for kids | good for kids | globe for kids | place for kids | this for kids | kids ok | kids okay | kid friendly | family friendly | safe for children | ok for children | children allowed | children come | my children | teen | teens | teenager | teenagers | how old do i have to be | how old do you have to be | how old must i be | old enough | too young | age limit | age restriction | age restricted | age requirement | minimum age | what age | age rule | age rules | age check | check id | check ids | is it 18 | is 18 | globe 18 | why 18 | be 18 | over 18 | under 18 | 18 and over | 18 or older | 18 plus | am 13 | am 14 | am 15 | am 16 | am 17 | im 13 | im 14 | im 15 | im 16 | im 17 | underage | minors | adults only | only adults | for adults | only for adults | only for grown ups => The Globe is for grown-ups, eighteen and over. It is a live room where people talk with one another, and nobody watches over it. So at the door, everyone says that they are 18 or older and will be kind.
 - any guests | any guest | upcoming guest | upcoming guests | which guests | next guest | any events | yoeshi hosting | hosting something | there a party | anything on | what is on tonight | something happening | anything happening | happening on | event tonight | events tonight | event tomorrow | event today | event this week | event this weekend | events this week | event coming | events coming | events are coming | coming up at the globe | coming up in the globe | is the event | about the event | next event | upcoming event | upcoming events => Events are announced on the Globe's own page, the one you walked in from. I leave the telling to that page, so I cannot say whether anything is planned. The doors are open either way.
-- aleatory alley | the alley | alley | canopy | the canopy | canopy of light | light tunnel | tunnel of light | ceiling of light | bulbs | light bulbs | market outside | outdoor market | gold lines | golden lines | lines of light | kiosk | kiosks | booths outside | screens outside | what is outside the globe | anything outside the globe | bench outside | benches outside | can i sit outside | sit down outside => Aleatory Alley is the lane outside, under a canopy of light. Go out by the street door, turn along the plaza to your right, and walk in under the bulbs that spell its name. Warm gold lines are drawn overhead one by one. There are benches to sit on, and nothing to press or buy.
+- aleatory alley | the alley | alley | canopy | the canopy | canopy of light | light tunnel | tunnel of light | ceiling of light | bulbs | light bulbs | market outside | outdoor market | gold lines | golden lines | lines of light | kiosk | kiosks | booths outside | screens outside | what is outside the globe | anything outside the globe | bench outside | benches outside | can i sit outside | sit down outside => Aleatory Alley is the lane outside, under a canopy of light. Go out by the street door, turn along the plaza to your right, and walk in under the bulbs that spell its name. Warm gold lines are drawn overhead one by one. This month its screens show works made for Genuary on Aleatory. There are benches to sit on.
 - newer globe | newer version | new version | should i reload | what does reload do | the reload button | reload line | it says reload | page is too old => It means this place was just made better. Press Reload and you come back where you stood. Later is fine too: nothing reloads by itself.
 - the host is missing | host is missing | hosts are missing | nobody at the desk | no one at the desk | nobody at the bar | nobody at the booth | no one at the booth | nobody in the booth | booth is empty | desk is empty | nobody backstage | no one backstage => We come in a few seconds after the doors open, so give us a moment. On a phone, Frank and Frank Jr stay home, and their places are empty.
 - how long does it take | how long to load | how long does this take | still loading | taking forever | takes forever | loads slowly => Not long on a computer, and the first time is the longest. On a phone, give it a minute.
@@ -1680,20 +1736,23 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - enter genuary | join genuary | join in genuary | take part in genuary | participate in genuary | submit to genuary | =how do i submit my art | mint for genuary | wallet for genuary | =how do i enter | =how do i take part => Genuary is open to everyone, for one day or all 31. Make a piece from code, tag it **genuary27** and publish it on Aleatory in January. The steps are at **aleatory.art/genuary**. For this place you need no entry: you are already in.
 - what is genuary | is this genuary | is it genuary | what does genuary mean | about genuary | explain genuary => Genuary is a month of art made with code: one theme for each day of January, open to anyone. The themes and the rules are at **aleatory.art/genuary**. Ask me what is on and I will read you the Globe's own page.
 - who made cattitude | who did cattitude | who worked on cattitude | what is cattitude | about cattitude | partner on cattitude | partner for cattitude | partner in cattitude | collaborator on cattitude | with him on cattitude | with yoeshi on cattitude => Cattitude is a song The Purrancers play, with LoveFromGaia's projection across the Sphere's dome.
-- start a show | what can i watch | what can we watch | something to watch | start the show | put on a show | play a show | see a show | watch a show | show on the dome | shows can i | what shows | which shows | butterfly queen | lmdesigns8 | cattitude | =acoustic christmas | play acoustic christmas | watch acoustic christmas | what is acoustic christmas => On a computer, walk up to Frank backstage, or to Frank Jr at the sound booth, and start one for everyone here: **P** starts the lit one, **O** picks the next. On a phone, the buttons come up at the sound booth. There is Radiant Butterfly Queen by LMDesigns8, Cattitude with visuals by LoveFromGaia, and Acoustic Christmas, the original and the remix. The picture fills the dome and the dance floor pulses along.
+- =acoustic christmas | play acoustic christmas | watch acoustic christmas | what is acoustic christmas => The Christmas shows are resting now that the season is over. This month the dome belongs to Genuary, with a new piece every day. Walk into the hall and look up.
+- frank jr do | frank jr has | other versions | another version | change the dome | change the piece on the dome | different version => Most days Frank Jr, at the sound booth, has other versions of the day's piece. Walk up to him and press **R**, or tap the button that comes up on a phone. Everyone here sees it with you. After each change the dome rests for half a minute.
+- on the wall in the atrium | wall in the atrium | atrium wall | the big wall | wall of works | pictures on the wall | art on the wall | works on the wall | whose art is this | who made these pictures => The wall in the atrium shows art made with code on Aleatory, with new works for Genuary among it, each with its title and its artist. It has two sides, and each turns on its own. Click or tap a work to read more.
+- start a show | what can i watch | what can we watch | something to watch | start the show | put on a show | play a show | see a show | watch a show | show on the dome | shows can i | what shows | which shows | butterfly queen | lmdesigns8 | cattitude => This month the dome belongs to Genuary, with a new piece every day. Walk into the hall and look up. Most days Frank Jr, at the sound booth, has other versions of it: press **R** beside him, or tap the button on a phone. Radiant Butterfly Queen by LMDesigns8, and Cattitude with visuals by LoveFromGaia, are resting this month.
 - the balcony | balconies | the booths upstairs | velvet booth | round booth | vip => The balconies are off the concourse at the top of the house, past the stair heads, with round velvet booths on each side. When the gates stand open, anyone may sit.
 - dance floor light | floor lit up | floor is lit | the floor is moving | floor light up | floor lights up | floor is glowing | lights in the floor | the floor pulse => The dance floor is a light of its own. While a show plays on the dome, it pulses out from the stage with the music, for everyone here at once.
 - jukebox in the globe | jukebox at the globe => The Jukebox stands on the small stage in the Lounge here. Pick a song there and everyone in the Lounge hears it.
 - can i skate | can we skate | ice skate | ice skating | go skating | how do i skate | skate here | skating rink | the rink | ice rink | the ice | frozen pool | frozen pools | the pools | the pool | is the water frozen => The two pools on the plaza are frozen through January. Go out by the street door, walk onto the ice and you skate: hold W to push, let go to glide, S to stop. On a phone, the stick does the same.
 - why did it go dark | it went dark | why did the lights go out | lights went out | who turned off the lights | the hall went dark => The hall goes dark for five seconds before a show, for everyone at once. Then it begins.
-- why is it snowing | the snow | christmas lights | christmas tree | holiday lights | snowflakes => The house dresses for the season: white lights over the dome, snow on the plaza. It all comes down again when the season has passed.
+- why is it snowing | the snow | christmas lights | christmas tree | holiday lights | snowflakes => The snow and the white lights were here for the holidays, and they have come down again. The two pools on the plaza are still frozen through January: walk onto the ice and you skate.
 - picture quality | graphics quality | better graphics | sharper picture | lower quality | graphics settings | picture setting => Press Tab and find **Picture** at the side, under **You** in the wheel. Auto chooses for you; Low is the lightest, and High is the full house.
 - guest book | guestbook | sign the book => The guest book is at the front desk in the lobby. Ask the concierge there, and you will hear whether it is open.
 - who is hosting | who is the host | is there a host | who runs this => At an event, the host runs the room, and their name says so. Between events nobody does: the doors are open and the house is yours to walk.
 
 # Meanings
 - song in the new years | music in the new years | song on the new years | song in the new year | song from the new years | music from the new years | song for new years => @unknown
-- happening on new years | going on for new years | ticket for new years | ticket for the new years | tickets for new years | wallet for new years | wallet for the new years | access pass for new years | fireworks on new years | fireworks for new years | ball drop on new years | is new years free | join new years | new years at yoeshi labs | new years invitation | new years eve | new year eve | nye | new years party | new year party | party for new years | new years around the globe | around the globe on new years | new years at the globe | new years in the globe | globe on new years | globe for new years | new years event | new years show | new years celebration | celebrate new years | celebrate the new year | celebrate midnight | new years countdown | new years page | new years film | new years reel | new years video | new years 2027 | newyears2027 | art/newyears2027 | midnight everywhere | midnight party | at my own midnight | at my midnight | my own midnight | count down with yoeshi | countdown with yoeshi | december 31 | december 31st | dec 31 | 31st of december => @New Year\u2019s Around the Globe
+- happening on new years | going on for new years | ticket for new years | ticket for the new years | tickets for new years | wallet for new years | wallet for the new years | access pass for new years | fireworks on new years | fireworks for new years | ball drop on new years | is new years free | join new years | new years at yoeshi labs | new years invitation | new years eve | new year eve | nye | new years party | new year party | party for new years | new years around the globe | around the globe on new years | new years at the globe | new years in the globe | globe on new years | globe for new years | new years event | new years show | new years celebration | celebrate new years | celebrate the new year | celebrate midnight | new years countdown | new years page | new years film | new years reel | new years video | new years 2027 | newyears2027 | art/newyears2027 | midnight everywhere | midnight party | midnight show | what happened at midnight | at my own midnight | at my midnight | my own midnight | count down with yoeshi | countdown with yoeshi | december 31 | december 31st | dec 31 | 31st of december => @New Year\u2019s Around the Globe
 - any events | next event | upcoming event | upcoming events | event this week | events this week | event coming | events coming | events are coming | there a party | coming up at the globe | coming up in the globe | about the event | is the event free | wallet for the event | wallet for the party | is the party | about the party | at the party | when do the doors open | when does the door open | doors open | last minute test | what time does it start | when does it start | what time is it on | ball drop | the countdown | what happens at midnight | what time is the count | come at midnight => @New Year\u2019s Around the Globe during 2026-12-27T00:00:00Z..2027-01-01T11:10:00Z
 - what is on tonight | anything on tonight | anything on | event tonight | events tonight | event today | happening tonight | happening today | anything happening | something happening | tonight at the globe | globe tonight | yoeshi there tonight | yoeshi be there => @New Year\u2019s Around the Globe during 2026-12-31T08:00:00Z..2027-01-01T11:10:00Z
 - portrait of my | my dog into | my cat into | my pet into | my pet as a | avatar of my pet | avatar of my dog => @Work with Yoeshi
@@ -1753,6 +1812,9 @@ I live offline, so I cannot see how many are minted right now. The website shows
 - editions of prancerland | how many prancerland | glb of prancerland => @Prancerland
 - prancer 3d still | still mint prancer 3d | prancer 3d minting | why is prancer 3d paused | can i still mint a 3d => @Prancer 3D
 - the elevator | the floors | the lift | the old website | the old site | where did the building go | tall building => @yoeshi.art
+- on the dome today | on the dome tonight | on the dome right now | on the dome this month | on the dome in january | piece of the day | daily piece | one breath | genuary on the dome | on the dome tomorrow | dome change every | dome for genuary | dome in genuary | yoeshi make for genuary | yoeshi made for genuary | yoeshi doing for genuary | yoeshis genuary => @The piece of the day
+- snow globe | snow globes | snowglobe | snowglobes | globe in a globe | globes in a globe | guest book signers | guest book gift | signed the guest book get | signers get | signed the guest book | signed your guest book | signing the guest book | where is my gift => @The Globe in A Globe
+- garden outside | garden in the globe | garden at the globe | garden by the globe | the globes garden | glass garden | glass flowers | flowers outside the globe => @Outside the Globe
 - how do i see the shows | where are the shows | see the band | watch the band => @The live show
 - how do i start a show | start a show at | watch a show at the globe | see a show at the globe | show at the globe | shows at the globe | show in the globe => @A show at the Globe
 - my art on the dome | my art up on the dome | my art end up on the dome | my piece on the dome | my work on the dome => @Your art on the dome
