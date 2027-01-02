@@ -54,6 +54,7 @@
  },
  "canopy": "vault",
  "garden": "rising",
+ "collect": true,
  "banner": "genuary",
  "atrium": {
   "backdrop": "glow",
