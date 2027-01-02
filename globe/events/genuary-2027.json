@@ -84,11 +84,12 @@
     "from": "2027-01-01",
     "have": [
      1,
-     2
+     2,
+     3
     ],
     "rolls": {
-     "1": 6,
-     "2": 6
+     "2": 6,
+     "3": 3
     },
     "of": 31
    }
@@ -355,6 +356,7 @@
  "relay": "https://sphere-relay.lounge-relay.workers.dev",
  "relayEvent": "gen27",
  "shows": "event",
+ "photos": true,
  "pieces": [
   {
    "media": "works/lmdesigns8-rbq/rbq.m3u8",
